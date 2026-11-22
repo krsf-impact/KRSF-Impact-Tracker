@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V27.6-LIVE
+  KRSF Beneficiary Impact Tracker  -  V27.8-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,78 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V27.8-LIVE (2026-11-20 - i Khedut benefits clean-up; contains V27.7).
+
+    + Advocacy Management -> "Audit Scheme Names" (office only) has a new
+      part, "i Khedut remarks", made like the scheme-name audit above it:
+      one line per old i Khedut remark with Rows, Benefits Received, the
+      suggested benefit (V27.7's 32 names; pre-selected only when the
+      match is clear, e.g. "sagardan" -> Cattle feed) and a Fix button for
+      that line. A search box filters the lines. Fix + confirm puts the
+      short English name in front of the WHOLE old remark ("sagardan 2
+      bag" -> "Cattle feed · sagardan 2 bag"; owner, 21 Nov: no word is
+      ever taken out, so the meaning cannot change). Nothing changes
+      without a Fix on a line.
+    + Only the Remarks text changes: status, amount, dates and every other
+      field stay as they are. Rows with the same old text in one record
+      move together, and a text whose new name the household already has
+      is left alone, so no two rows ever merge and every count, amount and
+      report stays the same. Rows with no remark are not touched.
+    + Each record is changed in one step on the database (as the scheme
+      name Fix), so a change made meanwhile is kept. Partners', donors',
+      team leaders' and coordinators' phones get the changed records on
+      their next Refresh. The change history notes each Fix, and a list of
+      every change (household, old, new) is saved to the office computer.
+    + A scheme change waiting on a coordinator's phone (no signal) that
+      was made before the Fix lands on the renamed row when it sends,
+      not as a second row (i Khedut rows only). A change waiting on a
+      phone still on V27.7 or older cannot be told from a new row: run
+      the Fix only after coordinators are on V27.8 (Admin -> Users ->
+      Login adoption -> Versions in use) and their waiting changes have
+      gone out.
+    + A household with more than one scheme record is left alone (10 Nov
+      data: none). Remarks naming several benefits get no suggestion. A
+      result over 200 letters is left alone (longest old remark: 85).
+    + Firebase: opening reads nothing new. Writes only when Fix is pressed:
+      measured on the 10 Nov data, fixing all groups (1,866 rows in 1,360
+      records) = 0.78 MB written once; partners, donors and team leaders
+      download 3.0 MB once in total on their next Refresh; each of the 71
+      coordinators touched downloads its own list once at its next check
+      (~40 MB in all, at most 1.5 MB a phone) - ~44 MB once in total
+      (owner accepted this, 21 Nov). Do every Fix in ONE evening: a phone
+      touched on two days downloads twice. Nothing daily.
+    + Kill switch per device (localStorage, then reload): _v278Off = '1'
+      (the new part is hidden).
+
+  V27.7-LIVE (2026-11-20 - i Khedut benefit suggestions).
+
+    + When a NEW scheme row is "i Khedut", its Remarks box now suggests the
+      benefit as you type 2 letters, in Gujarati or English, and common
+      spellings work too ("sab", "sagardan", "સાબર" all find cattle feed).
+      32 benefits (cattle feed, tarpaulin, seeds, pump set, godown, goat
+      unit, calf rearing, smartphone, tractor, trolley, rotavator, wire
+      fencing, mandap ...). At most 6 show at a time, best match first.
+      "Other" keeps what was typed. A note can follow the name:
+      "Tarpaulin · 2 bags".
+    + The list shows the Gujarati name with the English beside it; the
+      SHORT ENGLISH name ("Cattle feed") is what is written INTO Remarks
+      (owner, 20 Nov - same size as today's typing). The app tells two scheme rows
+      of a household apart by scheme + remarks (saving, offline outbox,
+      sync, status, counting), so nothing else changes and two i Khedut
+      benefits of one household stay two rows.
+    + A NEW i Khedut row (enrolment form, or "+ Add Scheme" on the Advocacy
+      screen) cannot be saved with empty Remarks - message in English,
+      Gujarati and Hindi. Rows already stored get no suggestions, are never
+      checked and never rewritten; an old i Khedut row with no benefit never
+      blocks a save. (Emptying the remark of a stored i Khedut row is
+      refused - an empty remark there would be a new row.)
+    + Other schemes, Advocacy Management (still ONE row "i Khedut"), the
+      7,900 old entries, counting and every report: unchanged.
+    + Firebase: no new read or write. A new i Khedut row's Remarks hold the
+      short English name (5-25 bytes; a typed "Sabardan" is 8).
+    + Kill switch per device (localStorage, then reload): _v277Off = '1'
+      (no suggestions, no check - back to V27.6).
+
   V27.6-LIVE (2026-11-18 - security fixes, one release: offline enrolments, office summary, office screens, sign-in on the phone).
 
     + Offline enrolment (NV-03): an enrolment typed with no signal is no
@@ -615,70 +687,6 @@
       of 7".
     + No extra download; admin import screen only.
     + Tests: 110 files. v252 is new.
-
-  V25.1-LIVE (2026-10-04 - no more logging out on a slow signal).
-
-    + Swipe down to refresh, or opening the app, on a weak signal put the
-      coordinator back on the login screen. Firebase confirms a saved
-      sign-in only after checking it with Google (two round trips when the
-      phone was idle over an hour); the app gave up after 4 seconds and
-      replaced the sign-in with an anonymous one, which the real-session
-      setting then signed out. Live, 18 Sep - 2 Oct: 1,318 coordinator
-      sign-ins against 112 presses of Logout.
-    + Now a phone that is signed in waits for Firebase's answer (up to a
-      minute, then tries again) and is never switched to anonymous. A phone
-      with no saved Firebase sign-in still asks for one login, as before.
-    + With no signal to renew an hour-old pass, the app reads the KRSF mark
-      from the pass it holds instead of treating the person as signed out.
-    + No extra download; fewer repeat logins.
-    + Tests: 109 files. v251 is new.
-
-  V25.0-LIVE (2026-10-03 - one livelihood name everywhere; Reports per partner).
-
-    + Livelihood Name Audit (Admin, Livelihood Types): every livelihood name
-      on households that is not on the official list - 14 names on 163
-      households on the 2 Oct data. Fix changes a name on those households
-      AND in their income entries; Make official adds it to the list as it
-      is, to rename later. Renaming a type now changes the income entries
-      too (it changed the household's list only), reads each household
-      fresh before writing it (it saved this screen's copy, which could
-      write newer work away), and reaches partners' saved copies as well as
-      donors' and team leaders' through the rename list. Baseline sources
-      are never touched.
-    + Schemes: the audit's Fix and the Rename button change each scheme
-      record in one step on the database (they saved this screen's copy,
-      which could undo a status changed meanwhile and bring back a deleted
-      record), and reach partners, donors and team leaders. The audit's
-      "Benefits Received" count read 0 always; it now counts.
-    + Enrolment: the state is filled in when the partner has one state
-      (18 of 20); two or more states keep the empty pick.
-    + Reports, Partners: the FC Performance table per partner - surveyed,
-      applied, benefits received, enrolled, intervention, endline, last
-      active - with the date chips. Share of enrolment is gone.
-    + Reports, Advocacy Pipeline: only the scheme-wise table, now with
-      Amount and the top date chips (7 days, a month ...).
-    + Reports, Livelihood Impact: a partner funnel on top; Endline overdue
-      and Endline backlog gone; income by intervention at the bottom.
-    + No extra download: Reports count what is loaded; the state comes from
-      the partner list already held. A rename reads each household it
-      changes once (about 1 KB each, admin only).
-    + Tests: 108 files. v25 is new.
-
-  V24.9-LIVE (2026-10-02 - a waiting enrolment never overwrites a later correction).
-
-    + Found by the V24.8 review: a household enrolled on a weak signal waits
-      on the phone and is sent later. If it had in fact already reached the
-      database, and the coordinator corrected it meanwhile (a phone number,
-      an income entry), the waiting copy - the oldest version - was written
-      over the correction, which vanished from the database and the phone.
-      Now a waiting household already in the database under the same
-      coordinator is not sent again; its scheme plan and photo still are.
-      No extra download: the question it uses was already asked.
-    + Three small points from the review of V24.8: Restore checks again
-      after its question, as Delete does; with two identical entries the one
-      tapped is the one changed; a household re-sent from an old copy is not
-      treated as brand new by the check.
-    + Tests: 107 files. v249 is new.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4933,7 +4941,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V27.6-LIVE';
+const APP_VERSION = 'V27.8-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -6934,11 +6942,15 @@ async function _v196Boot() {
               const _sk = _v197KeyList(_sr);
               const _slot = Object.create(null);
               _sk.forEach(function (k, i) { if (!(k in _slot)) _slot[k] = i; });
+              const _c278 = (typeof _v278Claimed === 'function') ? _v278Claimed(it.rows, _slot) : null;   // V27.8
               it.rows.forEach(function (r) {
                 if (!r) return;
                 const k = r._v197k || (_v197RowKey(r) + '#0');
-                const c = Object.assign({}, r); delete c._v197k;
-                if (k in _slot) _sr[_slot[k]] = c; else _sr.push(c);
+                const c = Object.assign({}, r); delete c._v197k; delete c._v278e; delete c._v278q;   // V27.8
+                if (k in _slot) _sr[_slot[k]] = c;
+                else { const _s278 = (typeof _v278QueueSlot === 'function') ? _v278QueueSlot(k, r, _slot, _sr, _c278) : -1;   // V27.8
+                  if (_s278 === -2) return;   // V27.8: superseded
+                  if (_s278 >= 0) { c.remarks = _sr[_s278].remarks; _sr[_s278] = c; } else _sr.push(c); }
               });
               cur.schemeRows = _sr;
               // ⛔ V20.2: a record this restore INVENTED has no __fbk yet, so
@@ -7192,13 +7204,13 @@ function _v197ChangedRows(nextRows, prevRows) {
     if (!r) return;
     const p = prev[nextKeys[i]];
     if (!p || (_v197RowDiffers(p, r) && !_v219OnlyLostOldStamp(r, p)))
-      out.push(Object.assign({}, r, { _v197k: nextKeys[i] }));
+      out.push(Object.assign({}, r, p ? { _v197k: nextKeys[i], _v278e: 1 } : { _v197k: nextKeys[i] }));   // V27.8: p = the row existed
   });
   // a row the coordinator removed is a change too - it travels as _deleted
   (prevRows || []).forEach(function (p) {
     if (!p || p._deleted) return;
     const stillThere = (nextRows || []).some(function (r) { return r && _v197RowKey(r) === _v197RowKey(p); });
-    if (!stillThere) out.push(Object.assign({}, p, { _deleted: true }));
+    if (!stillThere) out.push(Object.assign({}, p, { _deleted: true, _v278e: 1 }));   // V27.8
   });
   return out;
 }
@@ -7214,6 +7226,7 @@ async function _v197QueueRows(bid, bname, ngo, rows, notes, tagBid) {
   const _noteGiven = (typeof notes === 'string') && notes.length > 0;
   if ((!rows || !rows.length) && !_noteGiven && !tagBid) return 'nothing-changed';
   rows = rows || [];
+  const _v278T = Date.now();   // V27.8: one time for every row of this save
   const iid = 'advrows:' + bid;
   const existing = await _idbGet(_v196ItemKey(u.userId, iid));
   // a second change to the same person before the first is sent: merge into
@@ -7236,6 +7249,9 @@ async function _v197QueueRows(bid, bname, ngo, rows, notes, tagBid) {
     // row stayed alive on the server, money and all, while the phone showed
     // it gone. Only an UN-keyed tombstone is held back.
     if (merged[k] && r && r._deleted && !merged[k]._deleted && !r._v197k) return;
+    if (merged[k] && r && r._v278e && !merged[k]._v278e) { r = Object.assign({}, r); delete r._v278e; }   // V27.8
+    else if (merged[k] && merged[k]._v278e === 1 && r && !r._v278e) r = Object.assign({}, r, { _v278e: 1 });   // V27.8
+    if (r) r = Object.assign({}, r, { _v278q: _v278Next(_v278T, existing) });   // V27.8
     merged[k] = r;
   });
   const item = {
@@ -7378,13 +7394,20 @@ async function _v197SendRows(item) {
   const serverKeys = _v197KeyList(serverRows);
   const slotOf = Object.create(null);
   serverKeys.forEach(function (k, i) { if (!(k in slotOf)) slotOf[k] = i; });
+  const _c278 = (typeof _v278Claimed === 'function') ? _v278Claimed(item.rows, slotOf) : null;   // V27.8
   item.rows.forEach(function (r) {
     if (!r) return;
     const k = r._v197k || (_v197RowKey(r) + '#0');
     const clean = Object.assign({}, r);
     delete clean._v197k;
+    delete clean._v278e; delete clean._v278q;   // V27.8
     if (k in slotOf) serverRows[slotOf[k]] = clean;
-    else serverRows.push(clean);
+    else {
+      const _s278 = (typeof _v278QueueSlot === 'function') ? _v278QueueSlot(k, r, slotOf, serverRows, _c278) : -1;   // V27.8
+      if (_s278 === -2) return;   // V27.8: superseded by a later change to the same row in this item
+      if (_s278 >= 0) { clean.remarks = serverRows[_s278].remarks; serverRows[_s278] = clean; }
+      else serverRows.push(clean);
+    }
   });
   rec.schemeRows = serverRows;
   if (item.notes) rec.notes = item.notes;
@@ -21469,6 +21492,165 @@ function advEnrollToggleGroup(headEl) {
 //               Shape: {status, benefitRecd, benefitAmt}. When the user
 //               doesn't touch this row, advEnrollCollectRows() returns the
 //               original instead of the demoted UI value.
+// ── V27.7: i Khedut benefit suggestions (owner, 20 Nov 2026) ──
+// When a scheme row is i Khedut, its Remarks box suggests the benefit. The chosen name is written INTO
+// the remarks - the app tells scheme rows apart by scheme + remarks (save, outbox, sync, counting), so
+// nothing else changes. Display + one check on NEW rows only. No Firebase read or write of its own.
+// Kill switch per device: localStorage _v277Off = '1' + reload.
+function _v277On() {
+  try { return localStorage.getItem('_v277Off') !== '1'; } catch (_) { return true; }
+}
+const _V277_LIST = [["સાબરદાણ / ખાણદાણ","Cattle feed","sabardan sabar sabardana sagardan khandan khan dan khadan gabhan viyan cattle feed સાબર ખાણ દાણ ગાભણ વિયાણ"],["તાડપત્રી","Tarpaulin","tadpatri tadapatri tadipatri tarpaulin tatpatri tad તાડ"],["પ્રમાણિત બિયારણ વિતરણ","Certified seeds","biyaran seed seeds bij બિયા બીજ"],["NMEO (તેલીબિયાં) યોજના હેઠળ પ્રમાણિત બિયારણમાં સહાય","Oilseed seeds","nmeo telibiya oilseed magfali soyabean soybean seed તેલી મગફળી સોયા"],["નિદર્શન","Demonstration kit","nidarshan nidrshan kit demo minikit ghas charo ghaschara નિદર્શન કીટ ઘાસ"],["પમ્પ સેટ / પાઇપલાઇન","Pump set / pipeline","pump pampset pamp motor motar pipe pipeline paip પંપ પમ્પ પાઇપ પાઈપ મોટર"],["પાક સંગ્રહ સ્ટ્રક્ચર (ગોડાઉન)","Godown","godown godaun gidaun sangrah storage ગોડાઉન સંગ્રહ"],["બકરા એકમ","Goat unit","bakra bakri bakari goat બકરા બકરી"],["વાછરડી / પાડી ઉછેર","Calf rearing","vachhardi vacharda vachardi padi pada calf વાછર પાડી"],["સ્માર્ટફોન","Smartphone","smartphone smart phone mobile mobail સ્માર્ટ મોબાઇલ મોબાઈલ"],["ટ્રેક્ટર (20 PTO HP થી વધુ અને 60 PTO HP સુધીના)","Tractor","tractor trektar traktar ટ્રેક્ટર ટેકટર ટ્રેકટર"],["ટ્રેક્ટર ટ્રોલી","Trolley","trolley troli trolli trali tractor trolley ટ્રોલી"],["રોટાવેટર","Rotavator","rotavator rotawaiter rotaweter rotavetar rotary રોટા"],["કાંટાળા તારની વાડ","Wire fencing","tar ni vad tarni vad fencing kantal kantali તાર વાડ"],["પાવર થ્રેસર","Thresher","thresher threser theshar thresar થ્રેસર થેસર"],["વિનોવીંગ ફેન","Winnowing fan","winnowing vinoving fan pankho ફેન પંખો"],["મરઘાં પાલન એકમ","Poultry","margha marghi murghi poultry મરઘ"],["કલ્ટીવેટર","Cultivator","cultivator kalti kalty caltiveter કલ્ટી કલટી"],["ફળ / શાકભાજી પાક સહાય (બાગાયત)","Fruit / vegetable crops","bagayat fal ropa shakbhaji kaju aamba mango vegetable fruit બાગાયત શાકભાજી આંબા રોપા"],["વાવણિયા / ઓટોમેટીક ડ્રીલ (તમામ પ્રકારના)","Seed drill","vavniyo vavaniyo vavaniya seed drill perniyu વાવણ પેરણ"],["સોલાર પાવર યુનિટ / સોલાર પેનલ","Solar","solar panel solar pump સોલાર સોલર"],["કેટલ શેડ (તબેલો)","Cattle shed","cattle shed tabelo tabela shed તબેલ શેડ"],["મંડપ (કાચા / અર્ધ પાકા / પાકા)","Mandap","mandap madap મંડપ"],["પાવર ટીલર","Power tiller","power tiller pavar tilar ટીલર"],["પાક સંરક્ષણ સાધનો (પાવર સંચાલિત)","Crop protection equipment","pak sanrakshan sanraxan sprayer power sanchalit સંરક્ષણ સ્પ્રે"],["દેશી ગાય સહાય","Desi cow","desi deshi gay gai cow દેશી ગાય"],["રાજ્યવ્યાપી સઘન ખસીકરણ યોજના","Castration","khasikaran castration ખસી"],["કપાસ સહાય","Cotton assistance","kapas cotton કપાસ"],["માલવાહક વાહન","Goods carrier vehicle","malvahak vahan goods carrier માલવાહક"],["પ્લાઉ (તમામ પ્રકારના)","Plough","plough plow hal pulao પ્લાઉ હળ"],["હેરો (તમામ પ્રકારના)","Harrow","harrow hero હેરો"],["ચાફ કટર","Chaff cutter","chaff chaft cutter ચાફ"]];
+const _V277_TXT = {
+  ph:    { en: 'Benefit: type 2 letters (sab, tad, pump…)', gu: 'લાભ: 2 અક્ષર લખો (sab, tad, pump…)', hi: 'लाभ: 2 अक्षर लिखें (sab, tad, pump…)' },
+  other: { en: 'Other – keep what I typed', gu: 'અન્ય – મેં લખ્યું તે રાખો', hi: 'अन्य – जो लिखा वही रखें' },
+  need:  { en: 'Choose the i Khedut benefit, or write it, in the Remarks box of each new i Khedut row.',
+           gu: 'દરેક નવી આઈ-ખેડૂત હરોળમાં નોંધના ખાનામાં લાભ (ઘટક) પસંદ કરો અથવા લખો.',
+           hi: 'हर नई आई-खेडूत पंक्ति में टिप्पणी वाले खाने में लाभ (घटक) चुनें या लिखें।' }
+};
+function _v277Txt(k) {
+  let l = 'en'; try { l = (typeof _effectiveLang === 'function') ? _effectiveLang() : 'en'; } catch (_) {}
+  return (_V277_TXT[k] && (_V277_TXT[k][l] || _V277_TXT[k].en)) || '';
+}
+// 'i Khedut', 'i-Khedut', 'iKhedut', 'I KHEDUT' - one scheme
+function _v277IsIk(scheme) {
+  return String(scheme == null ? '' : scheme).toLowerCase().replace(/[^a-z]/g, '') === 'ikhedut';
+}
+// the scheme a remarks box belongs to: enrolment row (its scheme) or Advocacy row (its first menu)
+function _v277SchemeOf(inp) {
+  if (!inp || !inp.classList) return '';
+  if (inp.classList.contains('adv-enroll-remarks')) {
+    const row = inp.closest('.adv-enroll-row'); if (!row) return '';
+    const nm = row.querySelector('.adv-enroll-name');
+    return nm ? (nm.tagName === 'INPUT' ? nm.value : nm.textContent).trim() : (row.dataset.scheme || '');
+  }
+  if (inp.classList.contains('adv-row-remarks')) {
+    const row = inp.closest('[id^="adv-row-"]'); const sel = row && row.querySelector('select');
+    return sel ? sel.value : '';
+  }
+  return '';
+}
+// a NEW row: enrolment row not loaded from the database, or an Advocacy row added with "+ Add Scheme".
+// Stored rows get no suggestions (review r1: changing a stored row's remark makes it a new row - on a
+// locked Benefits Received row that dropped its amount), so they look exactly as in V27.6.
+function _v277NewRow(inp) {
+  if (!inp || !inp.classList) return false;
+  if (inp.classList.contains('adv-enroll-remarks')) {
+    const row = inp.closest('.adv-enroll-row'); return !!row && row.dataset.origChecked == null;
+  }
+  if (inp.classList.contains('adv-row-remarks')) {
+    const row = inp.closest('[id^="adv-row-"]'); return !!row && row.dataset.v277New === '1';
+  }
+  return false;
+}
+function _v277Wants(inp) { return _v277On() && _v277NewRow(inp) && _v277IsIk(_v277SchemeOf(inp)); }
+// what the person is looking for: the part before a note ("તાડપત્રી · 2 bags")
+function _v277Head(v) { return String(v || '').split('·')[0].trim(); }
+function _v277Matches(q) {
+  q = String(q || '').trim().toLowerCase();
+  if (q.length < 2) return [];
+  const hit = _V277_LIST.filter(x => (x[0] + ' ' + x[1] + ' ' + x[2]).toLowerCase().indexOf(q) >= 0);
+  // words that START with what was typed come first (list order kept inside each group)
+  const starts = x => (' ' + x[0] + ' ' + x[1] + ' ' + x[2]).toLowerCase().replace(/[()]/g, ' ').split('/').join(' ').indexOf(' ' + q) >= 0;
+  return hit.filter(starts).concat(hit.filter(x => !starts(x))).slice(0, 6);
+}
+function _v277Panel(inp, make) {
+  let p = inp.nextElementSibling;
+  if (p && p.classList && p.classList.contains('v277-sug')) return p;
+  if (!make) return null;
+  p = document.createElement('div');
+  p.className = 'v277-sug';
+  p.style.cssText = 'margin-top:2px;border:1px solid var(--gray3);border-radius:6px;background:#fff;overflow:hidden;font-family:var(--font)';
+  // keep the box focused while a suggestion is tapped (mouse and touch)
+  const keep = function (e) { e.preventDefault(); };
+  p.addEventListener('mousedown', keep); p.addEventListener('pointerdown', keep);
+  p.addEventListener('click', function (e) {
+    const it = e.target && e.target.closest ? e.target.closest('[data-v277i]') : null;
+    if (!it) return;
+    const i = parseInt(it.getAttribute('data-v277i'), 10);
+    if (i >= 0 && _V277_LIST[i]) {
+      const cur = String(inp.value || ''); const k = cur.indexOf('·');
+      const note = k >= 0 ? cur.slice(k + 1).trim() : '';
+      inp.value = (_V277_LIST[i][1] + (note ? ' · ' + note : '')).slice(0, 200);   // the short English name is saved (owner, 20 Nov)
+      inp._v277Quiet = true;
+      try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}   // marks the row as changed
+      inp._v277Quiet = false;
+    }
+    _v277Hide(inp);
+  });
+  inp.insertAdjacentElement('afterend', p);
+  return p;
+}
+function _v277Hide(inp) { const p = _v277Panel(inp, false); if (p) p.remove(); }
+function _v277Show(inp) {
+  const head = _v277Head(inp.value);
+  // already a name from the list (perhaps with a note after it): nothing to suggest
+  if (head.length < 2 || _V277_LIST.some(x => x[0] === head || x[1] === head)) { _v277Hide(inp); return; }
+  const m = _v277Matches(head);
+  const p = _v277Panel(inp, true);
+  const row = 'display:flex;justify-content:space-between;gap:8px;padding:8px 9px;border-bottom:1px solid var(--gray3);cursor:pointer;font-size:13px';
+  p.innerHTML = m.map(x => '<div data-v277i="' + _V277_LIST.indexOf(x) + '" style="' + row + '"><span>' + escHtml(x[0])
+      + '</span><span style="color:var(--gray2);font-size:11px;white-space:nowrap">' + escHtml(x[1]) + '</span></div>').join('')
+    + '<div data-v277i="-1" style="' + row + ';border-bottom:none;color:var(--gray2)">✎ ' + escHtml(_v277Txt('other')) + '</div>';
+}
+(function () {
+  const isBox = el => !!(el && el.classList && (el.classList.contains('adv-enroll-remarks') || el.classList.contains('adv-row-remarks')));
+  document.addEventListener('focusin', function (e) {
+    const inp = e.target; if (!isBox(inp)) return;
+    try {
+      const ik = _v277Wants(inp);
+      if (ik) { if (inp.dataset.v277Ph == null) inp.dataset.v277Ph = inp.getAttribute('placeholder') || ''; inp.setAttribute('placeholder', _v277Txt('ph')); }
+      else if (!ik && inp.dataset.v277Ph != null) { inp.setAttribute('placeholder', inp.dataset.v277Ph); delete inp.dataset.v277Ph; }
+    } catch (_) {}
+  }, true);
+  document.addEventListener('input', function (e) {
+    const inp = e.target; if (!isBox(inp) || inp._v277Quiet) return;
+    try {
+      if (_v277Wants(inp)) _v277Show(inp); else _v277Hide(inp);
+    } catch (_) { try { _v277Hide(inp); } catch (__) {} }
+  }, true);
+  document.addEventListener('focusout', function (e) {
+    const inp = e.target; if (!isBox(inp)) return;
+    setTimeout(function () { try { if (document.activeElement !== inp) _v277Hide(inp); } catch (_) {} }, 150);
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && isBox(e.target)) { try { _v277Hide(e.target); } catch (_) {} }
+  }, true);
+})();
+// a NEW i Khedut row with empty remarks (enrolment form). The form can rebuild its rows (a district change
+// mid-edit), so a row's own marks cannot tell old from new: COUNT instead. Ticked i Khedut rows with empty
+// remarks on the form may not be more than this household already has in this phone's copy - an old one
+// with no benefit therefore never blocks a save. Returns the row to point at, or null.
+function _v277EnrollBlank(editId) {
+  if (!_v277On()) return null;
+  const blank = [...document.querySelectorAll('.adv-enroll-row')].filter(row => {
+    const cb = row.querySelector('.adv-enroll-cb'); if (!cb || !cb.checked) return false;
+    const nm = row.querySelector('.adv-enroll-name');
+    const scheme = nm ? (nm.tagName === 'INPUT' ? nm.value : nm.textContent).trim() : '';
+    if (!_v277IsIk(scheme)) return false;
+    const r = row.querySelector('.adv-enroll-remarks');
+    return !(r && r.value.trim());
+  });
+  if (!blank.length) return null;
+  let had = 0;
+  if (editId) {
+    try { had = (_advLatestRowsForBeneficiary(editId) || []).filter(r => r && _v277IsIk(r.scheme) && !String(r.remarks || '').trim()).length; }
+    catch (_) { return null; }   // cannot tell: never block
+  }
+  if (blank.length <= had) return null;
+  return blank.find(row => row.dataset.origChecked == null) || blank[blank.length - 1];
+}
+// the same for the Advocacy screen: only rows added there with "+ Add Scheme" (data-v277-new)
+function _v277AdvBlank() {
+  if (!_v277On()) return null;
+  const wrap = document.getElementById('adv-scheme-rows'); if (!wrap) return null;
+  return Array.from(wrap.children).find(row => {
+    if (row.dataset.v277New !== '1') return false;
+    const sel = row.querySelector('select'); if (!sel || !_v277IsIk(sel.value)) return false;
+    const r = row.querySelector('input.adv-row-remarks');
+    return !(r && r.value.trim());
+  }) || null;
+}
 function advEnrollAppendSchemeRow(schemeName, checked, status, isCustom, originalStored) {
   const list = document.getElementById('adv-enroll-scheme-list');
   if (!list) return;
@@ -22380,6 +22562,16 @@ async function _submitEnrollInner() {
     }
   }
 
+  // V27.7: a NEW i Khedut row needs its benefit in Remarks (stored rows are never checked)
+  if (advOn) {
+    const _v277b = _v277EnrollBlank(editingId);
+    if (_v277b) {
+      showError(_v277Txt('need'));
+      const _v277r = _v277b.querySelector('.adv-enroll-remarks');
+      if (_v277r) setTimeout(() => { try { _v277r.scrollIntoView({ block: 'center' }); _v277r.focus(); } catch (_) {} }, 300);
+      return;
+    }
+  }
   // Collect scheme selections from the enrollment scheme panel (empty if
   // Advocacy wasn't checked, since the panel isn't rendered).
   const enrollSchemeRows = advOn ? advEnrollCollectRows() : [];
@@ -27047,6 +27239,7 @@ function advAddSchemeRow(scheme, status, benefitRecd, benefitAmt, remarks) {
      <div data-cell="delete" style="display:flex;align-items:center;justify-content:center">
        <button type="button" onclick="document.getElementById('adv-row-${rowId}').remove()" style="background:none;border:none;color:var(--gray2);cursor:pointer;font-size:16px;padding:4px" title="Remove this scheme">×</button>
      </div>`;
+  if (!scheme) row.dataset.v277New = '1';   // V27.7: added here, not loaded from the database
   wrap.appendChild(row);
   // V323: if the row opens already in Benefits Received and a default is
   // configured, lock the amount field immediately so it is non-editable
@@ -27761,6 +27954,15 @@ async function _saveAdvocacyInner() {
   if (!bid) { err.textContent='Please select a beneficiary first.'; err.classList.add('show'); return; }
   let rows = advGetRows();
   if (!rows.length) { err.textContent='Please add at least one scheme row.'; err.classList.add('show'); return; }
+  // V27.7: a NEW i Khedut row needs its benefit in Remarks (rows loaded from the database are never checked)
+  { const _v277b = _v277AdvBlank();
+    if (_v277b) {
+      err.textContent = _v277Txt('need'); err.classList.add('show');
+      const _v277r = _v277b.querySelector('input.adv-row-remarks');
+      if (_v277r) { try { _v277r.focus(); } catch (_) {} }
+      return;
+    }
+  }
   // V392 [4.4]: look up the beneficiary in the FULL dataset (fall back to
   // loadData) so an out-of-scope / just-deleted record still gets the correct
   // bname + ngo attribution instead of the raw bid + the saver's NGO.
@@ -28154,6 +28356,495 @@ async function _saveAdvocacyInner() {
 // Those names are invisible to the "Used by" column in Advocacy Management,
 // to getSchemeDefaultAmount(), and to any monetary-impact total — all of
 // them do an exact string match against the canonical list.
+// ── V27.8: i Khedut benefits clean-up (owner, 20 Nov 2026) ──
+// Office only, inside "Audit Scheme Names" (Advocacy Management). Old i Khedut remarks are grouped by the
+// benefit they name (the same 32 names as V27.7's suggestions) and, on Fix + confirm, rewritten to the
+// short English name, any extra words kept after " · " ("sagardan 2 bag" -> "Cattle feed · 2 bag").
+// Only the remarks text changes: status, amount, dates and every other field stay exactly as they are.
+// Rows are told apart by bid + scheme + remarks (counting keeps the LAST row of a key), so rows of one record
+// with the same old text move together, and a text whose new key would meet another key of that household
+// is LEFT ALONE - counts never change. Writes: one transaction per record, as the scheme-name Fix.
+// Opening reads nothing new. Kill switch per device: localStorage _v278Off = '1' (section hidden).
+function _v278On() {
+  try { return localStorage.getItem('_v278Off') !== '1'; } catch (_) { return true; }
+}
+function _v278Words(s) {
+  return String(s == null ? '' : s).toLowerCase().split(/[\s,.;:()\/\\\-–+&_'"!?।]+/).filter(Boolean);
+}
+// more spellings seen in the old remarks (clean-up only; V27.7's suggestion list is unchanged)
+const _V278_MORE = {
+  'Pump set / pipeline': 'pumpset pumpsets pampsets pampaset paiplion kering caring કેરિંગ',
+  'Crop protection equipment': 'battery spray sprey spre spreyar spreyer pump બેટરી પંપ',
+  'Demonstration kit': 'nirdeshan nirdeshn minikit makaikit',
+  'Calf rearing': 'uchher ucher usher uncher ઉછેર',
+  'Tarpaulin': 'taadpatri tadpatree tat patri patari',
+  'Cattle feed': 'pashuaahar ખાણદાણ ગાભણદાણ',
+  'Oilseed seeds': 'soyabin soybin biyaran બિયારણ',
+  'Winnowing fan': 'fen vinovigfen vinovingfen',
+  'Tractor': 'ટેક્ટર',
+  'Chaff cutter': 'kapvanu kapvani કાપવાનું કાપવાનુ'
+};
+// words that only say "help / scheme / for": dropped from the kept detail, never used to match
+const _V278_FILL = new Set(['sahay', 'sahaay', 'sahy', 'sahayata', 'yojana', 'yojna', 'yojanaa', 'scheme', 'mate', 'mateni', 'ni', 'na', 'no', 'nu', 'ne', 'ma', 'sathe', 'ghatak',
+  'pashu', 'and', 'ane', 'tatha', 'સહાય', 'યોજના', 'માટે', 'ની', 'નો', 'ના', 'નું', 'ને', 'માં', 'ઘટક', 'પશુ',
+  'અને', 'થી', 'વધુ', 'સુધીના', 'તમામ', 'પ્રકારના', 'હેઠળ', 'તથા']);
+// words that look like a benefit word but are not one (places, names, generic words): never matched, kept as detail
+const _V278_NOT = new Set(['khan', 'water', 'line', 'sabarkantha', 'sabarkatha', 'sabarmati', 'pathan', 'motorcycle', 'motarsaikal', 'palan', 'pashupalan', 'પાલન', 'પશુપાલન', 'સાબરકાંઠા', 'વોટર', 'લાઇન']);
+// remarks about something that is not one of the 32 benefits, though a word looks like one: never matched
+const _V278_NOT_PHRASE = /mot[oa]r\s*(cycle|saikal|saykal|sycal)|મોટર\s*સા[યઇઈ]કલ|two\s*wheeler|દ્વિચક્રી|બાઇક|\bbike\b|hero\s*honda|splendor|\bhonda\b|recharge|રિચાર્જ|(^|\s)hal\s+(pending|baki|chalu|ma|maa|માં)|arji\s+hal(\s|$)|pak\s*(vim|nuksan|nukshan|nukasan|dhiran|loan|lon)|પાક\s*(વીમ|નુકસાન|નુકશાન|ધિરાણ)|(pani|water|પાણી)\s*(sangrah|storage|સંગ્રહ|tank|ટાંક)|sabar\s*dair|સાબર\s*ડેરી|(mobile|mobail|phone|મોબાઇલ|મોબાઈલ|ફોન)\s*(no\b|number|nambar|nanbar|thi|par|ma\b|પર|થી|નંબર)|(online|ઓનલાઇન|ઓનલાઈન|arji|અરજી)\s*(mobile|mobail|મોબાઇલ|મોબાઈલ)|phone\s*par|\d{10}|(safety|jivamrut|jeevamrut|જીવામૃત)\s*kit|^\s*(power|hero)\s*$/i;
+// ... and words that only START like one (places, vehicles), in any inflected form
+const _V278_NOT_START = ['sabarkant', 'sabarkat', 'sabarmat', 'motorcyc', 'motarsai', 'સાબરકાં', 'સાબરમતી', 'મોટરસા', 'મોટરસાઇ', 'મોટરસાય'];
+// words too general to settle a tie on their own ("seed" alone: certified seeds? oilseed? seed drill?)
+const _V278_GENERIC = new Set(['seed', 'seeds']);
+let _v278Tok = null;
+function _v278Tokens() {
+  if (_v278Tok) return _v278Tok;
+  _v278Tok = _V277_LIST.map(function (x) {
+    const s = new Set();
+    // the Gujarati name without its bracket note ("ટ્રેક્ટર (20 PTO HP ...)"), no number-only words
+    _v278Words(x[0].replace(/\([^)]*\)/g, ' ') + ' ' + x[1] + ' ' + x[2] + ' ' + (_V278_MORE[x[1]] || ''))
+      .forEach(function (w) { if (!_V278_FILL.has(w) && !_V278_NOT.has(w) && !/^\d+$/.test(w)) s.add(w); });
+    return Array.from(s);
+  });
+  return _v278Tok;
+}
+// letters apart (stops counting past the limit)
+function _v278Dist(a, b, lim) {
+  if (Math.abs(a.length - b.length) > lim) return lim + 1;
+  let prev = []; for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let lo = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < lo) lo = cur[j];
+    }
+    if (lo > lim) return lim + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// how strongly one word of a remark names this list entry's word (0 = not at all)
+function _v278Score(word, tok) {
+  if (!word || !tok || _V278_FILL.has(word) || _V278_NOT.has(word)) return 0;
+  for (const n of _V278_NOT_START) if (word.indexOf(n) === 0) return 0;
+  if (word === tok) return tok.length + 2;
+  if (/^[a-z0-9]+$/.test(tok)) {
+    if (tok.length < 4) return 0;
+    if (word.indexOf(tok) === 0 && tok.length >= 6) return tok.length;   // a short word only whole ("desire" is not "desi")
+    if (word.length >= 5 && tok.indexOf(word) === 0 && word.length >= tok.length - 2) return word.length;   // "keri" is not "kering"
+    if (word.length >= 6 && tok.length >= 6) {   // a slip of the keyboard: 1 letter (6-7 letters), 2 (8+)
+      const lim = Math.min(word.length, tok.length) >= 8 ? 2 : 1;
+      if (_v278Dist(word, tok, lim) <= lim) return tok.length - 1;
+    }
+    return 0;
+  }
+  // Gujarati: a stem of 4+ letters at the start of the word ("વાછરડી"); a shorter one only as the whole word or
+  // with a known ending ("તારની"), so "હળદર" is not "હળ" and "તારીખ" is not "તાર"
+  if (tok.length >= 4) return word.indexOf(tok) === 0 ? tok.length : 0;
+  if (word.indexOf(tok) !== 0) return 0;
+  return _V278_END.indexOf(word.slice(tok.length)) >= 0 ? tok.length : 0;
+}
+const _V278_END = ['ની', 'નો', 'ના', 'નું', 'ને', 'માં', 'થી'];
+const _v278WordMemo = new Map();   // word -> its score for each of the 32 entries
+function _v278WordScores(w) {
+  let a = _v278WordMemo.get(w);
+  if (!a) {
+    a = _v278Tokens().map(function (toks) { let s = 0; for (const t of toks) { const v = _v278Score(w, t); if (v > s) s = v; } return s; });
+    _v278WordMemo.set(w, a);
+  }
+  return a;
+}
+function _v278WordFor(w, i) { return _v278WordScores(w)[i] || 0; }
+// a remark names the benefit STRONGLY when one of its words matches a list word of 5+ letters (score 7+); weaker
+// matches ("pak", "kit", "hal", a 3-letter Gujarati word) start unticked in their group
+function _v278Strong(text, idx) { return _v278Words(text).some(function (w) { return _v278WordFor(w, idx) >= 7; }); }
+// which list entry an old remark belongs to: the one its words point to most strongly; a tie = more than one
+const _v278ClassMemo = new Map();
+function _v278Classify(text) {
+  if (_v278ClassMemo.has(text)) return _v278ClassMemo.get(text);
+  if (_V278_NOT_PHRASE.test(String(text))) { const r0 = { kind: 'none', idx: -1 }; _v278ClassMemo.set(text, r0); return r0; }
+  const words = _v278Words(text), T = _v278Tokens();
+  const S = words.map(_v278WordScores);
+  const tot = T.map(function (_, i) { let n = 0; for (const a of S) n += a[i]; return n; });
+  const bestN = Math.max.apply(null, tot.concat([0]));
+  let tied = []; tot.forEach(function (n, i) { if (n && n === bestN) tied.push(i); });
+  if (tied.length > 1) {   // a tie goes to the benefit whose short English name starts with a word of the remark
+    const first = tied.filter(function (i) { const f = _v278Words(_V277_LIST[i][1])[0]; return !_V278_GENERIC.has(f) && words.indexOf(f) >= 0; });
+    if (first.length === 1) tied = first;
+    else {   // or whose whole Gujarati name (without its bracket note) is in the remark
+      const gu = tied.filter(function (i) { const g = _v278Words(_V277_LIST[i][0].replace(/\([^)]*\)/g, ' ')).filter(function (w) { return !_V278_FILL.has(w); });
+        return g.length && g.every(function (w) { return words.indexOf(w) >= 0; }); });
+      if (gu.length === 1) tied = gu;
+    }
+  }
+  let r;
+  if (!bestN) r = { kind: 'none', idx: -1 };
+  else if (tied.length > 1) r = { kind: 'several', idx: -1 };
+  else {
+    const best = tied[0];
+    // a word that names a DIFFERENT benefit and not this one: the remark names two benefits
+    const other = S.some(function (a) { return !a[best] && a.some(function (v, i) { return v > 0 && i !== best; }); });
+    // "X and Y": a word that on its own names a different benefit ('tractor ane trolley')
+    const and = words.some(function (w) { return ['ane', 'and', 'tatha', 'sathe', 'અને', 'તથા', 'સાથે'].indexOf(w) >= 0; }) || /[&+]|[^\s\d\/]\s*\/\s*[^\s\d\/]/.test(String(text));
+    const two = and && words.length > 1 && words.some(function (w) { const c = _v278Classify(w); return c.kind === 'one' && c.idx !== best; });
+    r = (other || two) ? { kind: 'several', idx: -1 } : { kind: 'one', idx: best };
+  }
+  _v278ClassMemo.set(text, r);
+  return r;
+}
+// the new remark: the English name, then the WHOLE old remark (owner, 21 Nov: no word is ever taken out, so the
+// meaning cannot change - "tadpatri na manjur" -> "Tarpaulin · tadpatri na manjur"). Over 200 letters: not made
+// (the old text comes back = left alone).
+function _v278NewText(text, idx) {
+  const x = _V277_LIST[idx]; if (!x) return text;
+  const old = String(text).trim();
+  const out = x[1] + ' · ' + old;
+  return out.length > 200 ? text : out;
+}
+function _v278Skip(text) {   // never touched: empty, already standard, or carrying the key/note marks
+  if (typeof text !== 'string' || !text.trim()) return true;
+  if (text.indexOf('::') >= 0 || text.indexOf('·') >= 0) return true;
+  const h = text.trim();
+  return _V277_LIST.some(function (x) { return x[1] === h; });
+}
+// one pass over the scheme records this screen already holds (office: all of them). Nothing is read.
+function _v278Scan() {
+  const out = { total: 0, blank: 0, standard: 0, groups: new Map(), several: new Map(), none: new Map() };
+  const add = function (m, text, r) {
+    const e = m.get(text) || { text: text, rows: 0, recv: 0 };
+    e.rows++; if (_advNormStatus(r) === 'Benefits Received') e.recv++;
+    m.set(text, e);
+  };
+  RecordCache.adv.forEach(function (a) {
+    if (!a || !a.bid || !Array.isArray(a.schemeRows)) return;
+    for (const r of a.schemeRows) {
+      if (!r || !_v277IsIk(r.scheme)) continue;
+      out.total++;
+      const t = r.remarks;
+      if (typeof t !== 'string' || !t.trim()) { out.blank++; continue; }
+      if (_v278Skip(t)) { out.standard++; continue; }
+      const c = _v278Classify(t);
+      if (c.kind === 'one') {
+        if (!out.groups.has(c.idx)) out.groups.set(c.idx, new Map());
+        add(out.groups.get(c.idx), t, r);
+      } else add(c.kind === 'several' ? out.several : out.none, t, r);
+    }
+  });
+  return out;
+}
+const _v278N = function (n) { return (typeof _v261N === 'function') ? _v261N(n) : String(n); };
+let _v278Busy = false;                    // a Fix is running (a second press is ignored)
+const _v278View = { q: '', top: 0, keep: false };   // search text + scroll position, kept ONLY for the redraw right after a Fix
+function _v278Mount(card) {
+  const box = card && card.querySelector('#v278-ik');
+  if (!box) return;
+  if (!_v278On()) { box.remove(); return; }
+  const S = _v278Scan();
+  // every old remark, one line each: the suggestion = the benefit it clearly names (else none)
+  const lines = [];
+  S.groups.forEach(function (m, idx) { m.forEach(function (e) { lines.push({ text: e.text, rows: e.rows, recv: e.recv, idx: idx, sure: _v278Strong(e.text, idx) }); }); });
+  S.several.forEach(function (e) { lines.push({ text: e.text, rows: e.rows, recv: e.recv, idx: -1, sure: false, several: true }); });
+  S.none.forEach(function (e) { lines.push({ text: e.text, rows: e.rows, recv: e.recv, idx: -1, sure: false }); });
+  lines.sort(function (x, y) { return y.rows - x.rows || (x.text < y.text ? -1 : 1); });
+  const tot = lines.reduce(function (n, e) { return n + e.rows; }, 0);
+  const H = 'font-size:12px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 6px';
+  const td = 'padding:7px 10px;font-size:12.5px';
+  const opts = '<option value="">— pick a benefit —</option>' + _V277_LIST.map(function (x, i) { return '<option value="' + i + '">' + escHtml(x[1]) + '</option>'; }).join('');
+  const sugg = function (e) {
+    if (e.idx >= 0 && e.sure) return '<span style="color:var(--green)">Suggested:</span> ' + escHtml(_V277_LIST[e.idx][1]);
+    if (e.idx >= 0) return '<span style="color:var(--amber,#b26a00)">Maybe ' + escHtml(_V277_LIST[e.idx][1]) + ' — check</span>';
+    return '<span style="color:var(--amber,#b26a00)">' + (e.several ? 'More than one? ' : '') + 'Pick the benefit →</span>';
+  };
+  let html = '<div style="' + H + '">i Khedut remarks</div>'
+    + '<div style="font-size:12px;color:var(--gray2);margin-bottom:8px">' + _v278N(S.total) + ' i Khedut rows: '
+    + _v278N(S.blank) + ' have no remark (nothing to fix), ' + _v278N(S.standard) + ' already standard, '
+    + _v278N(tot) + ' in ' + _v278N(lines.length) + ' old remark' + (lines.length === 1 ? '' : 's') + ' below. '
+    + 'Fix puts the benefit in front of the old remark ("sagardan 2 bag" → "Cattle feed · sagardan 2 bag"); '
+    + 'status, amount and dates stay the same. A list of every change is saved to this computer.</div>';
+  if (!_v278View.keep) { _v278View.q = ''; _v278View.top = 0; }   // a fresh opening: no search, top of the list
+  _v278View.keep = false;
+  if (!lines.length) { _v278View.q = ''; _v278View.top = 0; box.innerHTML = html + '<div style="font-size:12.5px;color:var(--gray2);padding:6px 0">Nothing to tidy.</div>'; return; }
+  html += '<input type="search" data-v278q placeholder="Search remarks or benefit…" style="width:100%;box-sizing:border-box;padding:6px 9px;border:1px solid var(--gray3);border-radius:6px;font-size:12.5px;margin-bottom:6px">'
+    + '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:1px solid var(--gray3);text-align:left">'
+    + '<th style="padding:6px 10px;font-size:11px;color:var(--gray2)">Remark in data</th>'
+    + '<th style="padding:6px 10px;font-size:11px;color:var(--gray2);text-align:center">Rows</th>'
+    + '<th style="padding:6px 10px;font-size:11px;color:var(--gray2);text-align:center">Benefits Received</th>'
+    + '<th style="padding:6px 10px;font-size:11px;color:var(--gray2)">Suggested fix</th><th></th></tr></thead><tbody>';
+  lines.forEach(function (e, i) {
+    html += '<tr data-v278row="' + i + '" style="border-top:1px solid var(--gray3)">'
+      + '<td style="' + td + ';font-family:var(--mono);font-size:12px;color:var(--red)">' + escHtml(e.text)
+      + (e.text !== e.text.trim() || /\s{2,}|[\r\n\t]/.test(e.text) ? '<span style="margin-left:6px;color:var(--gray2);font-family:inherit;font-size:11px">(extra spaces)</span>' : '') + '</td>'
+      + '<td style="' + td + ';text-align:center">' + _v278N(e.rows) + '</td>'
+      + '<td style="' + td + ';text-align:center">' + _v278N(e.recv) + '</td>'
+      + '<td style="' + td + '">' + sugg(e) + '</td>'
+      + '<td style="' + td + ';text-align:right;white-space:nowrap">'
+      + '<select data-v278sel="' + i + '" style="padding:4px 6px;border:1px solid var(--gray3);border-radius:5px;font-size:11.5px;max-width:150px">' + opts + '</select>'
+      + '<button class="btn btn-sm btn-primary" data-v278one="' + i + '" style="margin-left:4px">Fix</button></td></tr>';
+  });
+  box.innerHTML = html + '</tbody></table>';
+  // pre-select only the clear suggestions; the office can change any line before pressing Fix
+  const trs = box.querySelectorAll('tr[data-v278row]'), sels = box.querySelectorAll('select[data-v278sel]');   // once, in line order
+  lines.forEach(function (e, i) { if (e.idx >= 0 && e.sure && sels[i]) sels[i].value = String(e.idx); });
+  const q = box.querySelector('[data-v278q]');
+  const filter = function () {
+    const t = String(q.value || '').trim().toLowerCase(); _v278View.q = q.value || '';
+    lines.forEach(function (e, i) {
+      const tr = trs[i]; if (!tr) return;
+      const name = e.idx >= 0 ? _V277_LIST[e.idx][1].toLowerCase() : '';
+      tr.style.display = (!t || e.text.toLowerCase().indexOf(t) >= 0 || name.indexOf(t) >= 0) ? '' : 'none';
+    });
+  };
+  let qT = null;
+  if (q) {
+    q.oninput = function () { clearTimeout(qT); qT = setTimeout(filter, 120); };
+    if (_v278View.q) { q.value = _v278View.q; filter(); }
+  }
+  const scroller = box.parentNode;
+  if (scroller && _v278View.top) { scroller.scrollTop = _v278View.top; _v278View.top = 0; }
+  box.querySelectorAll('[data-v278one]').forEach(function (b) {
+    b.onclick = function () {
+      const i = Number(b.getAttribute('data-v278one')); const e = lines[i]; if (!e) return;
+      const sel = sels[i]; const idx = sel && sel.value !== '' ? Number(sel.value) : -1;
+      if (!(idx >= 0 && _V277_LIST[idx])) { toast('Pick the benefit first.', 'error'); return; }
+      if (_v278Busy) { toast('A Fix is still running - please wait for it to finish.', '', 4000); return; }   // a double click
+      _v278Busy = true;
+      Promise.resolve().then(function () { return _v278Fix([{ text: e.text, idx: idx }], _V277_LIST[idx][1]); })
+        .catch(function (err) { console.warn('[V27.8] fix:', err && err.message); })
+        .then(function () { _v278Busy = false; });
+    };
+  });
+}
+// the plan: per record, which old texts change to what; a text whose new key would meet another key of the
+// household (another text, or a row already standard) is left alone in that record
+function _v278Plan(items) {
+  const want = new Map(); items.forEach(function (it) { if (!_v278Skip(it.text)) want.set(it.text, _v278NewText(it.text, it.idx)); });
+  const byBid = new Map();   // bid -> keys of every row of the household (all its records)
+  const recs = new Map();    // bid -> how many scheme records the household has
+  RecordCache.adv.forEach(function (a) {
+    if (!a || !a.bid) return;
+    recs.set(a.bid, (recs.get(a.bid) || 0) + 1);
+    if (!Array.isArray(a.schemeRows)) return;
+    const s = byBid.get(a.bid) || new Set();
+    a.schemeRows.forEach(function (r) { if (r && r.scheme) s.add(r.scheme + '::' + (r.remarks || '')); });
+    byBid.set(a.bid, s);
+  });
+  const plan = []; let rows = 0, left = 0;
+  RecordCache.adv.forEach(function (a, k) {
+    if (!a || !a.bid || !Array.isArray(a.schemeRows)) return;
+    const hit = a.schemeRows.filter(function (r) { return r && _v277IsIk(r.scheme) && typeof r.remarks === 'string' && want.has(r.remarks); });
+    if (!hit.length) return;
+    // a household with more than one scheme record: left alone (one key could be split across its records)
+    if ((recs.get(a.bid) || 0) > 1) { left += hit.length; return; }
+    const keys = byBid.get(a.bid) || new Set();
+    const map = {}; const taken = new Set();
+    hit.forEach(function (r) {
+      if (Object.prototype.hasOwnProperty.call(map, r.remarks)) return;
+      const to = want.get(r.remarks);
+      // the new key of EVERY row holding this text (its i Khedut spelling may differ row to row)
+      const nks = new Set(hit.filter(function (x) { return x.remarks === r.remarks; }).map(function (x) { return x.scheme + '::' + to; }));
+      const meets = to === r.remarks || Array.from(nks).some(function (nk) { return keys.has(nk) || taken.has(nk); });
+      if (meets) { map[r.remarks] = null; return; }
+      nks.forEach(function (nk) { taken.add(nk); });
+      map[r.remarks] = to;
+    });
+    let n = 0, l = 0;
+    hit.forEach(function (r) { if (map[r.remarks]) n++; else l++; });
+    left += l;
+    if (n) { plan.push({ key: k, bid: a.bid, map: map, keys: Array.from(keys) }); rows += n; }
+  });
+  return { plan: plan, rows: rows, left: left };
+}
+async function _v278Write(plan) {
+  const res = { records: 0, rows: 0, failed: 0, gone: 0, left: 0, changes: [] };
+  const u = (typeof currentUser === 'function') ? currentUser() : null;
+  const who = u ? (u.username || u.userId || 'admin') : 'admin';
+  const queue = plan.slice();
+  const owners = new Set();
+  const one = async function (p) {
+    let r = null, done = [], left = 0;
+    FB.pendingWrites++;
+    window._v247WriteSeq = (window._v247WriteSeq || 0) + 1;   // V24.7: see _v247QuietForSwap
+    let tx = null;
+    try {
+      r = await Promise.race([
+        tx = fbRef('advocacy/' + p.key).transaction(function (cur) {
+          // the first call gets what this device holds for the path - nothing
+          if (cur == null) return null;
+          if (typeof cur !== 'object' || !Array.isArray(cur.schemeRows)) return;   // abort
+          done = []; left = 0;
+          // keys as the record stands NOW (a change made meanwhile is respected)
+          const keys = new Set(p.keys);
+          cur.schemeRows.forEach(function (row) { if (row && row.scheme) keys.add(row.scheme + '::' + (row.remarks || '')); });
+          // the plan's own texts only (a text the plan left alone stays null); a new key that meets a key the
+          // record or household holds NOW is left alone too - all rows of one old text move together
+          const ok = {}; const made = new Set();
+          Object.keys(p.map).forEach(function (from) {
+            const to = p.map[from]; if (!to) return;
+            // the new key of every row holding this text, against every key held now and every key made so far
+            const nks = new Set(cur.schemeRows.filter(function (row) { return row && row.scheme && _v277IsIk(row.scheme) && row.remarks === from; })
+              .map(function (row) { return row.scheme + '::' + to; }));
+            const meets = Array.from(nks).some(function (nk) { return keys.has(nk) || made.has(nk); });
+            if (meets) return;
+            nks.forEach(function (nk) { made.add(nk); });
+            ok[from] = to;
+          });
+          const next = cur.schemeRows.map(function (row) {
+            if (!row || !_v277IsIk(row.scheme) || typeof row.remarks !== 'string') return row;
+            if (!Object.prototype.hasOwnProperty.call(ok, row.remarks)) {
+              if (p.map[row.remarks]) left++;   // planned but met a key meanwhile (the plan's own left-alone rows are in P.left)
+              return row;
+            }
+            done.push({ from: row.remarks, to: ok[row.remarks] });
+            return Object.assign({}, row, { remarks: ok[row.remarks] });
+          });
+          if (!done.length) return;   // nothing left to change: abort, nothing written
+          return Object.assign({}, cur, {
+            schemeRows: next,
+            _lastEditedAt: (typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now(),
+            _lastEditedBy: who
+          });
+        }, undefined, false),
+        new Promise(function (r2) { setTimeout(function () { r2(null); }, 15000); })
+      ]);
+    } catch (e) { r = null; }
+    finally { FB.pendingWrites--; }
+    // after the database confirms: the screen's copy and its saved-records memory move together, change notes
+    const after = function (r1) {
+      let v = null;
+      try { v = r1 && r1.committed && r1.snapshot ? r1.snapshot.val() : null; } catch (_) { v = null; }
+      if (!v || typeof v !== 'object') return null;
+      if (!v.__fbk) v.__fbk = p.key;
+      RecordCache.adv.set(p.key, v);
+      if (!FB.lastAdv) FB.lastAdv = {};
+      FB.lastAdv[p.key] = fbHash(v);
+      _v266NoteLater('advocacy', v);   // V26.6: partners' / donors' Refresh picks it up
+      return v;
+    };
+    if (!r) {
+      res.failed++;
+      // no answer in 15 s - the database may still confirm it later: then do the same follow-up work
+      if (tx && typeof tx.then === 'function') tx.then(function (r1) {
+        try {
+          const v1 = after(r1); if (!v1) return;
+          if (v1.createdBy) _v265TouchOthers(new Set([v1.createdBy]));
+          try { if (typeof _v357DataVersion !== 'undefined') _v357DataVersion = (_v357DataVersion || 0) + 1; } catch (_) {}
+          try { if (typeof _v357InvalidateTabCache === 'function') _v357InvalidateTabCache(); } catch (_) {}
+          try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch (_) {}
+          console.warn('[V27.8] late fix confirmed for', p.key);
+        } catch (_) {}
+      }, function () {});
+      return;
+    }
+    res.left += left;
+    if (!r.committed) return;
+    const v = after(r);
+    if (!v) { res.gone++; return; }
+    res.records++;
+    if (v.createdBy) owners.add(v.createdBy);
+    res.rows += done.length;
+    done.forEach(function (d) { res.changes.push([p.bid, p.key, d.from, d.to]); });
+  };
+  const workers = [];
+  for (let k = 0; k < 8; k++) workers.push((async function () { while (queue.length) await one(queue.shift()); })());
+  await Promise.all(workers);
+  try { fbUpdatePill(); } catch (_) {}
+  _v265TouchOthers(owners);   // V26.5: the coordinators' phones fetch their changed records
+  if (res.records) {
+    try { if (typeof _v357DataVersion !== 'undefined') _v357DataVersion = (_v357DataVersion || 0) + 1; } catch (_) {}
+    try { if (typeof _v357InvalidateTabCache === 'function') _v357InvalidateTabCache(); } catch (_) {}
+    try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch (_) {}
+  }
+  return res;
+}
+function _v278Csv(changes) {
+  const c = function (s) { s = String(s == null ? '' : s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  return ['Household,Record,Old remark,New remark'].concat(changes.map(function (r) { return r.map(c).join(','); })).join('\r\n');
+}
+async function _v278Fix(items, label) {
+  if (!_v278On()) return;
+  if (!isAdmin()) return;
+  if (!_v25AdvLoaded()) return;
+  const P = _v278Plan(items);
+  if (!P.rows) {
+    toast('Nothing to change' + (P.left ? ' - ' + P.left + ' row' + (P.left === 1 ? '' : 's') + ' left alone (the household already has that row, has more than one scheme record, or the text would be too long).' : '.'), '', 6000);
+    return;
+  }
+  const ok = await showConfirmModal(
+    'Change ' + _v278N(P.rows) + ' old i Khedut remark' + (P.rows === 1 ? '' : 's') + ' to "' + label + '"?\n\n'
+    + (items.length === 1 ? '"' + String(items[0].text).trim() + '"  →  "' + _v278NewText(items[0].text, items[0].idx) + '"\n\n' : '')
+    + 'Only the Remarks text changes. Status, amount and dates stay the same. '
+    + (P.left ? _v278N(P.left) + ' row' + (P.left === 1 ? '' : 's') + ' will be left alone (the household already has that row, has more than one scheme record, or the text would be too long). ' : '')
+    + 'A list of every change is saved to this computer.',
+    { okLabel: 'Fix now', title: 'Fix i Khedut benefits' });
+  if (!ok) return;
+  if (!FB || !FB.db || !FB.online) { toast('You are offline. Nothing was changed - please try again when connected.', 'error', 6000); return; }
+  toast('Updating ' + _v278N(P.plan.length) + ' scheme record' + (P.plan.length === 1 ? '' : 's') + '...', '', 4000);
+  try { auditLog('migration', 'advocacy', 'batch', 'i Khedut benefits fix started', _v278N(P.rows) + ' row(s) in ' + _v278N(P.plan.length) + ' record(s) -> "' + label + '"', null); } catch (_) {}
+  const res = await _v278Write(P.plan);
+  res.left += P.left;   // rows the plan left alone + rows that met a key meanwhile
+  const texts = Array.from(new Set(items.map(function (it) { return it.text; })));
+  try {
+    auditLog('migration', 'advocacy', 'batch', 'i Khedut benefits fix',
+      'i Khedut remarks -> "' + label + '" on ' + res.rows + ' row(s) of ' + res.records + ' record(s)'
+        + (res.left ? ', ' + res.left + ' left alone' : '') + (res.failed ? ', ' + res.failed + ' not reached' : '')
+        + '. Old: ' + texts.slice(0, 12).map(function (s) { return '"' + s.slice(0, 40) + '"'; }).join(', ') + (texts.length > 12 ? ' and ' + (texts.length - 12) + ' more' : ''),
+      null);
+  } catch (_) {}
+  if (res.changes.length) {
+    try { _downloadCsv('ikhedut-fix-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv', _v278Csv(res.changes)); } catch (_) {}
+  }
+  if (res.failed) toast('"' + label + '": ' + res.rows + ' row(s) fixed, ' + res.failed + ' record(s) could not be reached. Please press Fix again to finish them.', 'error', 9000);
+  else toast('Fixed: ' + res.rows + ' row(s) -> "' + label + '"' + (res.left ? ' (' + res.left + ' left alone)' : ''), 'success', 6000);
+  try { renderCurrentView(); } catch (_) {}
+  let open = false;
+  try { const b0 = document.querySelector('[data-krsf-audit-overlay] #v278-ik'); if (b0 && b0.parentNode) { open = true; _v278View.top = b0.parentNode.scrollTop; _v278View.keep = true; } } catch (_) {}
+  // the list reflects the fix (search + scroll kept) - only if the window is still open
+  if (open) setTimeout(function () { try { adminAuditSchemeNames(); } catch (_) {} finally { _v278View.keep = false; } }, 150);
+  return res;
+}
+
+// V27.8: a scheme change waiting on a phone (no signal) names its row "scheme::old remark#n". If the office's Fix renamed
+// that row meanwhile, find "<name> · <old remark>" with the same #n so the change lands on it, not on a second row.
+// Only for a row that EXISTED on the phone (_v278e, set when the change was queued; a row the phone added never moves),
+// only i Khedut remarks the Fix could have renamed, only when exactly one renamed row matches, never onto a slot another
+// queued row names exactly or already took, and never when both carry an applied date and the dates differ.
+// Returns the slot, -1 (the old behaviour: the row is added) or -2: the renamed row is already named exactly by a
+// LATER change to the same row in this item (the phone saw the Fix in between) - the older change is superseded,
+// as V27.7 did with one key (review r16).
+function _v278Claimed(rows, slotOf) {
+  const c = new Set(); c.sup = new Map();   // sup: slot -> latest save time of a change to an existing row (marked) naming it exactly
+  try { (rows || []).forEach(function (r) { if (!r) return; const k = r._v197k || (_v197RowKey(r) + '#0'); if (Object.prototype.hasOwnProperty.call(slotOf, k)) { c.add(slotOf[k]); if (r._v278e === 1) { const q = Number(r._v278q) || 0; if (!c.sup.has(slotOf[k]) || q > c.sup.get(slotOf[k])) c.sup.set(slotOf[k], q); } } }); } catch (_) {}
+  return c;
+}
+function _v278QueueSlot(k, r, slotOf, rows, claimed) {
+  try {
+    if (!r || r._v278e !== 1 || typeof r.remarks !== 'string' || !r.scheme || !_v277IsIk(r.scheme)) return -1;
+    if (_v278Skip(r.remarks)) return -1;
+    const old = r.remarks.trim();
+    const m = /#(\d+)$/.exec(String(k || '')); const occ = m ? m[1] : '0';
+    let hit = -1, n = 0;
+    for (let i = 0; i < _V277_LIST.length; i++) {
+      const nk = r.scheme + '::' + _V277_LIST[i][1] + ' · ' + old + '#' + occ;
+      if (Object.prototype.hasOwnProperty.call(slotOf, nk)) { hit = slotOf[nk]; n++; }
+    }
+    if (n !== 1) return -1;
+    // superseded only by a change from a LATER save (the coordinator typing the old remark back in the same save is not)
+    if (claimed && claimed.sup && claimed.sup.has(hit) && claimed.sup.get(hit) > (Number(r._v278q) || 0)) return -2;
+    if (claimed && claimed.has(hit)) return -1;
+    const sv = rows && rows[hit];
+    if (sv && sv._aAt != null && r._aAt != null && String(sv._aAt) !== String(r._aAt)) return -1;
+    if (claimed) claimed.add(hit);
+    return hit;
+  } catch (_) { return -1; }
+}
+// the save time for _v278q: never earlier than (or equal to) a save already waiting for this household, so the order
+// of saves holds even if the phone's clock is set back (review r18)
+function _v278Next(t, existing) {
+  let m = 0;
+  try { ((existing && existing.rows) || []).forEach(function (r) { const q = Number(r && r._v278q) || 0; if (q > m) m = q; }); } catch (_) {}
+  return Math.max(Number(t) || 0, m + 1);
+}
+
 function adminAuditSchemeNames() {
   const schemes = getSchemes();
   const schemeSet = new Set(schemes);
@@ -28247,6 +28938,7 @@ function _renderSchemeAuditModal(report) {
         </tr></thead>
         <tbody>${legacyRows}</tbody>
       </table>
+      <div id="v278-ik"></div>
       <div style="font-size:12px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 6px">Canonical schemes with no default amount set</div>
       <ul style="margin:0;padding-left:20px;font-size:12.5px;color:var(--text);line-height:1.7">${unconfiguredList}</ul>
     </div>
@@ -28257,6 +28949,7 @@ function _renderSchemeAuditModal(report) {
   document.body.appendChild(overlay);
   const close = () => { try { document.body.removeChild(overlay); } catch(_){} };
   card.querySelector('#audit-close-btn').onclick = close;
+  try { _v278Mount(card); } catch (e) { console.warn('[V27.8] i Khedut section:', e && e.message); const b = card.querySelector('#v278-ik'); if (b) b.remove(); }   // V27.8
   // Pre-select the auto-suggested target where we have one; admin can
   // override before clicking Fix, or pick manually where there was none.
   card.querySelectorAll('[data-audit-target-idx]').forEach(sel => {
