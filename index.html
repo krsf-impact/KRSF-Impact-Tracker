@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V27.8-LIVE
+  KRSF Beneficiary Impact Tracker  -  V27.9-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,58 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V27.9-LIVE (2026-11-24 - sub-schemes with their own amounts; safe Update
+  Benefits for every scheme).
+
+    + Advocacy Management: a scheme can hold sub-schemes, each with its own
+      amount. i Khedut is the first (its 32 benefits); any other scheme
+      (DSAG ...) gets them with "+ Sub-scheme". The row opens and closes;
+      inside: search, Benefits Received, No amount, Amount, Update Benefits,
+      "+ Add sub-scheme". The whole-scheme amount and button are not shown
+      on such a scheme. A scheme that has one whole amount (Aadhaar) cannot
+      get sub-schemes until that amount is cleared, and works as before.
+    + The sub-scheme is the part of a row's remark before " · " (its name, or
+      its Gujarati name typed in full). Update Benefits fills received rows
+      with NO amount. A row with another amount is changed only if that
+      amount is ticked; a row whose remark may name a second benefit only if
+      ticked. Only the rows the reports count are counted or changed (an
+      older copy of the same row is not). The scheme name must match exactly,
+      as in Reports. The amount is saved in the row, so every report, summary
+      and Excel reads it exactly as for any other scheme.
+    + New rows: a coordinator choosing the benefit on a Benefits Received row
+      gets its amount; an amount typed is never replaced. Quick status and
+      Bulk Update do the same; Bulk's single override amount is refused for
+      such a scheme. The V27.8 i Khedut clean-up leaves a remark that is an
+      added sub-scheme name alone.
+    + Update Benefits, for EVERY scheme: each record is now changed in one
+      step on the database's latest copy and only the amount changes. It used
+      to save the office's whole copy, which could put back an older version
+      of a record a coordinator had changed meanwhile. Rows already at the
+      amount are not rewritten. A list of every change is saved. Before
+      saving an amount or updating, the office reads that scheme's list
+      (tens of bytes); an amount changed on another device stops the Update.
+    + Firebase (owner chose near-zero): the lists live in their OWN node
+      subSchemes/<scheme> (one short text each), NOT in `config`. config
+      carries one small number, config/subV (about 10 bytes an open), that
+      the office raises after each change. Office, partner and coordinator
+      logins read the lists (tens of bytes a scheme) only when that number
+      moved; donors and team leaders never read them (reports read the
+      amount saved in the row). 0 until the first amount is entered. Each
+      Update is once: the changed records (each read once, then written),
+      partners' change notes, and those coordinators' own lists on their
+      next open. RULES STEP: Rules-V279 = live V276 + the subSchemes node
+      (office writes, signed-in logins read). Before it is published the
+      office's amount is refused with a message and nothing is written.
+      Kill switch per device: _v279Off.
+    + OPERATING RULES: (1) every office device on V27.9 before any amount is
+      entered (an office device on V27.8 can still type one whole i Khedut
+      amount); (2) Audit -> Fix the i Khedut names first; (3) enter the
+      amounts and press every Update in ONE evening (each coordinator's
+      phone then re-downloads its own list once, not once per Update);
+      (4) the next evening press each Update once more: a phone or partner
+      that saved from an older copy may have put a blank back, and only
+      such rows are written again.
+
   V27.8-LIVE (2026-11-20 - i Khedut benefits clean-up; contains V27.7).
 
     + Advocacy Management -> "Audit Scheme Names" (office only) has a new
@@ -623,70 +675,6 @@
     + The office laptop counts in the background, at most once an hour, and
       writes only what changed.
     + Tests: 117 files. v256 is new.
-
-  V25.5-LIVE (2026-10-06 - Endline today counts the day's endline entries).
-
-    + TODAY card and TODAY BY PARTNER: Endline = households with an endline
-      income entry saved today, whatever date is typed on the entry. V25.4
-      needed the endline DATE to be today, and coordinators log income
-      dated weeks back, so the column read 0 on a morning full of entries.
-    + Reports (leaderboard, partner table, CSV): Endline in a date window
-      follows the same rule - entries saved in the window. Endlines from
-      before the income log keep their endline date.
-    + Reports' advocacy headings, cards and CSV columns say what they count:
-      Schemes surveyed / Schemes applied / Schemes received. The dashboard's
-      Today counts people and says so. No figure changes.
-    + Which date where: every count on the dashboard and in Reports goes by
-      the day the entry was made; the Livelihood "Endline date" filter and
-      the Total impact chart go by the date of the income.
-    + Households, not entries or rupees. No extra download; admin and
-      partner screens only.
-    + Tests: 112 files; v254 now plants a back-dated entry.
-
-  V25.4-LIVE (2026-10-05 - the dashboard's Today in the app's words).
-
-    + TODAY card and TODAY BY PARTNER table: ADVOCACY Surveyed / Applied /
-      Benefits received (people) and LIVELIHOOD Enrolled / Intervention /
-      Endline (households), the words Reports uses. The "Enrolled" line
-      at the top and the table's Enrolled column are gone: they counted
-      every new household and read like a third programme.
-    + Each figure by its own date, the Reports rules: Surveyed = the scheme
-      sheet was first made today; Intervention = the day it started;
-      Endline = the endline date. Livelihood used to count households
-      merely saved today, by the stage they stood at ("Completed 24" was
-      24 completed households touched, not 24 endlines).
-    + No extra download: the stored figures keep their size (Surveyed
-      takes the place of a figure no screen showed). Admin and partner
-      screens only.
-    + Tests: 112 files. v254 is new.
-
-  V25.3-LIVE (2026-10-05 - the whole coordinator app in Hindi or Gujarati).
-
-    + The EN / GJ / HI switch translated the forms only. Now every screen a
-      coordinator sees follows it: scheme names, statuses (आवेदन करना है,
-      लाभ मिल गया ...), stages, buttons, filters, cards, profile, Log
-      Income, Add scheme, Reports, Badges, Alerts and messages.
-    + On screen only. Every saved value stays English, so records, reports,
-      dashboards, imports and other logins are unchanged. English stays the
-      default; admin, partner, team-leader and donor screens stay English.
-    + Gujarati names beside the enrolment form's scheme and livelihood
-      chips (Hindi only until now).
-    + No extra download: the words are inside the app (about 45 KB).
-    + Tests: 111 files. v253 is new.
-
-  V25.2-LIVE (2026-10-04 - every household the import calls Ready is saved).
-
-    + Household import: a state written in other capitals ("maharashtra")
-      passed the preview as Ready and was then dropped at import with no
-      message (the ID is made from the state with exact capitals); the
-      household's family members went with it. A partner name in other
-      capitals was saved as typed. The preview now takes the official
-      spelling of both, says so on the row, and the import uses it.
-    + A row the import still cannot save is named with the reason in a box
-      after the import, and in the audit log; the message says "Imported 6
-      of 7".
-    + No extra download; admin import screen only.
-    + Tests: 110 files. v252 is new.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4941,7 +4929,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V27.8-LIVE';
+const APP_VERSION = 'V27.9-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -11651,6 +11639,7 @@ function _attachNonBenefListeners() {
       _v235AdoptRenames(cfgAll.renames);
       if (_v235ApplyRenames()) { try { renderCurrentView(); } catch (_) {} }
     } catch (_) {}
+    try { if (snap.exists && snap.exists()) _v279Adopt(cfgAll.subV); } catch (_) {}   // V27.9: one small number; the lists are read only when it moves
     const v = cfgAll.schemes;
     if (snap.exists && snap.exists()) _v236Fresh.flags = true;   // V23.6
     if (Array.isArray(v) && v.length) {
@@ -19439,7 +19428,7 @@ async function _advApplyStatus(bid, scheme, remarks, next) {
     // V392 [item 8]: only auto-fill the default for LOCKED (fixed-amount) schemes,
     // mirroring advOnStatusChange. Variable-amount schemes (MGNREGA, PM-KISAN)
     // keep the FC-entered amount instead of a misleading default.
-    if (!row.benefitAmt && isSchemeBenefitLocked(scheme)) { const def = getSchemeDefaultAmount(scheme); if (def) row.benefitAmt = def; }
+    if (!row.benefitAmt && isSchemeBenefitLocked(scheme)) { const def = _v279Def(scheme, row.remarks); if (def) row.benefitAmt = def; }   // V27.9
   }
   row.status = storedStatus; row.benefitRecd = storedBenefitRecd;
   // ⛔ V21.0: WRITE DOWN THE DAY. This path set the status and saved, and
@@ -21543,13 +21532,13 @@ function _v277NewRow(inp) {
   }
   return false;
 }
-function _v277Wants(inp) { return _v277On() && _v277NewRow(inp) && _v277IsIk(_v277SchemeOf(inp)); }
+function _v277Wants(inp) { return _v277On() && _v277NewRow(inp) && _v279Picks(_v277SchemeOf(inp)); }   // V27.9
 // what the person is looking for: the part before a note ("તાડપત્રી · 2 bags")
 function _v277Head(v) { return String(v || '').split('·')[0].trim(); }
-function _v277Matches(q) {
+function _v277Matches(q, list) {   // V27.9: list = that scheme's names
   q = String(q || '').trim().toLowerCase();
   if (q.length < 2) return [];
-  const hit = _V277_LIST.filter(x => (x[0] + ' ' + x[1] + ' ' + x[2]).toLowerCase().indexOf(q) >= 0);
+  const hit = (list || _V277_LIST).filter(x => (x[0] + ' ' + x[1] + ' ' + x[2]).toLowerCase().indexOf(q) >= 0);
   // words that START with what was typed come first (list order kept inside each group)
   const starts = x => (' ' + x[0] + ' ' + x[1] + ' ' + x[2]).toLowerCase().replace(/[()]/g, ' ').split('/').join(' ').indexOf(' ' + q) >= 0;
   return hit.filter(starts).concat(hit.filter(x => !starts(x))).slice(0, 6);
@@ -21568,10 +21557,11 @@ function _v277Panel(inp, make) {
     const it = e.target && e.target.closest ? e.target.closest('[data-v277i]') : null;
     if (!it) return;
     const i = parseInt(it.getAttribute('data-v277i'), 10);
-    if (i >= 0 && _V277_LIST[i]) {
+    const _v279L = p._v279L || _V277_LIST;   // V27.9
+    if (i >= 0 && _v279L[i]) {
       const cur = String(inp.value || ''); const k = cur.indexOf('·');
       const note = k >= 0 ? cur.slice(k + 1).trim() : '';
-      inp.value = (_V277_LIST[i][1] + (note ? ' · ' + note : '')).slice(0, 200);   // the short English name is saved (owner, 20 Nov)
+      inp.value = (_v279L[i][1] + (note ? ' · ' + note : '')).slice(0, 200);   // the short English name is saved (owner, 20 Nov)
       inp._v277Quiet = true;
       try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}   // marks the row as changed
       inp._v277Quiet = false;
@@ -21585,11 +21575,13 @@ function _v277Hide(inp) { const p = _v277Panel(inp, false); if (p) p.remove(); }
 function _v277Show(inp) {
   const head = _v277Head(inp.value);
   // already a name from the list (perhaps with a note after it): nothing to suggest
-  if (head.length < 2 || _V277_LIST.some(x => x[0] === head || x[1] === head)) { _v277Hide(inp); return; }
-  const m = _v277Matches(head);
+  const _v279L = _v279PickList(_v277SchemeOf(inp));   // V27.9
+  if (head.length < 2 || _v279L.some(x => x[0] === head || x[1] === head)) { _v277Hide(inp); return; }
+  const m = _v277Matches(head, _v279L);
   const p = _v277Panel(inp, true);
+  p._v279L = _v279L;
   const row = 'display:flex;justify-content:space-between;gap:8px;padding:8px 9px;border-bottom:1px solid var(--gray3);cursor:pointer;font-size:13px';
-  p.innerHTML = m.map(x => '<div data-v277i="' + _V277_LIST.indexOf(x) + '" style="' + row + '"><span>' + escHtml(x[0])
+  p.innerHTML = m.map(x => '<div data-v277i="' + _v279L.indexOf(x) + '" style="' + row + '"><span>' + escHtml(x[0])
       + '</span><span style="color:var(--gray2);font-size:11px;white-space:nowrap">' + escHtml(x[1]) + '</span></div>').join('')
     + '<div data-v277i="-1" style="' + row + ';border-bottom:none;color:var(--gray2)">✎ ' + escHtml(_v277Txt('other')) + '</div>';
 }
@@ -21599,7 +21591,7 @@ function _v277Show(inp) {
     const inp = e.target; if (!isBox(inp)) return;
     try {
       const ik = _v277Wants(inp);
-      if (ik) { if (inp.dataset.v277Ph == null) inp.dataset.v277Ph = inp.getAttribute('placeholder') || ''; inp.setAttribute('placeholder', _v277Txt('ph')); }
+      if (ik) { if (inp.dataset.v277Ph == null) inp.dataset.v277Ph = inp.getAttribute('placeholder') || ''; inp.setAttribute('placeholder', _v279Ph(inp)); }
       else if (!ik && inp.dataset.v277Ph != null) { inp.setAttribute('placeholder', inp.dataset.v277Ph); delete inp.dataset.v277Ph; }
     } catch (_) {}
   }, true);
@@ -21627,18 +21619,12 @@ function _v277EnrollBlank(editId) {
     const cb = row.querySelector('.adv-enroll-cb'); if (!cb || !cb.checked) return false;
     const nm = row.querySelector('.adv-enroll-name');
     const scheme = nm ? (nm.tagName === 'INPUT' ? nm.value : nm.textContent).trim() : '';
-    if (!_v277IsIk(scheme)) return false;
+    if (!_v279Picks(scheme)) return false;   // V27.9
     const r = row.querySelector('.adv-enroll-remarks');
     return !(r && r.value.trim());
   });
   if (!blank.length) return null;
-  let had = 0;
-  if (editId) {
-    try { had = (_advLatestRowsForBeneficiary(editId) || []).filter(r => r && _v277IsIk(r.scheme) && !String(r.remarks || '').trim()).length; }
-    catch (_) { return null; }   // cannot tell: never block
-  }
-  if (blank.length <= had) return null;
-  return blank.find(row => row.dataset.origChecked == null) || blank[blank.length - 1];
+  return _v279EnrollBlank(blank, editId);   // V27.9: per scheme
 }
 // the same for the Advocacy screen: only rows added there with "+ Add Scheme" (data-v277-new)
 function _v277AdvBlank() {
@@ -21646,7 +21632,7 @@ function _v277AdvBlank() {
   const wrap = document.getElementById('adv-scheme-rows'); if (!wrap) return null;
   return Array.from(wrap.children).find(row => {
     if (row.dataset.v277New !== '1') return false;
-    const sel = row.querySelector('select'); if (!sel || !_v277IsIk(sel.value)) return false;
+    const sel = row.querySelector('select'); if (!sel || !_v279Picks(sel.value)) return false;   // V27.9
     const r = row.querySelector('input.adv-row-remarks');
     return !(r && r.value.trim());
   }) || null;
@@ -22566,7 +22552,7 @@ async function _submitEnrollInner() {
   if (advOn) {
     const _v277b = _v277EnrollBlank(editingId);
     if (_v277b) {
-      showError(_v277Txt('need'));
+      showError(_v279NeedText(_v277b));
       const _v277r = _v277b.querySelector('.adv-enroll-remarks');
       if (_v277r) setTimeout(() => { try { _v277r.scrollIntoView({ block: 'center' }); _v277r.focus(); } catch (_) {} }, 300);
       return;
@@ -27290,7 +27276,7 @@ function advOnStatusChange(rowId) {
     // type the actual amount (e.g. MGNREGA, PM-KISAN, scholarships).
     const schemeSel  = row.querySelectorAll('select')[0];
     const schemeName = schemeSel ? schemeSel.value : '';
-    const def = getSchemeDefaultAmount(schemeName);
+    const def = _v279RowDef(schemeName, row, input);   // V27.9
     if (isSchemeBenefitLocked(schemeName)) {
       const lockVal = def > 0 ? def : (Number(input.value) || 0);
       _advLockAmtInput(input, lockVal);
@@ -27327,7 +27313,7 @@ function advOnSchemeChange(rowId) {
   if (statusSel.value !== 'Benefits Received') return;
   const schemeSel  = row.querySelectorAll('select')[0];
   const schemeName = schemeSel ? schemeSel.value : '';
-  const def = getSchemeDefaultAmount(schemeName);
+  const def = _v279SchemeRowDef(schemeName, row, input);   // V27.9
   // V328: per-scheme lock check — see advOnStatusChange above.
   if (isSchemeBenefitLocked(schemeName)) {
     const lockVal = def > 0 ? def : (Number(input.value) || 0);
@@ -27957,7 +27943,7 @@ async function _saveAdvocacyInner() {
   // V27.7: a NEW i Khedut row needs its benefit in Remarks (rows loaded from the database are never checked)
   { const _v277b = _v277AdvBlank();
     if (_v277b) {
-      err.textContent = _v277Txt('need'); err.classList.add('show');
+      err.textContent = _v279NeedText(_v277b); err.classList.add('show');
       const _v277r = _v277b.querySelector('input.adv-row-remarks');
       if (_v277r) { try { _v277r.focus(); } catch (_) {} }
       return;
@@ -28505,7 +28491,9 @@ function _v278Skip(text) {   // never touched: empty, already standard, or carry
   if (typeof text !== 'string' || !text.trim()) return true;
   if (text.indexOf('::') >= 0 || text.indexOf('·') >= 0) return true;
   const h = text.trim();
-  return _V277_LIST.some(function (x) { return x[1] === h; });
+  if (_V277_LIST.some(function (x) { return x[1] === h; })) return true;
+  try { if (_v279On()) { const e = _v279List('i Khedut').by.get(h.toLowerCase()); if (e && e.bi < 0) return true; } } catch (_) {}   // V27.9
+  return false;
 }
 // one pass over the scheme records this screen already holds (office: all of them). Nothing is read.
 function _v278Scan() {
@@ -28845,6 +28833,867 @@ function _v278Next(t, existing) {
   return Math.max(Number(t) || 0, m + 1);
 }
 
+// ═══ V27.9: SUB-SCHEMES (owner, 24 Nov 2026) ═════════════════════════════════════════════════════════════
+// One scheme (i Khedut, later DSAG ...) can hold benefits with their own amounts. The benefit is the part of a
+// row's remarks before " · " ("Cattle feed · sabardan"). Amounts are SAVED INTO THE ROW by Update Benefits, as for
+// every other scheme, so no report, summary or total reads anything new (_v18RowBenefit is unchanged).
+// ⛔ NEAR-ZERO (owner, 24 Nov): the lists live in their OWN node subSchemes/<scheme> (rules step V27.9), NOT in
+// `config`, which every device downloads at every start. `config` carries only one small number, config/subV, that
+// the office raises after every change (about 10 bytes an open). A device downloads the lists (tens of bytes a
+// scheme) only when that number differs from the one it saved - and only office, partner and coordinator logins,
+// the ones that enter amounts; donors and team leaders never read them (reports read the amount saved in the row).
+// Not in schemes_meta either: saveSchemesMeta keeps a fixed list of fields, so an
+// older office build saving any scheme setting would wipe a new field there. Entries: [listIndex, amount] for a
+// built-in i Khedut name (_V277_LIST - ⛔ only ever ADD to the end of that list), [name, amount, gujarati?] for
+// one added in Admin. A scheme with one whole-scheme default amount has no sub-schemes until that is cleared.
+// Update writes one transaction per record and changes only benefitAmt. Kill switch: localStorage _v279Off='1'.
+var _V279_KEY = 'krsf_subschemes_v1';
+var _v279Cache = null;
+var _v279Open = new Set();     // schemes whose sub-scheme list is open on this screen
+var _v279Busy = false;         // an Update is running
+var _v279Saving = new Map();   // amount saves in flight
+function _v279On() { try { return localStorage.getItem('_v279Off') !== '1'; } catch (_) { return true; } }
+function _v279Reset() { _v279Cache = null; }
+function _v279Raw() {
+  if (_v279Cache) return _v279Cache.raw;
+  let raw = {};
+  try { const o = JSON.parse(localStorage.getItem(_V279_KEY) || '{}'); if (o && typeof o === 'object' && !Array.isArray(o)) raw = o; } catch (_) {}
+  _v279Cache = { raw: raw, lists: new Map() };
+  // signed in after the start (login screen): the lists are read the first time they are needed, once
+  try { if (_v279Want && _v279Want !== _v279Have() && !_v279Pulling && _v279Who()) setTimeout(function () { _v279Sync(false).catch(function () {}); }, 0); } catch (_) {}
+  return raw;
+}
+var _V279_PATH = 'subSchemes';                    // its own node; office writes, signed-in app logins read
+var _V279_STAMP = 'krsf_subschemes_v1_stamp';     // the config/subV this device's saved lists belong to
+var _v279Want = 0;                                // config/subV seen at this start
+var _v279Pulling = null, _v279OfficePulled = false, _v279Denied = false, _v279PulledV = -1, _v279BumpOk = true;
+var _V279_MAX = 4000;   // the rules refuse a list text longer than this
+var _V279_RULES_TXT = 'The database does not accept sub-scheme lists yet: the V27.9 rules step must be published first. Nothing was saved.';
+function _v279Have() { try { return Number(localStorage.getItem(_V279_STAMP)) || 0; } catch (_) { return 0; } }
+// the logins that enter amounts (office, partner, coordinator). Donors and team leaders never download the lists.
+function _v279Who() { try { const u = (typeof currentUser === 'function') ? currentUser() : null; return !!u && (u.role === 'admin' || u.role === 'coordinator' || u.role === 'ngo'); } catch (_) { return false; } }
+// the start-up read of `config` hands over config/subV only (no list). Nothing is read here.
+function _v279Adopt(stamp) {
+  const n = Number(stamp);
+  _v279Want = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  // 0 = no list was ever saved (or this copy of config is older): keep what this device has, read nothing
+  if (_v279Want && _v279Want !== _v279Have()) setTimeout(function () { _v279Sync(false).catch(function () {}); }, 4000);   // after start-up, never on its path
+  // review 6: the office's change number that could not be raised last time (a few bytes, office only, only then)
+  // review 8: looked at again when the wait is over (the office's scheme page may have raised it meanwhile)
+  try { if (localStorage.getItem('_v279BumpDue') === '1') setTimeout(function () { try { if (_v279On() && typeof isAdmin === 'function' && isAdmin() && FB && FB.db && FB.online) _v279BumpRetry(); } catch (_) {} }, 6000); } catch (_) {}
+}
+// store the whole set of lists (as read from subSchemes) with the number it belongs to
+function _v279Keep(v, stamp) {
+  try {
+    if (v && typeof v === 'object' && !Array.isArray(v)) localStorage.setItem(_V279_KEY, JSON.stringify(_v413MapIn(v)));
+    else localStorage.removeItem(_V279_KEY);
+    if (stamp) localStorage.setItem(_V279_STAMP, String(stamp));
+  } catch (_) {}
+  _v279Reset();
+  try { if (typeof isAdmin === 'function' && isAdmin()) _v357InvalidateTabCache(); } catch (_) {}   // review 6: only the office's scheme page shows them
+}
+// download the lists ONCE when config/subV moved (force: the office's screen, once a session). Returns true when read.
+function _v279Sync(force) {
+  if (!_v279On() || !_v279Who()) return Promise.resolve(false);
+  if (!force && (!_v279Want || _v279Want === _v279Have() || _v279PulledV === _v279Want)) return Promise.resolve(true);
+  if (_v279Pulling) return _v279Pulling;
+  if (!FB || !FB.db || !FB.online) return Promise.resolve(false);
+  const want = _v279Want;
+  _v279Pulling = (async function () {
+    let snap = null, p = null;
+    try { p = fbRef(_V279_PATH).once('value'); snap = await Promise.race([p, new Promise(function (res) { setTimeout(function () { res(null); }, 12000); })]); }
+    catch (e) { snap = null; }
+    if (!snap || typeof snap.val !== 'function') {
+      // review 6: a slow read still arrives (and is paid for): keep it rather than read again at the next start
+      // review 7: not if the number moved meanwhile
+      if (p && typeof p.then === 'function') p.then(function (s) { try { if (s && typeof s.val === 'function' && _v279PulledV !== want && _v279Want === want) { _v279Keep(s.val(), want); _v279PulledV = want; } } catch (_) {} }, function () {});
+      return false;
+    }
+    _v279Keep(snap.val(), want); _v279PulledV = want;
+    return true;
+  })();
+  _v279Pulling.then(function () { _v279Pulling = null; }, function () { _v279Pulling = null; });
+  return _v279Pulling;
+}
+// the office raises config/subV after every change, so every device that needs the lists reads them once
+// review 9: a raise left over from an earlier change - ONE at a time, and only while the mark is still there
+var _v279RetryRun = null;
+function _v279BumpRetry() {
+  if (_v279RetryRun) return _v279RetryRun;
+  try { if (localStorage.getItem('_v279BumpDue') !== '1') return Promise.resolve(true); } catch (_) { return Promise.resolve(false); }
+  _v279RetryRun = _v279Bump(true).then(function (ok) { _v279RetryRun = null; return ok; }, function () { _v279RetryRun = null; return false; });
+  return _v279RetryRun;
+}
+async function _v279Bump(retry) {   // retry: an earlier change's raise tried again (review 9: its own message)
+  let r = null, prior = -1, tx = null;
+  try {
+    r = await Promise.race([
+      tx = fbRef('config/subV').transaction(function (cur) { const n = Number(cur); prior = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; return prior + 1; }, undefined, false),
+      new Promise(function (res) { setTimeout(function () { res(null); }, 12000); })
+    ]);
+  } catch (_) { r = null; }
+  const ok = !!(r && r.committed);
+  // this device held every list up to the number before (its own change is already in): it is current, read nothing
+  const done = function (r1) {
+    try { if (prior >= 0 && _v279Have() === prior) { const n = Number(r1.snapshot.val()); if (n > 0) { localStorage.setItem(_V279_STAMP, String(n)); _v279Want = n; } } } catch (_) {}
+    try { localStorage.removeItem('_v279BumpDue'); } catch (_) {}
+  };
+  if (ok) done(r);
+  else {
+    try { localStorage.setItem('_v279BumpDue', '1'); } catch (_) {}
+    // review 7: a raise that lands after the wait counts - the next start must not raise it a second time
+    if (!r && tx && typeof tx.then === 'function') tx.then(function (r1) { if (r1 && r1.committed) done(r1); }, function () {});
+  }
+  _v279BumpOk = ok;
+  if (!ok) toast(retry ? 'Phones have not yet been told about an earlier sub-scheme change (no connection). It will be tried again when Schemes is opened.' : 'Saved, but phones will see this change only after the next one (the change number could not be updated - please check the connection).', 'warn', 10000);
+  return ok;
+}
+function _v279Arr(v) {   // Firebase may hand a list back as an object
+  // ⛔ review 1: a scheme's list is SAVED AS ONE SHORT TEXT ("[[12,10000],[3,500]]"). Firebase sends a stored list as
+  // numbered keys ({"0":{"0":12,"1":10000}}): about 24 bytes an amount on every app open, against about 9 as text.
+  if (typeof v === 'string') { try { const p = JSON.parse(v); return Array.isArray(p) ? p.filter(function (x) { return x != null; }) : []; } catch (_) { return []; } }
+  if (Array.isArray(v))return v.filter(function (x) { return x != null; });
+  if (v && typeof v === 'object') return Object.keys(v).sort(function (a, b) { return Number(a) - Number(b); }).map(function (k) { return v[k]; }).filter(function (x) { return x != null; });
+  return [];
+}
+function _v279Key(s) { return _v277IsIk(s) ? 'i Khedut' : String(s == null ? '' : s); }
+function _v279Same(a, s) { return a === s; }   // exactly as Reports group rows (review 1: "ikhedut" is its own line there)
+function _v279Head(t) { return String(t == null ? '' : t).split('·')[0].trim().toLowerCase(); }
+function _v279Blank(v) { return v == null || v === '' || Number(v) === 0; }
+// ⛔ THE ROWS EVERY REPORT COUNTS (the rule of _advLatestRowsAll, inside one record): for one scheme + remark the
+// LAST row wins, and a deleted winner counts nothing. An older copy of the same row is never counted anywhere, so
+// it is never counted or changed here either - otherwise the dialog's total would not be what the reports show.
+function _v279HasRow(a, s) { const rs = a.schemeRows; for (let i = 0; i < rs.length; i++) if (rs[i] && rs[i].scheme === s) return true; return false; }
+function _v279Wins(rows) {
+  const by = new Map(), s = new Set();
+  if (!Array.isArray(rows)) return s;
+  rows.forEach(function (r, i) { if (r && r.scheme) by.set(r.scheme + '::' + (r.remarks || ''), i); });
+  by.forEach(function (i) { if (!rows[i]._deleted) s.add(i); });
+  return s;
+}
+function _v279Num(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n) : 0; }
+function _v279Money(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
+function _v279List(s) {
+  const raw = _v279Raw(), k = _v279Key(s), memo = _v279Cache.lists;
+  if (memo.has(k)) return memo.get(k);
+  const out = [], by = new Map();
+  const add = function (e) { out.push(e); by.set(e.name.toLowerCase(), e); return e; };
+  if (k === 'i Khedut') _V277_LIST.forEach(function (x, i) { add({ name: x[1], gu: x[0], words: x[2], amt: 0, bi: i }); });
+  _v279Arr(Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : null).forEach(function (e0) {
+    const e = _v279Arr(e0);
+    if (typeof e[0] === 'number') { const t = out.find(function (o) { return o.bi === e[0]; }); if (t) t.amt = _v279Num(e[1]); }
+    else if (typeof e[0] === 'string' && e[0].trim() && !by.has(e[0].trim().toLowerCase())) add({ name: e[0].trim(), gu: typeof e[2] === 'string' ? e[2] : '', words: '', amt: _v279Num(e[1]), bi: -1 });
+  });
+  out.by = by;
+  // what a row's remark may say: the name, or its Gujarati name typed in full (the suggestion box shows nothing then)
+  const look = new Map(by);
+  out.forEach(function (e) { const g = String(e.gu || '').trim().toLowerCase(); if (g && !look.has(g)) look.set(g, e); });
+  out.look = look;
+  memo.set(k, out);
+  return out;
+}
+// a scheme that works by sub-schemes. One whole-scheme amount wins: such a scheme behaves exactly as before.
+function _v279Has(s) {
+  if (!s || !_v279On()) return false;
+  if (_v18SchemeAmt(s) > 0) return false;
+  return _v277IsIk(s) || _v279List(s).length > 0;
+}
+function _v279Amt(s, remarks) {
+  const h = _v279Head(remarks); if (!h) return 0;
+  const e = _v279List(s).look.get(h);
+  return e ? e.amt : 0;
+}
+function _v279Match(s, remarks) { const e = _v279List(s).look.get(_v279Head(remarks)); return e ? e.name.toLowerCase() : ''; }
+function _v279Def(s, remarks) { return _v279Has(s) ? _v279Amt(s, remarks) : getSchemeDefaultAmount(s); }
+// the suggestion box: i Khedut always, any other scheme once it has sub-schemes
+function _v279Picks(s) { return _v277IsIk(s) || _v279Has(s); }
+function _v279PickList(s) {
+  if (!_v279On()) return _V277_LIST;
+  const L = _v279List(s);
+  if (_v277IsIk(s) && L.length === _V277_LIST.length) return _V277_LIST;
+  return L.map(function (e) { return e.bi >= 0 ? _V277_LIST[e.bi] : [e.gu || e.name, e.name, '']; });
+}
+function _v279Lang() { try { return (typeof _effectiveLang === 'function') ? _effectiveLang() : 'en'; } catch (_) { return 'en'; } }
+function _v279Ph(inp) {
+  if (_v277IsIk(_v277SchemeOf(inp))) return _v277Txt('ph');
+  return ({ en: 'Benefit: type 2 letters', gu: 'લાભ: 2 અક્ષર લખો', hi: 'लाभ: 2 अक्षर लिखें' })[_v279Lang()] || 'Benefit: type 2 letters';
+}
+function _v279RowScheme(row) {
+  const nm = row.querySelector('.adv-enroll-name');
+  if (nm) return (nm.tagName === 'INPUT' ? nm.value : nm.textContent).trim();
+  const sel = row.querySelector('select');
+  return sel ? sel.value : '';
+}
+function _v279NeedText(row) {
+  let s = ''; try { s = _v279RowScheme(row); } catch (_) {}
+  if (!s || _v277IsIk(s)) return _v277Txt('need');
+  const l = _v279Lang();
+  if (l === 'gu') return 'દરેક નવી ' + s + ' હરોળમાં નોંધના ખાનામાં લાભ પસંદ કરો અથવા લખો.';
+  if (l === 'hi') return 'हर नई ' + s + ' पंक्ति में टिप्पणी वाले खाने में लाभ चुनें या लिखें।';
+  return 'Choose the benefit, or write it, in the Remarks box of each new ' + s + ' row.';
+}
+// enrolment form: per scheme, ticked rows with empty remarks may not be more than the household already has
+function _v279EnrollBlank(blank, editId) {
+  const groups = new Map();
+  blank.forEach(function (row) { const k = _v279Key(_v279RowScheme(row)); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(row); });
+  let stored = [];
+  if (editId) {
+    try { stored = _advLatestRowsForBeneficiary(editId) || []; }
+    catch (_) { return null; }   // cannot tell: never block
+  }
+  for (const [k, g] of groups) {
+    const had = stored.filter(function (r) { return r && _v279Key(r.scheme) === k && !String(r.remarks || '').trim(); }).length;
+    if (g.length > had) return g.find(function (row) { return row.dataset.origChecked == null; }) || g[g.length - 1];
+  }
+  return null;
+}
+// the Advocacy window: amount of a row turning Benefits Received. An amount already there is never replaced.
+function _v279RowRemark(row) { const r = row && row.querySelector('input.adv-row-remarks'); return r ? r.value : ''; }
+function _v279RowDef(s, row, input) {
+  if (row && row.dataset) row.dataset.v279S = s || '';   // review 4: which scheme filled the box (see _v279SchemeRowDef)
+  if (!_v279Has(s)) return getSchemeDefaultAmount(s);
+  if (input && Number(input.value)) return 0;
+  const a = _v279Amt(s, _v279RowRemark(row));
+  if (input) { if (a) input.dataset.v279Auto = String(a); else delete input.dataset.v279Auto; }
+  return a;
+}
+function _v279SchemeRowDef(s, row, input) {
+  const prev = row.dataset.v279S; row.dataset.v279S = s || '';
+  if (!_v279Has(s)) {
+    // review 1: a NEW row moved to a scheme without sub-schemes: an amount V27.9 filled in does not go with it
+    if (input && row.dataset.v277New === '1' && input.dataset.v279Auto && input.value === input.dataset.v279Auto) { input.value = ''; delete input.dataset.v279Auto; }
+    return getSchemeDefaultAmount(s);
+  }
+  const a = _v279Amt(s, _v279RowRemark(row));
+  // a NEW row moved onto this scheme: an amount the previous scheme filled in does not belong here.
+  // review 4: an amount somebody TYPED stays (as V27.8) - filled = empty, the V27.9 fill, or the previous scheme's own amount
+  if (input) {   // review 5: any row; a locked box is not proof the app filled it (a typed amount is kept when locked)
+    const cur = String(input.value == null ? '' : input.value).trim();
+    const filled = !cur || cur === '0' || cur === input.dataset.v279Auto || (prev != null && prev !== '' && Number(cur) === getSchemeDefaultAmount(prev));
+    if (!filled) { delete input.dataset.v279Auto; return 0; }
+    input.value = a ? String(a) : ''; if (a) input.dataset.v279Auto = String(a); else delete input.dataset.v279Auto;
+  }
+  return a;
+}
+function _v279OnRemark(inp) {
+  if (!inp || !inp.classList || !inp.classList.contains('adv-row-remarks') || !_v279On()) return;   // every other box: one class check
+  const row = inp.closest('[id^="adv-row-"]');
+  if (!row || row.dataset.v277New !== '1') return;   // stored rows never change amount here
+  const sels = row.querySelectorAll('select');
+  const s = sels[0] ? sels[0].value : '';
+  if (!s || !_v279Has(s) || !sels[1] || sels[1].value !== 'Benefits Received') return;
+  const a = document.getElementById('adv-amt-' + row.id.replace('adv-row-', ''));
+  if (!a) return;
+  const cur = a.value, auto = a.dataset.v279Auto;
+  if (cur && cur !== '0' && cur !== auto) return;   // somebody typed it
+  const amt = _v279Amt(s, inp.value);
+  if (isSchemeBenefitLocked(s)) _advLockAmtInput(a, amt); else a.value = amt ? String(amt) : '';
+  if (amt) a.dataset.v279Auto = String(amt); else delete a.dataset.v279Auto;
+}
+document.addEventListener('input', function (e) { try { _v279OnRemark(e.target); } catch (_) {} }, true);
+
+// ── Advocacy Management: the open / close rows ─────────────────────────────────────────────────────────
+function _v279DefCell(s) {
+  return '<td style="text-align:center;font-size:12px;color:var(--gray2);white-space:nowrap">Set per sub-scheme</td>';
+}
+function _v279Label(s) {
+  const n = _v279List(s).length;
+  return (_v279Open.has(_v279Key(s)) ? '▼ ' : '▶ ') + n + ' sub-scheme' + (n === 1 ? '' : 's');
+}
+function _v279Actions(s, i) {
+  const upd = '<button class="btn btn-sm" style="background:#EFF6FF;color:var(--navy);border:1px solid #BFDBFE" onclick="adminUpdateSchemeBenefits(' + i + ')" title="Push the current default amount to ALL existing Benefits Received rows for this scheme">Update Benefits</button>';
+  if (!_v279On()) return upd;
+  if (_v279Has(s)) return '<button class="btn btn-sm" data-v279tog="' + i + '" style="background:#EFF6FF;color:var(--navy);border:1px solid #BFDBFE" onclick="_v279Toggle(' + i + ')" title="Open or close this scheme\'s sub-schemes">' + escHtml(_v279Label(s)) + '</button>';
+  return upd + ' <button class="btn btn-sm" data-v279add="' + i + '" onclick="_v279StartAdd(' + i + ')" title="Give this scheme sub-schemes with their own amounts">+ Sub-scheme</button>';
+}
+function _v279Toggle(i) {
+  const s = getSchemes()[i]; if (!s) return;
+  const k = _v279Key(s);
+  if (_v279Open.has(k)) {
+    _v279Open.delete(k);
+    const p = document.querySelector('tr[data-v279panel="' + i + '"]'); if (p) p.remove();
+  } else { _v279Open.add(k); _v279Draw(i); }
+  const b = document.querySelector('[data-v279tog="' + i + '"]'); if (b) b.textContent = _v279Label(s);
+}
+function _v279StartAdd(i) {
+  const s = getSchemes()[i]; if (!s) return;
+  const d = getSchemeDefaultAmount(s);
+  if (d > 0) {
+    let n = 0;
+    try { RecordCache.adv.forEach(function (a) { if (a && a.bid && Array.isArray(a.schemeRows) && _v279HasRow(a, s)) { const win = _v279Wins(a.schemeRows); a.schemeRows.forEach(function (r, j) { if (win.has(j) && r.scheme === s && _advNormStatus(r) === 'Benefits Received' && _v279Blank(r.benefitAmt)) n++; }); } }); } catch (_) {}
+    const ready = !!(FB && FB.advReplayComplete && !FB.advCachePartial);
+    toast('"' + s + '" has one amount (' + _v279Money(d) + '). Clear it first to use sub-schemes.' + (ready ? ' ' + _v261N(n) + ' received row' + (n === 1 ? '' : 's') + ' with no saved amount would then show ₹0.' : ''), 'error', 9000);
+    return;
+  }
+  _v279Open.add(_v279Key(s));
+  _v279Draw(i);
+}
+function _v279MountOpen() {
+  // the office's scheme page: the whole set of lists read once a session (tens of bytes a scheme, office only)
+  if (_v279On() && !_v279OfficePulled && typeof isAdmin === 'function' && isAdmin() && FB && FB.db && FB.online) {
+    _v279OfficePulled = true;
+    const was = JSON.stringify(_v279Raw());
+    _v279Sync(true).then(function (ok) { if (ok && JSON.stringify(_v279Raw()) !== was) { try { renderAdminSchemes(); } catch (_) {} } }, function () {});
+    try { _v279BumpRetry(); } catch (_) {}
+  }
+  if (!_v279On() || !_v279Open.size) return;
+  getSchemes().forEach(function (s, i) { if (_v279Open.has(_v279Key(s))) _v279Draw(i); });
+}
+// the office's screen cache restores this page as plain HTML: its open lists have no buttons working, so draw them anew
+function _v279AfterReplay() {
+  document.querySelectorAll('tr[data-v279panel]').forEach(function (p) { p.remove(); });
+  if (!_v279On()) return;
+  getSchemes().forEach(function (s, i) { const b = document.querySelector('[data-v279tog="' + i + '"]'); if (b) b.textContent = _v279Label(s); });
+  _v279MountOpen();
+}
+function _v279Counts(s) {
+  const L = _v279List(s), per = new Map();
+  L.forEach(function (e) { per.set(e.name.toLowerCase(), { rows: 0, recv: 0, blank: 0 }); });
+  let unmatched = 0;
+  RecordCache.adv.forEach(function (a) {
+    if (!a || !a.bid || !Array.isArray(a.schemeRows)) return;
+    if (!_v279HasRow(a, s)) return;   // most records: no row of this scheme, nothing to build
+    const win = _v279Wins(a.schemeRows);
+    for (let j = 0; j < a.schemeRows.length; j++) {
+      const r = a.schemeRows[j];
+      if (!win.has(j) || !_v279Same(r.scheme, s)) continue;
+      const c = per.get(_v279Match(s, r.remarks)), rec =_advNormStatus(r) === 'Benefits Received';
+      if (c) { c.rows++; if (rec) { c.recv++; if (_v279Blank(r.benefitAmt)) c.blank++; } }
+      else if (rec) unmatched++;
+    }
+  });
+  return { per: per, unmatched: unmatched };
+}
+function _v279Draw(i) {
+  const s = getSchemes()[i]; if (!s) return;
+  const tr = document.querySelector('tr[data-v279row="' + i + '"]'); if (!tr) return;
+  let p = document.querySelector('tr[data-v279panel="' + i + '"]');
+  const oldQ = p && p.querySelector('[data-v279q]') ? p.querySelector('[data-v279q]').value : '';
+  if (!p) { p = document.createElement('tr'); p.setAttribute('data-v279panel', String(i)); tr.parentNode.insertBefore(p, tr.nextSibling); }
+  const L = _v279List(s), C = _v279Counts(s);
+  const ready = !!(FB && FB.advReplayComplete && !FB.advCachePartial);   // a part-loaded count would be a wrong number
+  const cnt = function (x) { return ready ? _v261N(x) : '…'; };
+  const th ='padding:5px 8px;font-size:11px;color:var(--gray2);text-align:left';
+  const td = 'padding:5px 8px;font-size:12.5px;border-top:1px solid var(--gray3)';
+  let h = '<td colspan="8" style="background:#F8FAFD;padding:10px 14px 12px 34px">';
+  if (L.length > 8) h += '<input type="search" data-v279q placeholder="Search sub-schemes…" style="width:260px;max-width:100%;padding:5px 8px;border:1px solid var(--gray3);border-radius:5px;font-size:12px;margin-bottom:6px">';
+  if (L.length) {
+    h += '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">Sub-scheme</th><th style="' + th + ';text-align:center">Benefits Received</th><th style="' + th + ';text-align:center">No amount</th><th style="' + th + ';text-align:center">Amount (₹)</th><th></th></tr></thead><tbody>';
+    L.forEach(function (e, n) {
+      const c = C.per.get(e.name.toLowerCase());
+      h += '<tr data-v279line="' + n + '"><td style="' + td + '">↳ ' + escHtml(e.name) + (e.gu && e.gu !== e.name ? ' <span style="color:var(--gray2);font-size:11.5px">' + escHtml(e.gu) + '</span>' : '') + '</td>'
+        + '<td style="' + td + ';text-align:center">' + cnt(c.recv) + '</td><td style="' + td + ';text-align:center">' + cnt(c.blank) + '</td>'
+        + '<td style="' + td + ';text-align:center"><input type="number" min="0" step="1" data-v279amt="' + n + '" value="' + (e.amt || '') + '" placeholder="—" style="width:110px;padding:4px 7px;border:1px solid var(--gray3);border-radius:5px;font-size:12px;text-align:right;background:#fff"></td>'
+        + '<td style="' + td + ';text-align:right;white-space:nowrap"><button class="btn btn-sm" data-v279upd="' + n + '" style="background:#EFF6FF;color:var(--navy);border:1px solid #BFDBFE">Update Benefits</button>'
+        + (e.bi < 0 ? ((c.rows || !ready) ? '' : ' <button class="btn btn-sm" data-v279ren="' + n + '">Rename</button>') + ' <button class="btn btn-sm" data-v279del="' + n + '" style="color:var(--red)">Remove</button>' : '') + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  if (!ready) h += '<div style="font-size:12px;color:var(--gray2);margin-top:6px">Scheme records are still loading, so the counts are not shown yet.</div>';
+  if (ready && C.unmatched) h += '<div data-v279un style="font-size:12px;color:#92400E;margin-top:6px">' + _v261N(C.unmatched) + ' received row' + (C.unmatched === 1 ? ' has' : 's have') + ' no matching sub-scheme name and will not get an amount.' + (_v277IsIk(s) ? ' Use Audit Scheme Names → i Khedut remarks to fix the names.' : '') + '</div>';
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px"><input data-v279nn maxlength="40" placeholder="New sub-scheme, e.g. Cow purchase" style="flex:1;min-width:190px;padding:5px 8px;border:1px solid var(--gray3);border-radius:5px;font-size:12px">'
+    + '<input data-v279ng maxlength="60" placeholder="Gujarati name (optional)" style="width:170px;padding:5px 8px;border:1px solid var(--gray3);border-radius:5px;font-size:12px">'
+    + '<input data-v279na type="number" min="0" step="1" placeholder="₹ amount" style="width:100px;padding:5px 8px;border:1px solid var(--gray3);border-radius:5px;font-size:12px;text-align:right">'
+    + '<button class="btn btn-sm btn-primary" data-v279plus>+ Add sub-scheme</button></div></td>';
+  p.innerHTML = h;
+  const q = p.querySelector('[data-v279q]');
+  if (q) {
+    const f = function () { const t = q.value.trim().toLowerCase(); p.querySelectorAll('tr[data-v279line]').forEach(function (l) { const e = L[Number(l.getAttribute('data-v279line'))]; l.style.display = (!t || (e.name + ' ' + e.gu + ' ' + e.words).toLowerCase().indexOf(t) >= 0) ? '' : 'none'; }); };
+    q.oninput = f; if (oldQ) { q.value = oldQ; f(); }
+  }
+  p.querySelectorAll('[data-v279amt]').forEach(function (inp) {
+    const e = L[Number(inp.getAttribute('data-v279amt'))];
+    inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } };
+    inp.onblur = function () { _v279Commit(s, e.name, inp); };
+  });
+  p.querySelectorAll('[data-v279upd]').forEach(function (b) {
+    const n = Number(b.getAttribute('data-v279upd')), e = L[n];
+    b.onclick = async function () {
+      const inp = p.querySelector('[data-v279amt="' + n + '"]');
+      if (inp && !(await _v279Commit(s, e.name, inp))) return;
+      await _v279UpdateSub(s, e.name, i);
+    };
+  });
+  p.querySelectorAll('[data-v279ren]').forEach(function (b) { const e = L[Number(b.getAttribute('data-v279ren'))]; b.onclick = function () { _v279RenameSub(s, e.name, i); }; });
+  p.querySelectorAll('[data-v279del]').forEach(function (b) { const e = L[Number(b.getAttribute('data-v279del'))]; b.onclick = function () { _v279RemoveSub(s, e.name, i); }; });
+  p.querySelector('[data-v279plus]').onclick = function () {
+    _v279AddSub(s, p.querySelector('[data-v279nn]').value, p.querySelector('[data-v279ng]').value, p.querySelector('[data-v279na]').value, i);
+  };
+}
+
+// ── saving the list: one small transaction on subSchemes/<scheme>, office only, then config/subV goes up by one ──────────────────
+async function _v279Edit(s, fn) {
+  if (typeof isAdmin !== 'function' || !isAdmin()) { toast('Only the office can change sub-schemes.', 'error'); return false; }
+  if (!FB || !FB.db || !FB.online) { toast('You are offline. Nothing was saved - please try again when connected.', 'error', 6000); return false; }
+  const k = _v279Key(s);
+  // review 1: start from the DATABASE's list, read just now (another office device or tab may have changed it since
+  // this one started); Firebase still calls again if it changes between this read and the save
+  const f = await _v279Fresh(s);
+  if (!f) { toast(_v279Denied ? _V279_RULES_TXT : 'Could not reach the database. Nothing was saved - please try again.', 'error', 8000); return false; }
+  const base = _v279Arr(f.v).map(_v279Arr);
+  if (_v413KeyOut(k).length > 200) { toast('This scheme name is too long for a sub-scheme list. Nothing was saved.', 'error', 7000); return false; }   // review 7: the rules' key limit
+  let r = null, refused = false, tx = null, first = true, tooLong = false;   // review 7: per save, not shared
+  try {
+    r = await Promise.race([
+      tx = fbRef(_V279_PATH + '/' + _v413KeyOut(k)).transaction(function (cur) {
+        // review 4: the list just read stands in only for Firebase's FIRST guess; an empty answer after that is the database's
+        const next = fn(cur == null ? (first ? base.map(function (x) { return x.slice(); }) : []) : _v279Arr(cur).map(_v279Arr));
+        first = false;
+        refused = next === undefined;
+        if (refused) return;   // abort, nothing written
+        const txt = JSON.stringify(next);
+        tooLong = txt.length > _V279_MAX;   // review 6: the rules refuse it - say so, not "rules step"
+        if (tooLong) return;
+        return next.length ? txt : null;   // one short text (see _v279Arr)
+      }, undefined, false),
+      new Promise(function (res) { setTimeout(function () { res(null); }, 12000); })
+    ]);
+  } catch (e) { console.warn('[V27.9] save:', e && e.message); r = null; if (/permission/i.test(String(e && (e.code || e.message)))) { toast(_V279_RULES_TXT, 'error', 8000); return false; } }
+  if (!r) {
+    // a save that lands after the wait is still taken on here, so this screen never shows an older list than the database
+    // review 9: the page is NOT redrawn (its boxes are not in a form, so a redraw would wipe what is being typed)
+    if (tx && typeof tx.then === 'function') tx.then(function (r1) { try { if (r1 && r1.committed) { _v279Store(k, r1.snapshot.val()); _v279Bump();
+      try { auditLog('update', 'scheme', k, k, 'Sub-scheme list ' + k + ' saved after a slow connection', null); } catch (_) {}
+      toast('The earlier change to the sub-schemes of "' + k + '" was saved after all. Open Schemes again to see it.', 'warn', 10000); } } catch (_) {} }, function () {});
+    toast('Could not save. Please check the connection and try again.', 'error', 7000); return false;
+  }
+  if (!r.committed) { if (tooLong) { toast('This list is too long to save (the database takes about 35 names with Gujarati). Nothing was saved.', 'error', 8000); return false; } if (refused) toast('Nothing was saved: the list changed meanwhile. Please try again.', 'error', 6000); return false; }
+  _v279Store(k, r.snapshot.val());
+  await _v279Bump();   // every device that enters amounts reads the lists once, at its next start
+  return true;
+}
+function _v279Store(k, v) {
+  const raw = Object.assign({}, _v279Raw());
+  if (v == null) delete raw[k]; else raw[k] = v;
+  try { localStorage.setItem(_V279_KEY, JSON.stringify(raw)); } catch (_) {}
+  _v279Reset();
+  try { _v357InvalidateTabCache(); } catch (_) {}   // the scheme page's saved picture is now out of date
+}
+// the office reads ONE scheme's list (tens of bytes) before changing or applying it. Office only; never on opening.
+async function _v279Fresh(s) {
+  const k = _v279Key(s);
+  let snap = null;
+  _v279Denied = false;
+  try { snap = await Promise.race([fbRef(_V279_PATH + '/' + _v413KeyOut(k)).once('value'), new Promise(function (res) { setTimeout(function () { res(null); }, 12000); })]); }
+  catch (e) { snap = null; _v279Denied = /permission/i.test(String(e && (e.code || e.message))); }
+  if (!snap || typeof snap.val !== 'function') return null;
+  const v = snap.val();
+  const held = Object.prototype.hasOwnProperty.call(_v279Raw(), k) ? _v279Raw()[k] : null;
+  if (JSON.stringify(_v279Arr(v)) !== JSON.stringify(_v279Arr(held))) _v279Store(k, v);
+  return { v: v };
+}
+function _v279Put(list, e, amt) {
+  if (e.bi >= 0) {
+    const n = list.findIndex(function (x) { return x[0] === e.bi; });
+    if (amt > 0) { if (n >= 0) list[n] = [e.bi, amt]; else list.push([e.bi, amt]); }
+    else if (n >= 0) list.splice(n, 1);
+    return list;
+  }
+  const low = e.name.toLowerCase();
+  const n = list.findIndex(function (x) { return typeof x[0] === 'string' && x[0].trim().toLowerCase() === low; });
+  if (n < 0) return undefined;   // removed meanwhile
+  list[n] = e.gu ? [e.name, amt, e.gu] : [e.name, amt];
+  return list;
+}
+// an amount box: saved once when it changes; pressing Update right after typing waits for this save
+function _v279Commit(s, name, inp) {
+  const id = _v279Key(s) + '\u001f' + name.toLowerCase();
+  if (_v279Saving.has(id)) return _v279Saving.get(id);
+  const run = (async function () {
+    const e = _v279List(s).by.get(name.toLowerCase());
+    if (!e) return false;
+    const t = String(inp.value == null ? '' : inp.value).trim();
+    const n = t === '' ? 0 : Number(t);
+    if (!Number.isFinite(n) || n < 0) { toast('Enter a positive number, or leave blank.', 'error'); inp.value = e.amt || ''; return false; }
+    const amt = Math.round(n);
+    if (amt === e.amt) return true;
+    const was = e.amt;
+    const ok = await _v279Edit(s, function (list) { return _v279Put(list, e, amt); });
+    if (!ok) { inp.value = was || ''; return false; }
+    try { auditLog('update', 'scheme', _v279Key(s), _v279Key(s), 'Sub-scheme amount ' + _v279Key(s) + ' → ' + e.name + ': ' + _v279Money(was) + ' → ' + _v279Money(amt), null); } catch (_) {}
+    if (_v279BumpOk) toast(e.name + ': ' + (amt ? _v279Money(amt) : 'amount cleared') + '. Press Update Benefits to apply it to saved rows.', 'success', 5000);
+    return true;
+  })();
+  _v279Saving.set(id, run);
+  run.then(function () { _v279Saving.delete(id); }, function () { _v279Saving.delete(id); });
+  return run;
+}
+function _v279NameErr(s, name, skip) {
+  const t = String(name || '').trim();
+  if (!t) return 'Enter the sub-scheme name.';
+  if (t.length > 40) return 'Keep the name under 40 letters. Details go in the remark.';
+  if (t.indexOf('·') >= 0 || t.indexOf('::') >= 0) return 'The name cannot contain "·" or "::".';
+  const low = t.toLowerCase(), sch = _v279Key(s).toLowerCase();
+  if (low === sch || (low.indexOf(sch) === 0 && /[^a-z0-9઀-૿ऀ-ॿ]/.test(low.charAt(sch.length)))) return 'Do not repeat the scheme name. Write only "' + t.slice(sch.length).replace(/^[^A-Za-z0-9઀-૿ऀ-ॿ]+/, '') + '".';
+  if (low !== skip && _v279List(s).look.has(low)) return 'That name is already in this scheme.';
+  return '';
+}
+async function _v279AddSub(s, name, gu, amtRaw, i) {
+  if (!(await _v234SchemesFresh())) return false;   // review 4: another office device may have given it one whole amount meanwhile
+  if (getSchemeDefaultAmount(s) > 0) { _v279StartAdd(i); return false; }
+  const err = _v279NameErr(s, name); if (err) { toast(err, 'error', 6000); return false; }
+  const t = String(name).trim(), g = String(gu || '').trim().slice(0, 60), raw = String(amtRaw == null ? '' : amtRaw).trim();
+  if (g && (g.indexOf('·') >= 0 || g.indexOf('::') >= 0 || _v279List(s).look.has(g.toLowerCase()))) { toast('That Gujarati name is already in this scheme, or contains "·" / "::".', 'error', 6000); return false; }
+  const n = raw === '' ? 0 : Number(raw);
+  if (!Number.isFinite(n) || n < 0) { toast('Enter a positive amount, or leave it blank.', 'error'); return false; }
+  const amt = Math.round(n), low = t.toLowerCase();
+  const ok = await _v279Edit(s, function (list) {
+    if (list.some(function (x) { return typeof x[0] === 'string' && x[0].trim().toLowerCase() === low; })) return undefined;
+    list.push(g ? [t, amt, g] : [t, amt]);
+    return list;
+  });
+  if (!ok) return false;
+  try { auditLog('update', 'scheme', _v279Key(s), _v279Key(s), 'Added sub-scheme ' + _v279Key(s) + ' → ' + t + (amt ? ' (' + _v279Money(amt) + ')' : ''), null); } catch (_) {}
+  if (_v279BumpOk) toast('Added: ' + t, 'success');   // review 6: never over the change-number warning
+  _v279Open.add(_v279Key(s));
+  try { renderAdminSchemes(); } catch (_) {}
+  return true;
+}
+async function _v279RenameSub(s, name, i) {
+  const e = _v279List(s).by.get(name.toLowerCase());
+  if (!e || e.bi >= 0) return;
+  if (!FB || !FB.advReplayComplete || FB.advCachePartial) { _v25AdvLoaded(); return; }
+  if (_v279Counts(s).per.get(name.toLowerCase()).rows) { toast('This name is already used by saved rows, so it cannot be renamed.', 'error', 6000); return; }
+  const v = await showPromptModal('Rename sub-scheme:', e.name, { title: 'Rename sub-scheme', okLabel: 'Save' });
+  if (v == null) return;
+  const t = v.trim(); if (t === e.name) return;
+  const err = _v279NameErr(s, t, name.toLowerCase()); if (err) { toast(err, 'error', 6000); return; }
+  const low = name.toLowerCase();
+  const ok = await _v279Edit(s, function (list) {
+    const n = list.findIndex(function (x) { return typeof x[0] === 'string' && x[0].trim().toLowerCase() === low; });
+    if (n < 0) return undefined;
+    list[n] = [t].concat(list[n].slice(1));
+    return list;
+  });
+  if (!ok) return;
+  try { auditLog('update', 'scheme', _v279Key(s), _v279Key(s), 'Renamed sub-scheme ' + _v279Key(s) + ': ' + e.name + ' → ' + t, null); } catch (_) {}
+  try { renderAdminSchemes(); } catch (_) {}
+}
+async function _v279RemoveSub(s, name, i) {
+  const e = _v279List(s).by.get(name.toLowerCase());
+  if (!e || e.bi >= 0) return;
+  if (!_v25AdvLoaded()) return;   // the "how many rows use it" below must be the whole count
+  const used = _v279Counts(s).per.get(name.toLowerCase()).rows;
+  const ok = await showConfirmModal('Remove "' + e.name + '" from the ' + _v279Key(s) + ' list?\n\n' + (used ? _v261N(used) + ' saved row' + (used === 1 ? '' : 's') + ' keep this name and any saved amount.' : 'No saved row uses it.'), { danger: true, okLabel: 'Remove', title: 'Remove sub-scheme' });
+  if (!ok) return;
+  const low = name.toLowerCase();
+  const done = await _v279Edit(s, function (list) { return list.filter(function (x) { return !(typeof x[0] === 'string' && x[0].trim().toLowerCase() === low); }); });
+  if (!done) return;
+  try { auditLog('update', 'scheme', _v279Key(s), _v279Key(s), 'Removed sub-scheme ' + _v279Key(s) + ' → ' + e.name, null); } catch (_) {}
+  if (!_v279Has(s)) _v279Open.delete(_v279Key(s));
+  try { renderAdminSchemes(); } catch (_) {}
+}
+// a scheme renamed or removed: its list goes with it
+async function _v279MoveScheme(oldName, newName) {
+  if (!FB || !FB.db) return;
+  // review 7: offline, nothing is sent at all (a queued change would land later, unseen by every screen and phone)
+  if (!FB.online) { if (Object.prototype.hasOwnProperty.call(_v279Raw(), _v279Key(oldName))) toast(newName == null ? 'Offline: the sub-scheme list of "' + oldName + '" was not removed. It stays in the database, unseen; it shows again only if a scheme with this name is added back.' : 'Offline: the sub-scheme list of "' + oldName + '" was not moved. Its amounts can be entered again under the new name.', 'error', 8000); return; }
+  const a = _v279Key(oldName), b = newName == null ? null : _v279Key(newName);
+  if (a === b) return;
+  // review 8: the message only where this device knows of a list (no false alarm on a scheme without one)
+  if (b != null && _v413KeyOut(b).length > 200) { if (Object.prototype.hasOwnProperty.call(_v279Raw(), a)) toast('The new name is too long for a sub-scheme list: the list of "' + oldName + '" was not moved.', 'error', 8000); return; }
+  // review 6: no early return on this device's copy - another office device may have made a list meanwhile
+  // review 1: another spelling of the same scheme is still in the list ("I-Khedut" removed, "i Khedut" stays): keep the list
+  try { if (getSchemes().some(function (x) { return x !== oldName && x !== newName && _v279Key(x) === a; })) return; } catch (_) {}
+  const ka = _v413KeyOut(a), kb = b == null ? null : _v413KeyOut(b);
+  const entries = function (v) {
+    const got = _v279Arr(v).map(_v279Arr);
+    if (b === 'i Khedut') {   // back to i Khedut: a built-in name is stored by its number again (and only with an amount)
+      const out = [];
+      got.forEach(function (x) {
+        const n = typeof x[0] === 'string' ? _V277_LIST.findIndex(function (y) { return y[1].toLowerCase() === x[0].trim().toLowerCase(); }) : -1;
+        if (n >= 0) { if (_v279Num(x[1]) > 0 && !out.some(function (y) { return y[0] === n; })) out.push([n, _v279Num(x[1])]); }
+        else out.push(x);
+      });
+      return out;
+    }
+    if (a !== 'i Khedut') return got;
+    // i Khedut's stored names (those with an amount) become plain names under the new scheme; the others are its
+    // built-in list and are not copied (review 5: all 32 would add about 2 KB to every read of the lists)
+    return got.map(function (x) { return (typeof x[0] === 'number' && _V277_LIST[x[0]]) ? [_V277_LIST[x[0]][1], x[1], _V277_LIST[x[0]][0]] : x; });
+  };
+  let r = null, moved = false, big = false, tx = null;
+  try {
+    r = await Promise.race([
+      tx = fbRef(_V279_PATH).transaction(function (cur) {
+        moved = false; big = false;
+        if (cur == null) return cur;
+        const o = Object.assign({}, cur);
+        if (o[ka] == null) return;   // the database has no list for it: nothing to move
+        if (kb != null && o[ka] != null && o[kb] != null) return;   // review 1: the new name already has a list - never overwrite it
+        if (kb != null && o[ka] != null) { const e = entries(o[ka]); o[kb] = e.length ? JSON.stringify(e) : null; if (o[kb] == null) delete o[kb]; else if (o[kb].length > _V279_MAX) { big = true; return; } }
+        delete o[ka]; moved = true;
+        return Object.keys(o).length ? o : null;
+      }, undefined, false),
+      new Promise(function (res) { setTimeout(function () { res(null); }, 12000); })   // never hold up the rename itself
+    ]);
+  } catch (e) { r = null; }
+  if (!r) {
+    console.warn('[V27.9] the sub-scheme list of "' + a + '" could not be moved now');
+    // review 8: said plainly, not only in the console
+    if (Object.prototype.hasOwnProperty.call(_v279Raw(), a)) toast(b == null ? 'Slow connection: the sub-scheme list of "' + oldName + '" could not be removed yet. Keep this page open.' : 'Slow connection: the sub-scheme list of "' + oldName + '" is still being moved. Keep this page open; if it does not appear under the new name, enter its amounts again there.', 'warn', 10000);
+    // review 7: a move that lands after the wait is taken on here and announced to the phones
+    if (tx && typeof tx.then === 'function') tx.then(function (r1) { try { if (r1 && r1.committed) { _v279Keep(r1.snapshot.val(), 0); if (moved) _v279Bump(); } } catch (_) {} }, function () {});
+  }
+  if (big) toast('The sub-scheme list of "' + oldName + '" is too long to move. Its amounts can be entered again under the new name.', 'error', 8000);
+  if (r && r.committed) { _v279Keep(r.snapshot.val(), 0); if (moved) await _v279Bump(); }
+  if (_v279Open.delete(a) && b != null) _v279Open.add(b);
+  try { _v357InvalidateTabCache(); } catch (_) {}
+}
+
+// ── Update Benefits: one transaction per record, on the database's latest copy, ONLY benefitAmt changes ──
+async function _v279Write(keys, want) {
+  const res = { records: 0, rows: 0, failed: 0, gone: 0, changes: [] };
+  const u = (typeof currentUser === 'function') ? currentUser() : null;
+  const who = u ? (u.username || u.userId || 'admin') : 'admin';
+  const queue = keys.slice(), owners = new Set();
+  const bump = function () {
+    try { _advLatestRowsCache = null; _advLatestRowsCacheLen = -1; _v202FullRowsCache = null; _v202FullRowsCacheLen = -1; } catch (_) {}
+    try { if (typeof _invalidateAdvCache === 'function') _invalidateAdvCache(); } catch (_) {}
+    try { if (typeof _v357DataVersion !== 'undefined') _v357DataVersion = (_v357DataVersion || 0) + 1; } catch (_) {}
+    try { if (typeof _v357InvalidateTabCache === 'function') _v357InvalidateTabCache(); } catch (_) {}
+    try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch (_) {}
+  };
+  const after = function (key, r1) {
+    let v = null;
+    try { v = r1 && r1.committed && r1.snapshot ? r1.snapshot.val() : null; } catch (_) { v = null; }
+    if (!v || typeof v !== 'object') return null;
+    if (!v.__fbk) v.__fbk = key;
+    RecordCache.adv.set(key, v);
+    if (!FB.lastAdv) FB.lastAdv = {};
+    FB.lastAdv[key] = fbHash(v);
+    _v266NoteLater('advocacy', v);   // V26.6: partners' / donors' Refresh picks it up
+    return v;
+  };
+  const one = async function (key) {
+    let r = null, done = [], tx = null;
+    FB.pendingWrites++;
+    window._v247WriteSeq = (window._v247WriteSeq || 0) + 1;   // V24.7: see _v247QuietForSwap
+    try {
+      r = await Promise.race([
+        tx = fbRef('advocacy/' + key).transaction(function (cur) {
+          if (cur == null) return null;   // the first call gets what this device holds for the path: nothing
+          if (typeof cur !== 'object' || !Array.isArray(cur.schemeRows)) return;
+          done = [];
+          const win = _v279Wins(cur.schemeRows);   // on the database's copy: only the rows reports count
+          const next = cur.schemeRows.map(function (row, j) {
+            const a = win.has(j) ? want(row) : undefined;
+            if (a === undefined) return row;
+            done.push([row.scheme, row.remarks || '', row.benefitAmt == null ? 0 : row.benefitAmt, a]);
+            return Object.assign({}, row, { benefitAmt: a });
+          });
+          if (!done.length) return;   // nothing left to change: abort, nothing written
+          return Object.assign({}, cur, {
+            schemeRows: next,
+            _lastEditedAt: (typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now(),
+            _lastEditedBy: who
+          });
+        }, undefined, false),
+        new Promise(function (r2) { setTimeout(function () { r2(null); }, 15000); })
+      ]);
+    } catch (e) { r = null; }
+    finally { FB.pendingWrites--; }
+    if (!r) {
+      res.failed++;
+      if (tx && typeof tx.then === 'function') tx.then(function (r1) {
+        try { const v1 = after(key, r1); if (!v1) return; if (v1.createdBy) _v265TouchOthers(new Set([v1.createdBy])); bump(); console.warn('[V27.9] late update confirmed for', key); } catch (_) {}
+      }, function () {});
+      return;
+    }
+    if (!r.committed) return;
+    const v = after(key, r);
+    if (!v) { res.gone++; return; }
+    res.records++;
+    if (v.createdBy) owners.add(v.createdBy);
+    res.rows += done.length;
+    done.forEach(function (d) { res.changes.push([v.bid || '', key, d[0], d[1], d[2], d[3]]); });
+  };
+  const workers = [];
+  for (let k = 0; k < 8; k++) workers.push((async function () { while (queue.length) await one(queue.shift()); })());
+  await Promise.all(workers);
+  try { fbUpdatePill(); } catch (_) {}
+  _v265TouchOthers(owners);   // V26.5: the coordinators' phones fetch their changed records
+  if (res.records) bump();
+  return res;
+}
+function _v279Csv(changes) {
+  const c = function (s) { s = String(s == null ? '' : s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  return ['Household,Record,Scheme,Remark,Old amount,New amount'].concat(changes.map(function (r) { return r.map(c).join(','); })).join('\r\n');
+}
+function _v279SaveCsv(tag, changes) {
+  if (!changes.length) return;
+  try { _downloadCsv('benefit-update-' + String(tag).replace(/[^A-Za-z0-9]+/g, '-') + '-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv', _v279Csv(changes)); } catch (_) {}
+}
+function _v279RowIs(r, s, h) {
+  return !!r && !r._deleted && _v279Same(r.scheme, s) && _advNormStatus(r) === 'Benefits Received' && _v279Match(s, r.remarks) === h;
+}
+// an i Khedut remark whose note seems to name ANOTHER benefit ("Cattle feed · sabardan ane tractor")
+function _v279Mixed(s, remarks, h) {
+  if (!_v277IsIk(s)) return false;
+  const t = String(remarks || ''), k = t.indexOf('·');
+  if (k < 0) return false;
+  const tail = t.slice(k + 1).trim();
+  if (!tail) return false;
+  const c = _v278Classify(tail);
+  if (c.kind === 'several') return true;
+  return c.kind === 'one' && _V277_LIST[c.idx][1].toLowerCase() !== h;
+}
+function _v279PlanSub(s, e) {
+  const h = e.name.toLowerCase();
+  const P = { blank: 0, same: 0, mix: 0, kept: 0, others: new Map(), keys: new Set() };
+  RecordCache.adv.forEach(function (a, k) {
+    if (!a || !a.bid || !Array.isArray(a.schemeRows)) return;
+    if (!_v279HasRow(a, s)) return;
+    const win = _v279Wins(a.schemeRows);
+    for (let j = 0; j < a.schemeRows.length; j++) {
+      const r = a.schemeRows[j];
+      if (!win.has(j) || !_v279RowIs(r, s, h)) continue;
+      const blank = _v279Blank(r.benefitAmt);
+      if (_v279Mixed(s, r.remarks, h)) { if (blank) { P.mix++; P.keys.add(k); } else P.kept++; continue; }
+      if (blank) { P.blank++; P.keys.add(k); continue; }
+      if (Number(r.benefitAmt) === e.amt) { P.same++; continue; }
+      const v = String(r.benefitAmt);
+      P.others.set(v, (P.others.get(v) || 0) + 1);
+      P.keys.add(k);
+    }
+  });
+  return P;
+}
+// the check before anything is written: blank rows go in; anything that already has an amount needs its own tick
+function _v279Dialog(s, e, P) {
+  return new Promise(function (resolve) {
+    const o = document.createElement('div');
+    o.setAttribute('data-v279dlg', '1');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
+    const line = 'display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0';
+    let h = '<div style="background:#fff;border-radius:10px;max-width:480px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;font-family:var(--font)">'
+      + '<div style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:6px">' + escHtml(_v279Key(s)) + ' → ' + escHtml(e.name) + ': ' + _v279Money(e.amt) + '</div>'
+      + '<div style="' + line + '"><b>' + _v261N(P.blank) + '</b> received row' + (P.blank === 1 ? '' : 's') + ' with no amount will get ' + _v279Money(e.amt) + '.</div>';
+    if (P.same) h += '<div style="' + line + ';color:var(--gray2)">' + _v261N(P.same) + ' already at this amount (not touched).</div>';
+    if (P.kept) h += '<div style="' + line + ';color:var(--gray2)">' + _v261N(P.kept) + ' mention another benefit and already have an amount (not touched).</div>';
+    if (P.mix) h += '<label style="' + line + ';color:#92400E"><input type="checkbox" data-v279mix style="margin-top:2px"> Also fill ' + _v261N(P.mix) + ' row' + (P.mix === 1 ? '' : 's') + ' whose remark may name another benefit too</label>';
+    if (P.others.size) {
+      h += '<div style="font-size:12px;color:var(--gray2);margin-top:10px">Rows that already have a different amount stay as they are unless you tick them:</div>';
+      Array.from(P.others.entries()).sort(function (a, b) { return b[1] - a[1]; }).forEach(function (x) {
+        const shown = Number.isFinite(Number(x[0])) ? _v279Money(Number(x[0])) : '"' + escHtml(x[0]) + '"';
+        h += '<label style="' + line + '"><input type="checkbox" data-v279rep="' + escHtml(x[0]) + '" style="margin-top:2px"> Replace ' + shown + ' on ' + _v261N(x[1]) + ' row' + (x[1] === 1 ? '' : 's') + '</label>';
+      });
+    }
+    h += '<div data-v279sum style="font-size:13px;font-weight:600;margin:12px 0 4px"></div>'
+      + '<div style="font-size:12px;color:var(--gray2)">Only the amount changes. A list of every change is saved to this computer.</div>'
+      + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" data-v279no>Cancel</button><button class="btn btn-primary" data-v279ok>Update</button></div></div>';
+    o.innerHTML = h;
+    const picks = function () {
+      const rep = new Set();
+      o.querySelectorAll('[data-v279rep]').forEach(function (c) { if (c.checked) rep.add(c.getAttribute('data-v279rep')); });
+      const mixBox = o.querySelector('[data-v279mix]');
+      return { rep: rep, mix: !!(mixBox && mixBox.checked) };
+    };
+    const count = function () {
+      const p = picks(); let n = P.blank + (p.mix ? P.mix : 0), add = n * e.amt;
+      p.rep.forEach(function (v) { const c = P.others.get(v) || 0; n += c; add += c * (e.amt - (Number(v) || 0)); });
+      return { n: n, add: add };
+    };
+    const show = function () { const c = count(); o.querySelector('[data-v279sum]').textContent = _v261N(c.n) + ' row' + (c.n === 1 ? '' : 's') + ' will change. Total moves by ' + (c.add < 0 ? '-' : '+') + _v279Money(Math.abs(c.add)) + '.'; };
+    o.querySelectorAll('input[type=checkbox]').forEach(function (c) { c.onchange = show; });
+    const close = function (v) { o.remove(); resolve(v); };
+    o.querySelector('[data-v279no]').onclick = function () { close(null); };
+    o.querySelector('[data-v279ok]').onclick = function () {
+      if (!count().n) { toast('Nothing is selected to change.', 'error'); return; }
+      close(picks());
+    };
+    show();
+    document.body.appendChild(o);
+  });
+}
+async function _v279UpdateSub(s, name, i) {
+  if (typeof isAdmin !== 'function' || !isAdmin()) return;
+  if (_v279Busy) { toast('An update is still running - please wait for it to finish.', '', 4000); return; }
+  let e = _v279List(s).by.get(name.toLowerCase());
+  if (!e) return;
+  if (!e.amt) { toast('Enter an amount for ' + e.name + ' first.', 'error', 4000); return; }
+  if (!_v25AdvLoaded()) return;
+  if (!FB || !FB.db || !FB.online) { toast('You are offline. Nothing was changed - please try again when connected.', 'error', 6000); return; }
+  _v279Busy = true;
+  try {
+    // review 1: the amount must be the one the database holds now (another office device or tab may have changed it)
+    const f = await _v279Fresh(s);
+    if (!f) { toast('Could not reach the database. Nothing was changed - please try again.', 'error', 7000); return; }
+    const e2 = _v279List(s).by.get(name.toLowerCase());
+    if (!e2 || e2.amt !== e.amt) {
+      toast('The amount for ' + e.name + ' was changed on another device' + (e2 && e2.amt ? ' to ' + _v279Money(e2.amt) : '') + '. Nothing was changed - check it and press Update Benefits again.', 'error', 9000);
+      try { if (document.querySelector('tr[data-v279row="' + i + '"]')) _v279Draw(i); } catch (_) {}
+      return;
+    }
+    e = e2;
+    const P = _v279PlanSub(s, e);
+    if (!P.blank && !P.mix && !P.others.size) { toast('Nothing to update for ' + e.name + '.', '', 4000); return; }
+    const pick = await _v279Dialog(s, e, P);
+    if (!pick) return;
+    if (!FB || !FB.db || !FB.online) { toast('You are offline. Nothing was changed - please try again when connected.', 'error', 6000); return; }
+    const amt = e.amt, h = e.name.toLowerCase();
+    const want = function (r) {
+      if (!_v279RowIs(r, s, h)) return undefined;
+      const blank = _v279Blank(r.benefitAmt);
+      if (_v279Mixed(s, r.remarks, h)) return blank && pick.mix ? amt : undefined;
+      if (blank) return amt;
+      return Number(r.benefitAmt) !== amt && pick.rep.has(String(r.benefitAmt)) ? amt : undefined;
+    };
+    const keys = [];
+    P.keys.forEach(function (k) { const a = RecordCache.adv.get(k); if (!a || !Array.isArray(a.schemeRows)) return; const win = _v279Wins(a.schemeRows); if (a.schemeRows.some(function (r, j) { return win.has(j) && want(r) !== undefined; })) keys.push(k); });
+    if (!keys.length) { toast('Nothing to update for ' + e.name + '.', '', 4000); return; }
+    const label = _v279Key(s) + ' → ' + e.name;
+    toast('Updating ' + _v261N(keys.length) + ' scheme record' + (keys.length === 1 ? '' : 's') + '...', '', 4000);
+    try { auditLog('migration', 'advocacy', 'batch', 'Benefit update started', label + ': ' + _v279Money(amt) + ' on ' + _v261N(keys.length) + ' record(s)', null); } catch (_) {}
+    const res = await _v279Write(keys, want);
+    try { auditLog('migration', 'advocacy', 'batch', 'Benefit update', label + ': ' + _v279Money(amt) + ' on ' + res.rows + ' row(s) of ' + res.records + ' record(s)' + (res.failed ? ', ' + res.failed + ' not reached' : ''), null); } catch (_) {}
+    _v279SaveCsv(e.name, res.changes);
+    if (res.failed) toast(e.name + ': ' + res.rows + ' row(s) updated, ' + res.failed + ' record(s) could not be reached. Please press Update Benefits again to finish them.', 'error', 9000);
+    else toast(e.name + ': ' + _v279Money(amt) + ' on ' + res.rows + ' row(s).', 'success', 6000);
+    try { renderCurrentView(); } catch (_) {}
+    try { if (document.querySelector('tr[data-v279row="' + i + '"]')) _v279Draw(i); } catch (_) {}
+    return res;
+  } finally { _v279Busy = false; }
+}
+// today's Update Benefits for a scheme with one amount: the same rows and the same result, but each record is changed
+// on the database's latest copy (it used to save the office's whole copy over any change made meanwhile)
+async function _v279UpdateScheme(idx) {
+  const schemes = getSchemes(), name = schemes[idx];
+  if (!name) return;
+  const newAmt = getSchemeDefaultAmount(name);
+  if (!newAmt || newAmt <= 0) { toast(`Set a Default Amount for "${name}" first before pushing to records.`, 'error', 4000); return; }
+  if (_v279Busy) { toast('An update is still running - please wait for it to finish.', '', 4000); return; }
+  if (!_v25AdvLoaded()) return;
+  const want = function (r) {
+    if (!r || r._deleted || r.scheme !== name || _advNormStatus(r) !== 'Benefits Received') return undefined;
+    return Number(r.benefitAmt) === newAmt ? undefined : newAmt;
+  };
+  const keys = []; let found = false;
+  RecordCache.adv.forEach(function (a, k) {
+    if (!a || !a.bid || !Array.isArray(a.schemeRows)) return;
+    if (!_v279HasRow(a, name)) return;
+    let hit = false; const win = _v279Wins(a.schemeRows);
+    for (let j = 0; j < a.schemeRows.length; j++) { if (!win.has(j)) continue; const r = a.schemeRows[j]; if (r.scheme === name && _advNormStatus(r) === 'Benefits Received') found = true; if (want(r) !== undefined) hit = true; }
+    if (hit) keys.push(k);
+  });
+  if (!found) { toast(`No "Benefits Received" rows found for "${name}". Nothing to update.`, 'info', 4000); return; }
+  if (!keys.length) { toast(`Every "${name}" row is already at ₹${newAmt.toLocaleString('en-IN')}. Nothing to update.`, 'info', 4000); return; }
+  if (!confirm(`Push ₹${newAmt.toLocaleString('en-IN')} to all "${name}" rows marked "Benefits Received"?\n\nThis will update ${keys.length} advocacy record(s).\n\nExisting amounts will be overwritten.`)) return;
+  if (!FB || !FB.db || !FB.online) { toast('You are offline. Nothing was changed - please try again when connected.', 'error', 6000); return; }
+  _v279Busy = true;
+  try {
+    const res = await _v279Write(keys, want);
+    try {
+      auditLog('update', 'scheme', name, name, `Update Benefits: pushed ₹${newAmt.toLocaleString('en-IN')} to ${res.rows} "${name}" row(s) across ${res.records} record(s)` + (res.failed ? `, ${res.failed} not reached` : ''), { defaultAmount: [null, newAmt] });
+    } catch (_) {}
+    _v279SaveCsv(name, res.changes);
+    if (res.failed) toast(`Updated ${res.rows} row(s). ${res.failed} record(s) could not be reached. Please press Update Benefits again to finish them.`, 'error', 9000);
+    else toast(`Updated ₹${newAmt.toLocaleString('en-IN')} across ${res.rows} row(s) in ${res.records} record(s).`, 'success', 5000);
+    try { renderCurrentView(); } catch (_) {}
+    return res;
+  } finally { _v279Busy = false; }
+}
+
 function adminAuditSchemeNames() {
   const schemes = getSchemes();
   const schemeSet = new Set(schemes);
@@ -28880,7 +29729,7 @@ function adminAuditSchemeNames() {
   // a canonical scheme with real "Benefits Received" usage but no default
   // amount configured — those rows silently contribute ₹0 too.
   const unconfigured = schemes.filter(s => {
-    if (getSchemeDefaultAmount(s) > 0) return false;
+    if (getSchemeDefaultAmount(s) > 0 || (_v279Has(s) && _v279List(s).some(function (e) { return e.amt > 0; }))) return false;   // V27.9: sub-scheme amounts set
     return adv.some(rec => (rec.schemeRows||[]).some(r => r && r.scheme === s && _advNormStatus(r) === 'Benefits Received'));   // V25
   });
 
@@ -35941,6 +36790,7 @@ function _v357WrapRoute(view, originalFn) {
       // Cache HIT — restore HTML, skip the expensive renderer entirely.
       try {
         el.innerHTML = cached.html;
+        if (view === 'admin_schemes') { try { _v279AfterReplay(); } catch (_) {} }   // V27.9
         // V25.7: a replayed dashboard counts up too, when it was just opened
         if (view === 'dashboard') { try { _v257CountUpSoon(); } catch (_) {} }
         return;
@@ -37577,7 +38427,7 @@ function renderAdminSchemes() {
     // blur or Enter via adminSetSchemeDefaultAmount().
     const defAmt = (meta[s] && Number.isFinite(Number(meta[s].defaultAmount)) && Number(meta[s].defaultAmount) > 0)
       ? Number(meta[s].defaultAmount) : '';
-    const defCell = `<td style="text-align:center">
+    const defCell = _v279Has(s) ? _v279DefCell(s) : `<td style="text-align:center">
       <input type="number" min="0" step="1" value="${defAmt}" placeholder="—"
              id="sch-def-${i}"
              onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
@@ -37623,7 +38473,7 @@ function renderAdminSchemes() {
         <button class="btn btn-sm" style="white-space:nowrap" onclick="adminEditSchemeStates(${i})" title="Choose which state(s) this scheme applies to, or Pan India for every state">Edit</button>
       </div>
     </td>`;
-    return `<tr>
+    return `<tr data-v279row="${i}">
     <td style="color:var(--gray2);font-size:12px;text-align:center">${i+1}</td>
     <td><div class="bname">${escHtml(s)}</div></td>
     ${typeCell}
@@ -37636,7 +38486,7 @@ function renderAdminSchemes() {
       <button class="btn btn-sm" onclick="adminMoveScheme(${i}, -1)" title="Move up one position" ${isFirst?'disabled style="opacity:.35;cursor:not-allowed"':''}>↑</button>
       <button class="btn btn-sm" onclick="adminMoveScheme(${i}, +1)" title="Move down one position" ${isLast?'disabled style="opacity:.35;cursor:not-allowed"':''}>↓</button>
       <button class="btn btn-sm" onclick="adminRenameScheme(${i})">Rename</button>
-      <button class="btn btn-sm" style="background:#EFF6FF;color:var(--navy);border:1px solid #BFDBFE" onclick="adminUpdateSchemeBenefits(${i})" title="Push the current default amount to ALL existing Benefits Received rows for this scheme">Update Benefits</button>
+      ${_v279Actions(s, i)}
       <button class="btn btn-sm" style="color:var(--red)" onclick="adminDeleteScheme(${i})">Remove</button>
     </td>
   </tr>`;
@@ -37661,6 +38511,7 @@ function renderAdminSchemes() {
       </div>
       ${schemes.length===0?'<div class="empty">No schemes configured. Add one above.</div>':`<table class="tbl"><thead><tr><th style="width:52px;text-align:center">Sr. No.</th><th>Scheme</th><th style="text-align:center">Type</th><th style="text-align:center">Default Amount (₹)</th><th style="text-align:center">Amount Field</th><th>States <span style="font-weight:400;color:var(--gray2)">(V412)</span></th><th style="text-align:center">Used by (scheme rows)</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`}
     </div>`;
+  try { _v279MountOpen(); } catch (e) { console.warn('[V27.9] sub-schemes:', e && e.message); }
 }
 
 // V322: commit handler for the per-scheme default-amount input on the
@@ -37687,6 +38538,8 @@ async function adminSetSchemeDefaultAmount(idx, rawVal) {
     newAmt = Math.round(n);
   }
   if (newAmt === prev) return; // no-op — don't churn Firebase or audit log
+  if (newAmt > 0 && _v279On() && FB && FB.db && FB.online) { try { await _v279Fresh(name); } catch (_) {} }   // V27.9 review 4: the database's list, not this device's
+  if (newAmt > 0 && _v279On() && _v279List(name).some(e => e.amt > 0 || e.bi < 0)) { toast('"' + name + '" has sub-schemes with their own amounts. Nothing was changed.', 'error', 6000); renderAdminSchemes(); return; }   // V27.9
   // ⛔ V23.5: THE AMOUNT AND NOTHING ELSE. This used to rebuild the entry from
   // the amount, type and lock it knew about, so every other setting on the
   // scheme was dropped - the state tags among them. Guru, 25 Sep: "I tag a
@@ -37713,6 +38566,7 @@ async function adminSetSchemeDefaultAmount(idx, rawVal) {
 // the grouping shown in the enrollment form. No effect on existing records.
 // V327-DEV #5b: push current default amount to all Benefits Received rows for a scheme.
 async function adminUpdateSchemeBenefits(idx) {
+  if (_v279On()) return _v279UpdateScheme(idx);   // V27.9: each record on the database's latest copy
   const schemes  = getSchemes();
   const name     = schemes[idx];
   if (!name) return;
@@ -38046,7 +38900,10 @@ function _bulkStatusOnAmtModeChange() {
     return;
   }
   if (mode === 'default') {
-    if (hasSchemeDefault(sch)) {
+    if (_v279Has(sch)) {   // V27.9
+      msg.innerHTML = `<b>${escHtml(sch)}</b> has sub-schemes. Each row with no amount gets its own sub-scheme's amount; a row with no match stays at ₹0.`;
+      msg.style.color = 'var(--gray1)';
+    } else if (hasSchemeDefault(sch)) {
       msg.innerHTML = `Configured default for <b>${escHtml(sch)}</b>: <b>₹${getSchemeDefaultAmount(sch).toLocaleString('en-IN')}</b>. Each affected row will be set to this amount.`;
       msg.style.color = 'var(--gray1)';
     } else {
@@ -38054,7 +38911,7 @@ function _bulkStatusOnAmtModeChange() {
       msg.style.color = '#92400E';
     }
   } else if (mode === 'override') {
-    msg.innerHTML = `Each affected row will be set to the override amount you enter.`;
+    msg.innerHTML = _v279Has(sch) ? `⚠ <b>${escHtml(sch)}</b> has sub-schemes with different amounts, so one amount cannot be used here.` : `Each affected row will be set to the override amount you enter.`;   // V27.9
     msg.style.color = 'var(--gray1)';
   } else {
     msg.innerHTML = `Status will flip to <b>Benefits Received</b> but the amount will stay at <b>₹0</b>. Useful when amounts vary too much per beneficiary — FCs can fill them in from the drawer later.`;
@@ -38191,6 +39048,7 @@ async function applyBulkStatusUpdate() {
   let overrideAmt = 0;
   if (target === 'Benefits Received') {
     amtMode = (document.querySelector('input[name="bulkstatus-amtmode"]:checked')||{}).value || 'default';
+    if (amtMode === 'override' && _v279Has(sch)) { toast('"' + sch + '" has sub-schemes with their own amounts. Choose "default" or "blank". Nothing was changed.', 'error', 7000); return; }   // V27.9
     if (amtMode === 'override') {
       overrideAmt = Number(document.getElementById('bulkstatus-amt-override').value);
       if (!Number.isFinite(overrideAmt) || overrideAmt < 0) { toast('Invalid override amount.', 'error'); return; }
@@ -38284,7 +39142,7 @@ async function applyBulkStatusUpdate() {
       // Apply amount per the chosen mode
       if (target === 'Benefits Received') {
         if (amtMode === 'default') {
-          const def = getSchemeDefaultAmount(sch);
+          const def = _v279Has(sch) ? ((Number(r.benefitAmt) || 0) ? 0 : _v279Amt(sch, r.remarks)) : getSchemeDefaultAmount(sch);   // V27.9: per sub-scheme, an amount already there stays
           r.benefitAmt = def > 0 ? def : (Number(r.benefitAmt) || 0); // preserve existing if no default
         } else if (amtMode === 'override') {
           r.benefitAmt = overrideAmt;
@@ -38525,6 +39383,7 @@ async function adminRenameScheme(idx) {
     delete meta[oldName];
     _metaCloudOk = await saveSchemesMeta(meta);
   }
+  try { await _v279MoveScheme(oldName, trimmed); } catch (e) { console.warn('[V27.9] rename:', e && e.message); }
   // ⛔ V25: each scheme record is changed in one step on the database
   // (_v25WriteSchemeRename). It used to save this screen's whole copy, which
   // could put back an older version of a record a coordinator had changed
@@ -38570,6 +39429,7 @@ async function adminDeleteScheme(idx) {
     delete meta[name];
     saveSchemesMeta(meta);
   }
+  try { _v279MoveScheme(name, null).catch(function () {}); } catch (_) {}   // V27.9
   auditLog('delete', 'scheme', name, name,
     `Removed scheme: ${name}${inUse>0?` (${inUse} historical row${inUse===1?'':'s'} kept tag)`:''}`, null);
   toast('Removed: ' + name, 'success');
