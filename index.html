@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V27.9-LIVE
+  KRSF Beneficiary Impact Tracker  -  V27.11-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,66 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V27.11-LIVE (2026-11-29 - the office's hourly update is ON; the office's
+  5-minute figures write reads far less. Contains V27.10, never uploaded
+  on its own).
+
+    + Contains everything in V27.10 below (KRSF•MITRA name, office save
+      guard, "as of" time). Upload manifest.webmanifest FIRST, then
+      index.html. sw.js unchanged. No rules change.
+    + Office: the hourly update while the app is open is now ON (owner,
+      28 Nov). An open office laptop fetches the records changed since its
+      last catch-up, once an hour, only when nobody is using it. Switch it
+      off on one device: localStorage _v2710Hourly='0'.
+    + Office: the 5-minute figures write used to read back all the stored
+      figures (0.7-1.2 MB an hour per open laptop) only to look at a few
+      numbers in them. Now it reads the overall "meta" only, and each
+      partner block's "meta"; the whole partner node once an hour and at
+      the session's first write. Same checks, same decisions, same stored
+      figures (tested write by write against V27.10). One difference: a
+      stored block for a partner nobody names any more is removed at the
+      next whole read (within the hour), not at once.
+    + Firebase (real-day test 29 Nov, 3-hour day, V27.9 against V27.11):
+      office 6.6 MB -> 3.9 MB (-41%), the next morning's opening included;
+      coordinators, partners, team leaders and donors identical to the
+      byte. Kill switch localStorage _v2711Off='1' (V27.10's reads, and
+      the hourly update off unless _v2710Hourly='1').
+    + Tests: 117 files. The V27.11 checks are in _specs/v2711.
+
+  V27.10-LIVE (2026-11-27 - KRSF•MITRA; the office's saved copy can no longer
+  delete or roll back records; "as of" time; office figures never go back).
+
+    + App name KRSF•MITRA (header, coordinator header in en/hi/gu, installed
+      app via manifest.webmanifest?v=2710). Name only - nothing else renamed.
+      Upload manifest.webmanifest FIRST, then index.html. sw.js unchanged.
+    + Office only: a save made from a list taken BEFORE a background catch-up
+      could delete the records that catch-up brought, or write back older
+      versions of records it updated (proved on V27.9: 9 of 34 checks). Now
+      each record a catch-up changes is remembered; such a save keeps the new
+      record, puts back the newer version when the person did not touch it,
+      and refuses (V24.7's message) when the person changed an older copy.
+      Deletes the person asks for (Delete, Delete selected, Undo import) go
+      through as before. Kill switch localStorage _v2710GuardOff='1'.
+    + Office: an hourly fetch while the app is open is built in but OFF: the
+      real-day test (27 Nov) measured it at about +100 KB per fetch. It runs
+      only on a device switched on by hand (localStorage _v2710Hourly='1').
+      Office figures refresh at app-open and Refresh, as in V27.9.
+    + Office: "as of <time>" beside Refresh (a pill on small screens); amber
+      "not up to date · press Refresh" when a start-up catch-up stayed cut
+      short for 10 minutes; the "as of" time itself turns amber when it is more
+      than 2 hours old. Such a device publishes no figures until it is up
+      to date. One automatic retry, only when quiet, at most once a session.
+    + Office figures: _summary/global/meta/asOf; a device whose copy is older
+      than the figures already stored does not overwrite them.
+    + Donor Reports: a newly ticked partner is checked again (a few hundred
+      bytes, at most every 5 minutes, only while it says "not ready yet").
+    + Firebase: coordinators, partners, team leaders 0; donors as above; office
+      +21 B per 5-minute figures write (the "as of" stamp, written and read back):
+      real-day test 28 Nov +1.0 KB over a 3-hour day, ~5 KB/day for 2 office
+      laptops - owner accepted ("A", 28 Nov). Nothing else differs. Kill switch
+      for all of V27.10's office parts: localStorage _v2710Off='1'.
+    + Tests: 117 files. The V27.10 checks are in _specs/v2710.
+
   V27.9-LIVE (2026-11-24 - sub-schemes with their own amounts; safe Update
   Benefits for every scheme).
 
@@ -610,72 +670,6 @@
       Reports and the admin repair screens are unchanged.
     + Tests: 117 files. The V25.9 checks are in _specs/v259.
 
-  V25.8-LIVE (2026-10-14 - "Other - Bus pass" in the import; three wording
-  and order fixes).
-
-    + Import: a scheme that is not on the list can be written as
-      "Other - Bus pass:Applied". It is saved as "Bus pass", exactly as
-      + Add custom scheme saves one: by name on the household, the
-      advocacy list and exports; in Reports inside the "Other schemes"
-      line, like every custom scheme. The preview says so on the row.
-      Saved under the official name: a name on the list, the same
-      letters ("Pancard"), or an old name the office merged into one.
-      A slip inside a word ("Benk Account") is refused with the official
-      name suggested; a different whole word ("CM Kisan", "Awas Yojana")
-      is accepted with a warning. One name in two spellings keeps the spelling
-      already in the records. Template updated to match.
-    + The import's audit line said imported warning rows were skipped;
-      it now counts only the duplicates really left out.
-    + Recent Updates, the Audit Log and its Excel file said "Approved"
-      for a benefit received (the stored word). They now say Benefits
-      Received, and a plain "Approved" with no benefit says Applied - old
-      lines too, as the counts already read them. The stored text is not
-      changed.
-    + The template lists the four real stages; "Approved" in an old
-      sheet still imports as Benefits Received, as before.
-    + Reports, Advocacy Pipeline: opening "Other schemes" shows the top 50
-      names and a search box that finds ANY of them, so a scheme with one
-      or two people can be found. (All 1,000+ on screen at once made the
-      office laptop's background count 10x slower - measured.) Dashboard
-      and Advocacy tab unchanged: no list, one "Other Schemes" chip.
-    + Reports: the "Recorded by office staff" rows are listed by partner
-      name, on the office screen and the donor screen alike (they were
-      the same rows in a different order). No figure changes.
-    + No extra download: 0 bytes of Firebase.
-    + Tests: 117 files. The V25.8 checks are in _specs/v258.
-
-  V25.7-LIVE (2026-10-09 - the dashboard figures count up; the import shows
-  its progress).
-
-    + Dashboard (admin, partner, donor and team-leader logins): the six
-      figures count up from 0 when the dashboard opens - after login or
-      from the menu - in under a second. A background refresh does not
-      restart it. The real figure stays in the page throughout (the count
-      is drawn over it), so the saved screen and print hold the real
-      number. Skipped where the device asks for reduced motion. Digits in
-      the six tiles are now even-width and set slightly tighter.
-    + Import: "Reading your file" while a file is checked; then "Creating
-      record 37 of 120" with a bar, "Saving households", "Saving scheme
-      records", closed before the result. Says so if the phone goes
-      offline. The import itself is unchanged.
-    + No extra download: 0 bytes of Firebase. Display only.
-    + Tests: 117 files. The V25.7 checks are in _specs/v257.
-
-  V25.6-LIVE (2026-10-06 - Reports for donor logins, from stored figures).
-
-    + Donor logins get the Reports tab: every tab (FC Performance, Partners
-      for a donor with several partners, Enrollment Trends, Advocacy
-      Pipeline, Livelihood Impact), with the five date chips. Month filters,
-      drill-downs into lists and the State filter stay office-only.
-    + A donor holds no records, so the figures are counted on the office
-      laptop by the same Reports code and stored per partner; a donor reads
-      only its own partners and only the chip it opens, kept on the device
-      until the donor presses Refresh (2 a day; a Refresh with nothing new
-      is not used). Opening Reports never downloads records.
-    + The office laptop counts in the background, at most once an hour, and
-      writes only what changed.
-    + Tests: 117 files. v256 is new.
-
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
 -->
@@ -683,7 +677,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KRSF Beneficiary Impact Tracker</title>
+<title>KRSF•MITRA</title>
 <!-- V17.6: open the connections this page actually uses before it needs them:
      Google Fonts (DM Sans / DM Mono, linked further down) and Google's host
      for the Firebase SDK. Deliberately NOT cdnjs — after the change above,
@@ -692,14 +686,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <!-- V352: PWA wiring -->
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=2710">
 <meta name="theme-color" content="#0B1441">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- kept as well: older iOS Safari reads only the apple- form, so dropping
      it would stop the app opening full-screen on phones already installed. -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="KRSF">
+<meta name="apple-mobile-web-app-title" content="KRSF•MITRA">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <!-- V14: Leaflet used to load here as two blocking tags in <head>, so all
@@ -3374,7 +3368,7 @@ body.v272[data-shell="manager"] .tbl tbody tr{transition:background-color .12s}
       <div class="coord-header-brand">
         <img class="logo-icon" style="width:26px;height:26px;border-radius:6px" src="data:image/jpeg;base64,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" alt="">
         <!-- V24.4: the KRSF label made room for EN / GJ / HI; the logo stays -->
-        <span class="coord-header-title" id="coord-greeting">Beneficiary Tracker</span>
+        <span class="coord-header-title" id="coord-greeting">KRSF•MITRA</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
         <!-- V5.4: compact inline sync-status dot, replacing the fixed-position
@@ -3646,8 +3640,7 @@ body.v272[data-shell="manager"] .tbl tbody tr{transition:background-color .12s}
   <div class="logo">
     <img class="logo-icon" src="data:image/jpeg;base64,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" alt="">
     <div>
-      <div class="logo-tag">KRSF</div>
-      <div class="logo-name">Beneficiary Impact Tracker</div>
+      <div class="logo-name" style="font-size:17px;font-weight:700;letter-spacing:.02em;margin-top:0">KRSF•MITRA</div>
     </div>
   </div>
   <div class="sidebar-body">
@@ -4755,7 +4748,7 @@ body.v272[data-shell="manager"] .tbl tbody tr{transition:background-color .12s}
   <div class="login-card" style="background:rgba(255,255,255,0.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08);padding:32px 36px;max-width:380px;width:90%;border:1px solid rgba(255,255,255,0.6)">
     <div style="text-align:center;margin-bottom:22px">
       <div style="font-size:11px;font-weight:700;color:var(--navy);letter-spacing:.1em;text-transform:uppercase">Dr. K. R. Shroff Foundation</div>
-      <h2 style="font-size:22px;font-weight:700;color:var(--navy);margin:6px 0 4px 0">KRSF Impact Tracker</h2>
+      <h2 style="font-size:22px;font-weight:700;color:var(--navy);margin:6px 0 4px 0">KRSF•MITRA</h2>
       <div style="font-size:12px;color:var(--gray2)">Sign in to continue</div>
     </div>
     <div id="login-err" role="alert" style="display:none;background:#FEE2E2;color:#991B1B;padding:8px 11px;border-radius:6px;font-size:12px;margin-bottom:12px"></div>
@@ -4929,7 +4922,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V27.9-LIVE';
+const APP_VERSION = 'V27.11-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -6722,6 +6715,7 @@ async function _v196Pump() {
           const rec = Object.assign({}, srv, { id: srv.id || bid });
           RecordCache.benef.set(bid, rec);
           if (!FB.lastBenef) FB.lastBenef = {};
+          if (typeof _v2710Note === 'function') _v2710Note('b', bid, FB.lastBenef[bid]);   // V27.10
           FB.lastBenef[bid] = fbHash(rec);
           // the screens' remembered totals follow, as every other swap does
           try { _v357DataVersion = (_v357DataVersion || 0) + 1; } catch (_) {}
@@ -6808,7 +6802,7 @@ async function _v196Pump() {
                 rec2.photoUrl = url;
                 // keep the last-map in step, or the next whole-array save
                 // would push this stale copy up through the other door
-                if (FB.lastBenef && FB.lastBenef[bid]) FB.lastBenef[bid] = fbHash(rec2);
+                if (FB.lastBenef && FB.lastBenef[bid]) { if (typeof _v2710Note === 'function') _v2710Note('b', bid, FB.lastBenef[bid]); FB.lastBenef[bid] = fbHash(rec2); }   // V27.10 note
               }
             } catch (_) {}
           }
@@ -6951,7 +6945,7 @@ async function _v196Boot() {
               if (!cur.__fbk) { try { fbStampAdvKey(cur); } catch (_) {} }
               if (cur.__fbk) {
                 RecordCache.adv.set(cur.__fbk, cur);
-                try { if (FB && FB.lastAdv) FB.lastAdv[cur.__fbk] = fbHash(cur); } catch (_) {}
+                try { if (FB && FB.lastAdv) { if (typeof _v2710Note === 'function') _v2710Note('a', cur.__fbk, FB.lastAdv[cur.__fbk]); FB.lastAdv[cur.__fbk] = fbHash(cur); } } catch (_) {}
                 _restored++;
               }
             }
@@ -7754,6 +7748,7 @@ function _v247PaintRefresh() {
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   const label = document.getElementById('topbar-refresh-label');
   const left = document.getElementById('topbar-refresh-left');
+  if (typeof _v2710PaintAsOf === 'function') _v2710PaintAsOf(btn, u);   // V27.10: beside the button, the office only
   if (!_v247Limit(u)) {   // admin: exactly as before
     if (left) left.innerHTML = '';
     btn.classList.remove('v247-off');
@@ -9611,6 +9606,7 @@ async function _adminIncrementalSync() {
     const _v266S = await _v266AdminFrom('b', u.userId, _v234From);   // V26.6: never after the end of what this copy holds
     const _v266D = Date.now(), _v266Q = window._v247WriteSeq;   // V26.6: this copy is complete up to here once the answer is in
     const snap = await fbRef('beneficiaries').orderByChild('_lastEditedAt').startAt(_v266S).once('value');
+    { const _cu = currentUser(); if (!_cu || _cu.userId !== u.userId || RecordCache.benef.size === 0) return { ok: false, reason: 'session-changed' }; }   // V27.10
     const val = snap.val() || {};
     let added = 0;
     for (const id in val) {
@@ -9620,6 +9616,7 @@ async function _adminIncrementalSync() {
       // already held exactly as sent - the overlap must not rewrite the saved copy
       if (FB.lastBenef && FB.lastBenef[r.id] === _h && RecordCache.benef.has(r.id)) continue;
       { const _o = RecordCache.benef.get(r.id); if (_o && _o.ngo && _o.ngo !== r.ngo) _v266AddPrev(_v266Admin.prevB, r.id, _o.ngo); }   // V26.6
+      if (typeof _v2710Note === 'function') _v2710Note('b', r.id, FB.lastBenef ? FB.lastBenef[r.id] : undefined);   // V27.10
       RecordCache.benef.set(r.id, r);
       if (!FB.lastBenef) FB.lastBenef = {};
       FB.lastBenef[r.id] = _h;
@@ -9628,6 +9625,7 @@ async function _adminIncrementalSync() {
     // V19 [2]: tombstones keep their OWN watermark, because the record
     // watermark is a device clock and one wrong phone froze deletes entirely.
     const tombs = await _v347FetchTombstones('beneficiaries', _v19TombWatermark('beneficiaries'));
+    { const _cu = currentUser(); if (!_cu || _cu.userId !== u.userId || RecordCache.benef.size === 0) return { ok: false, reason: 'session-changed' }; }   // V27.10
     let removed = 0;
     // V19 [2]: ⛔ A TOMBSTONE MAY NOT REMOVE A RECORD THAT WAS RE-CREATED
     // AFTER IT. Tombstones are never pruned, and ids ARE reused - measured on
@@ -9656,6 +9654,7 @@ async function _adminIncrementalSync() {
       if (_rec._lastEditedAt != null && _v19SaneStamp(_rec._lastEditedAt) === 0) continue;
       const _rts = _v19SaneStamp(_rec._lastEditedAt);
       if (_rts > _tts) continue;   // written again after the delete - the record wins
+      if (typeof _v2710Note === 'function') _v2710Note('b', id, FB.lastBenef ? FB.lastBenef[id] : undefined);   // V27.10
       RecordCache.benef.delete(id);
       if (FB.lastBenef) delete FB.lastBenef[id];
       removed++;
@@ -9684,9 +9683,11 @@ async function _adminIncrementalSync() {
     // V19 [2]: gated on the pantry, same discipline as the NGO syncs.
     if (_pantryOkAdminB) _v19SetTombWatermark('beneficiaries', tombs.newestTs);
     else console.warn('[V19] admin pantry write failed - tombstone watermark held back');
-    await _v266AdminCovDone('b', u.userId, _v266S, _v266D, _pantryOkAdminB, _v266Q); _v266AdminRepairSoon();   // V26.6
+    await _v266AdminCovDone('b', u.userId, _v266S, _v266D, _pantryOkAdminB, _v266Q); if (typeof _v2710InHour === 'undefined' || !_v2710InHour) _v266AdminRepairSoon();   // V26.6
     console.log('[V347] admin benef sync: +' + added + ' / -' + removed +
                 (_pantryOkAdminB ? '' : ' [V19 tombstone watermark held back]'));
+    // V27.10: caught up - unless a save ran meanwhile (it rebuilds the list from its own older copy: see _v266AdminCovDone)
+    if (typeof _v2710Fresh === 'function' && window._v247WriteSeq === _v266Q && !_v247SaveOpen()) _v2710Fresh('b', _v266D);
     return { ok: true, added, removed };
   } catch (e) {
     console.warn('[V347] admin benef sync failed:', e);
@@ -9863,6 +9864,7 @@ async function _advAdminIncrementalSync() {
     const _v266S = await _v266AdminFrom('a', u.userId, _v234From);   // V26.6: see the household sync
     const _v266D = Date.now(), _v266Q = window._v247WriteSeq;
     const snap = await fbRef('advocacy').orderByChild('_lastEditedAt').startAt(_v266S).once('value');
+    { const _cu = currentUser(); if (!_cu || _cu.userId !== u.userId || RecordCache.adv.size === 0) return { ok: false, reason: 'session-changed' }; }   // V27.10
     const val = snap.val() || {};
     let added = 0;
     for (const fbKey in val) {
@@ -9873,6 +9875,7 @@ async function _advAdminIncrementalSync() {
       const _h = fbHash(record);
       if (FB.lastAdv && FB.lastAdv[key] === _h && RecordCache.adv.has(key)) continue;
       { const _o = RecordCache.adv.get(key); if (_o && _o.ngo && _o.ngo !== record.ngo) _v266AddPrev(_v266Admin.prevA, key, _o.ngo); }   // V26.6
+      if (typeof _v2710Note === 'function') _v2710Note('a', key, FB.lastAdv ? FB.lastAdv[key] : undefined);   // V27.10
       RecordCache.adv.set(key, record);
       if (!FB.lastAdv) FB.lastAdv = {};
       FB.lastAdv[key] = _h;
@@ -9881,6 +9884,7 @@ async function _advAdminIncrementalSync() {
     // V19 [2]: tombstones keep their OWN watermark, because the record
     // watermark is a device clock and one wrong phone froze deletes entirely.
     const tombs = await _v347FetchTombstones('advocacy', _v19TombWatermark('advocacy'));
+    { const _cu = currentUser(); if (!_cu || _cu.userId !== u.userId || RecordCache.adv.size === 0) return { ok: false, reason: 'session-changed' }; }   // V27.10
     let removed = 0;
     // V19 [2]: ⛔ A TOMBSTONE MAY NOT REMOVE A RECORD THAT WAS RE-CREATED
     // AFTER IT. Tombstones are never pruned, and ids ARE reused - measured on
@@ -9909,6 +9913,7 @@ async function _advAdminIncrementalSync() {
       if (_rec._lastEditedAt != null && _v19SaneStamp(_rec._lastEditedAt) === 0) continue;
       const _rts = _v19SaneStamp(_rec._lastEditedAt);
       if (_rts > _tts) continue;   // written again after the delete - the record wins
+      if (typeof _v2710Note === 'function') _v2710Note('a', fbKey, FB.lastAdv ? FB.lastAdv[fbKey] : undefined);   // V27.10
       RecordCache.adv.delete(fbKey);
       if (FB.lastAdv) delete FB.lastAdv[fbKey];
       removed++;
@@ -9929,10 +9934,11 @@ async function _advAdminIncrementalSync() {
     // V19 [2]: gated on the pantry, same discipline as the NGO syncs.
     if (_pantryOkAdminA) _v19SetTombWatermark('advocacy', tombs.newestTs);
     else console.warn('[V19] admin advocacy pantry write failed - tombstone watermark held back');
-    await _v266AdminCovDone('a', u.userId, _v266S, _v266D, _pantryOkAdminA, _v266Q); _v266AdminRepairSoon();   // V26.6
+    await _v266AdminCovDone('a', u.userId, _v266S, _v266D, _pantryOkAdminA, _v266Q); if (typeof _v2710InHour === 'undefined' || !_v2710InHour) _v266AdminRepairSoon();   // V26.6
     console.log('[V347] admin adv sync: +' + added + ' / -' + removed +
                 (_pantryOkAdminA ? '' : ' [V19 tombstone watermark held back]'));
     try { await _v242FetchMissingHouseholds(); } catch (_) {}   // V24.2
+    if (typeof _v2710Fresh === 'function' && window._v247WriteSeq === _v266Q && !_v247SaveOpen()) _v2710Fresh('a', _v266D);   // V27.10: as the household sync
     return { ok: true, added, removed };
   } catch (e) {
     console.warn('[V347] admin adv sync failed:', e);
@@ -11546,6 +11552,7 @@ function fbBenefDetachOnLogout() {
   // listener had populated the cache.
   FB.benefReplayComplete = false;
   FB.advReplayComplete = false;
+  try { if (typeof _v2710Reset === 'function') _v2710Reset(); } catch (_) {}   // V27.10
   // V8.6: the next user may be an admin/NGO whose cache IS authoritative.
   // Default back to "not partial"; only the coordinator boot path re-sets it.
   FB.benefCachePartial = false;
@@ -11812,6 +11819,7 @@ async function _adminBenefRestFetch() {
         try { if (typeof _v357DataVersion !== 'undefined') _v357DataVersion = (_v357DataVersion || 0) + 1; } catch(_){}
         try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch(_){}
         console.log('[V347] admin benef from pantry:', RecordCache.benef.size, 'records');
+        if (typeof _v2710FromCopy === 'function') _v2710FromCopy('b');   // V27.10: nothing is published until this has caught up
         _adminIncrementalSync();
         try { renderCurrentView(); } catch(_){}
         // V366 [Fix #2]: also trigger initial summary write on pantry-hit
@@ -11896,6 +11904,7 @@ async function _adminBenefRestFetch() {
     }
 
     FB.benefReplayComplete = true;
+    if (typeof _v2710Full === 'function') _v2710Full('b', _v266D0);   // V27.10
     _banner(total, true);
     fbUpdatePill();
     if (_u347b && _u347b.userId) {
@@ -11918,6 +11927,7 @@ async function _adminBenefRestFetch() {
   } catch (e) {
     console.warn('[V328] benef REST failed — falling back to realtime listener:', e);
     _adminBenefRestMode = false;
+    try { if (typeof _v2710Reset === 'function') _v2710Reset('b'); } catch (_) {}   // V27.10
     FB.benefReplayComplete = false;
     RecordCache.benef.clear();
     FB.lastBenef = {};
@@ -11955,6 +11965,7 @@ async function _adminAdvRestFetch() {
         try { if (typeof _v357DataVersion !== 'undefined') _v357DataVersion = (_v357DataVersion || 0) + 1; } catch(_){}
         try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch(_){}
         console.log('[V347] admin adv from pantry:', RecordCache.adv.size, 'records');
+        if (typeof _v2710FromCopy === 'function') _v2710FromCopy('a');   // V27.10
         _advAdminIncrementalSync();
         try { renderCurrentView(); } catch(_){}
         // V366 [Fix #2]: also trigger initial summary write on pantry-hit
@@ -12014,6 +12025,7 @@ async function _adminAdvRestFetch() {
     }
 
     FB.advReplayComplete = true;
+    if (typeof _v2710Full === 'function') _v2710Full('a', _v266D0);   // V27.10
     fbUpdatePill();
     if (_u347a && _u347a.userId) {
       const _v266P = await _v192VerifiedPantryWrite('adv', _u347a.userId,
@@ -12032,6 +12044,7 @@ async function _adminAdvRestFetch() {
   } catch (e) {
     console.warn('[V328] adv REST failed — falling back to realtime listener:', e);
     _adminAdvRestMode = false;
+    try { if (typeof _v2710Reset === 'function') _v2710Reset('a'); } catch (_) {}   // V27.10
     FB.advReplayComplete = false;
     RecordCache.adv.clear();
     FB.lastAdv = {};
@@ -12358,11 +12371,12 @@ function _benefFlushNow() {
   if (!FB.lastBenef) FB.lastBenef = {};
   for (const [id, op] of _benefPending) {
     if (op.type === 'del') {
+      if (typeof _v2710Note === 'function') _v2710Note('b', id, FB.lastBenef[id]);   // V27.10
       RecordCache.benef.delete(id);
       delete FB.lastBenef[id];
     } else if (op.type === 'put') {
       RecordCache.benef.set(id, op.record);
-      FB.lastBenef[id] = op.hash;
+      if (typeof _v2710Note === 'function') _v2710Note('b', id, FB.lastBenef[id]); FB.lastBenef[id] = op.hash;
     }
   }
   _benefPending.clear();
@@ -13357,11 +13371,12 @@ function _advFlushNow() {
   if (!FB.lastAdv) FB.lastAdv = {};
   for (const [k, op] of _advPending) {
     if (op.type === 'del') {
+      if (typeof _v2710Note === 'function') _v2710Note('a', k, FB.lastAdv[k]);   // V27.10
       RecordCache.adv.delete(k);
       delete FB.lastAdv[k];
     } else if (op.type === 'put') {
       RecordCache.adv.set(k, op.record);
-      FB.lastAdv[k] = op.hash;
+      if (typeof _v2710Note === 'function') _v2710Note('a', k, FB.lastAdv[k]); FB.lastAdv[k] = op.hash;
     }
   }
   _advPending.clear();
@@ -13726,6 +13741,7 @@ function _v247TakeServerCopies(coll, stale) {
       || (!!(u && u.role === 'coordinator') && (isB ? rec.createdBy !== u.userId
       : (rec.createdBy !== u.userId && !(rec.bid && RecordCache.benef.has(rec.bid)))));
     if (gone) { cache.delete(key); delete FB[lk][key]; continue; }
+    if (typeof _v2710Note === 'function') _v2710Note(isB ? 'b' : 'a', key, FB[lk][key]);   // V27.10
     cache.set(key, rec);
     FB[lk][key] = fbHash(rec);
   }
@@ -13880,6 +13896,11 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
   if (!FB.db) throw new SaveError('no-db');
   const diff = fbDiff(newArr, FB[lastMapRef], idField);
   if (diff.writes.length === 0 && diff.deletes.length === 0) return;
+  // V27.10: an office save never undoes what a catch-up has just brought (deletes / older versions) - see _v2710Guard
+  if ((coll === 'beneficiaries' || coll === 'advocacy') && typeof _v2710Guard === 'function') {
+    _v2710Guard(coll, newArr, idField, diff, FB[lastMapRef]);
+    if (diff.writes.length === 0 && diff.deletes.length === 0) return;
+  }
   // V383 fix: evaluate the V371 bulk-delete bypass window HERE, before
   // the V321 reassign-guard verify loop below. The loop used to run one
   // Firebase read per deleted record BEFORE the cap check; for a bulk delete
@@ -14221,6 +14242,7 @@ async function fbWriteChangedRecords(coll, changed, idField, lastMapRef, cacheSe
   for (const rec of changed) {
     const id = rec && rec[idField];
     if (!id) continue;
+    if (typeof _v2710Note === 'function' && (coll === 'beneficiaries' || coll === 'advocacy')) _v2710Note(coll === 'beneficiaries' ? 'b' : 'a', id, FB[lastMapRef][id]);   // V27.10
     FB[lastMapRef][id] = fbHash(rec);
     if (typeof cacheSet === 'function') { try { cacheSet(rec); } catch(_){} }
   }
@@ -15602,7 +15624,7 @@ function _v235ApplyRenames() {
       }
       if (!nb) return;
       RecordCache.benef.set(id, nb);
-      if (FB.lastBenef) FB.lastBenef[id] = fbHash(nb);
+      if (FB.lastBenef) { if (typeof _v2710Note === 'function') _v2710Note('b', id, FB.lastBenef[id]); FB.lastBenef[id] = fbHash(nb); }
       changed++;
     });
   }
@@ -15625,7 +15647,7 @@ function _v235ApplyRenames() {
       if (!rows) return;
       const na = Object.assign({}, a, { schemeRows: rows });
       RecordCache.adv.set(key, na);
-      if (FB.lastAdv) FB.lastAdv[key] = fbHash(na);
+      if (FB.lastAdv) { if (typeof _v2710Note === 'function') _v2710Note('a', key, FB.lastAdv[key]); FB.lastAdv[key] = fbHash(na); }
       changed++;
     });
   }
@@ -15813,7 +15835,7 @@ async function _v25WriteLivRename(froms, to, ids) {
     // the screen's copy and its saved-records memory move together
     RecordCache.benef.set(id, v);
     if (!FB.lastBenef) FB.lastBenef = {};
-    FB.lastBenef[id] = fbHash(v);
+    if (typeof _v2710Note === 'function') _v2710Note('b', id, FB.lastBenef[id]); FB.lastBenef[id] = fbHash(v);
     _v266NoteLater('beneficiaries', v);   // V26.6
     res.changed++;
     if (v.createdBy) _v265Ren.add(v.createdBy);
@@ -15894,7 +15916,7 @@ async function _v25WriteSchemeRename(oldName, newName, keys) {
     // the screen's copy and its saved-records memory move together
     RecordCache.adv.set(key, v);
     if (!FB.lastAdv) FB.lastAdv = {};
-    FB.lastAdv[key] = fbHash(v);
+    if (typeof _v2710Note === 'function') _v2710Note('a', key, FB.lastAdv[key]); FB.lastAdv[key] = fbHash(v);
     _v266NoteLater('advocacy', v);   // V26.6
     res.records++;
     if (v.createdBy) _v265Ren.add(v.createdBy);
@@ -19558,6 +19580,7 @@ async function deleteBeneficiary(id) {
   // V310-S2: await Firebase deletes. Bail early on benef delete failure
   // (don't leave orphan adv records). On adv cascade failure, log but
   // continue — the benef is already gone, the user will see the deletion.
+  if (typeof _v2710Intend === 'function') _v2710Intend([id]);   // V27.10: this household is meant to go
   if (!await _trySave(() => saveData(all.filter(x => x.id !== id)), 'delete beneficiary')) return;
   await _trySave(() => saveAdv(loadAdv().filter(a => a.bid !== id)), 'cascade-delete advocacy');
   // Audit: capture the orphan count so the trail records what other records
@@ -28704,7 +28727,7 @@ async function _v278Write(plan) {
       if (!v.__fbk) v.__fbk = p.key;
       RecordCache.adv.set(p.key, v);
       if (!FB.lastAdv) FB.lastAdv = {};
-      FB.lastAdv[p.key] = fbHash(v);
+      if (typeof _v2710Note === 'function') _v2710Note('a', p.key, FB.lastAdv[p.key]); FB.lastAdv[p.key] = fbHash(v);
       _v266NoteLater('advocacy', v);   // V26.6: partners' / donors' Refresh picks it up
       return v;
     };
@@ -29461,7 +29484,7 @@ async function _v279Write(keys, want) {
     if (!v.__fbk) v.__fbk = key;
     RecordCache.adv.set(key, v);
     if (!FB.lastAdv) FB.lastAdv = {};
-    FB.lastAdv[key] = fbHash(v);
+    if (typeof _v2710Note === 'function') _v2710Note('a', key, FB.lastAdv[key]); FB.lastAdv[key] = fbHash(v);
     _v266NoteLater('advocacy', v);   // V26.6: partners' / donors' Refresh picks it up
     return v;
   };
@@ -31369,7 +31392,7 @@ async function _v242FetchMissingHouseholds(force, onlyIds) {
   _v243NoteAbsent(none, got.map(function (b) { return b.id; }));
   if (got.length) {
     if (!FB.lastBenef) FB.lastBenef = {};
-    got.forEach(function (b) { RecordCache.benef.set(b.id, b); FB.lastBenef[b.id] = fbHash(b); });
+    got.forEach(function (b) { if (typeof _v2710Note === 'function') _v2710Note('b', b.id, FB.lastBenef[b.id]); RecordCache.benef.set(b.id, b); FB.lastBenef[b.id] = fbHash(b); });
     // ⛔ THE WHOLE SET, NOT A MERGE: this laptop holds every household (checked
     // above), and a merge into a missing saved copy would leave a copy of just
     // these few - which the next start would take for the whole list. The same
@@ -33052,6 +33075,7 @@ async function _v373AdminRefresh() {
                       || (typeof _advNgoIncrementalSync_inFlight !== 'undefined' && _advNgoIncrementalSync_inFlight);
   if (boot_in_flight) {
     if (label) label.textContent = 'Sync in progress…';
+    try { if (typeof _v2710InHour !== 'undefined' && _v2710InHour) _v266AdminRepairSoon(); } catch (_) {}   // V27.10: the repair V27.9's Refresh would have run
     if (btn) { btn.style.background = '#FEF3C7'; btn.style.color = '#92400E'; btn.style.borderColor = '#FDE68A'; }
     setTimeout(function() {
       if (btn) { btn.style.background = '#DBEAFE'; btn.style.color = '#1E40AF'; btn.style.borderColor = '#93C5FD'; btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = 'pointer'; }
@@ -33449,6 +33473,7 @@ async function deleteSelectedBeneficiaries(){
   // Set the bypass flag so fbSyncCollection's tombstone-cap doesn't block it.
   try { window._v371BulkDeleteOk = Date.now(); } catch(_) {}
   // V310-S2: await Firebase. Bail on benef delete failure.
+  if (typeof _v2710Intend === 'function') _v2710Intend(Array.from(ids));   // V27.10
   if (!await _trySave(() => saveData(all.filter(b => !ids.has(b.id))), 'bulk delete beneficiaries')) return;
   // V371 [Guard 1 bypass]: re-stamp before the cascade-delete. The benef save
   // above can take 6-10 sec on slow networks for a 95K-record collection, and
@@ -33502,7 +33527,7 @@ async function _hydrateAdvForBeneficiary(bid) {
       RecordCache.adv.set(k, record);
       // Also update FB.lastAdv so echo suppression works if the user edits
       if (!FB.lastAdv) FB.lastAdv = {};
-      FB.lastAdv[k] = fbHash(record);
+      if (typeof _v2710Note === 'function') _v2710Note('a', k, FB.lastAdv[k]); FB.lastAdv[k] = fbHash(record);
       added++;
     }
     if (added > 0) {
@@ -35965,7 +35990,10 @@ let _v256LastRun = 0, _v256Busy = false;
 async function _v256WriteDonorReports(force) {
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   if (!u || u.role !== 'admin' || _v256Busy) return { skipped: 'busy-or-role' };
-  if (!force && Date.now() - _v256LastRun < _V256_EVERY) return { skipped: 'recent' };
+  if (!_v2710Ready()) { _v2710Kick(); return { skipped: 'catching-up' }; }   // V27.10
+  if (_v2710BehindNow) return { skipped: 'behind' };   // V27.10: as the figures writer
+  // V27.10: a partner this device has never written figures for does not wait for the hour
+  if (!force && Date.now() - _v256LastRun < _V256_EVERY && !_v2710NewPartner()) return { skipped: 'recent' };
   if (!FB || !FB.db || !FB.online || !FB.benefReplayComplete || !FB.advReplayComplete) return { skipped: 'not-ready' };
   const users = (typeof loadUsers === 'function') ? loadUsers() : [];
   const ngos = new Set();
@@ -36015,6 +36043,7 @@ async function _v256WriteDonorReports(force) {
       try { Object.keys(hashes).forEach(k => localStorage.setItem(k, hashes[k])); } catch (_) {}
     }
     _v256LastRun = Date.now();
+    _v2710RunDone(ngos);   // V27.10
     console.log('[V25.6] donor Reports: ' + ngos.size + ' partners, ' + wrote + ' blocks written ('
       + Math.round(bytes / 1024) + ' KB) in ' + (Date.now() - t0) + ' ms');
     return { partners: ngos.size, wrote: wrote, bytes: bytes, ms: Date.now() - t0, longestMs: Math.round(_v256LongestMs) };
@@ -36093,8 +36122,9 @@ async function _v256Load(paths) {
       const snap = await fbRef(_V256_PATH + p).once('value');
       const v = snap.val() || false;
       _v256Mem.set(p, v);
+      try { if (v === false) _v2710Gone.set(p, Date.now()); else _v2710Gone.delete(p); } catch (_) {}   // V27.10
       try { localStorage.setItem(_v256LsKey(p), JSON.stringify({ t: Date.now(), v: v })); } catch (_) {}
-    } catch (e) { console.warn('[V25.6] read failed ' + p + ':', e && e.message); }
+    } catch (e) { console.warn('[V25.6] read failed ' + p + ':', e && e.message); _v2710ReadFailed(p); }   // V27.10
   }));
 }
 // The aggregate the Reports screen is drawn from, or null while it loads.
@@ -36104,6 +36134,7 @@ function _v256DonorA() {
   const paths = [];
   scope.forEach(n => { const k = _v256Key(n); paths.push(k + '/b'); if (d) paths.push(k + '/w' + d); });
   const sig = paths.join('|');
+  _v2710Recheck(paths);   // V27.10: "not ready yet" is asked again by itself
   if (_v256ACache && _v256ACache.sig === sig) return _v256ACache.A;
   if (!paths.every(p => _v256Mem.has(p))) {
     if (!_v256Loading) {
@@ -45772,16 +45803,550 @@ let _v400LastAdminSummaryWrite = 0;
 // loading, or while another write is running. A press now always computes (the
 // one-minute skip is for the automatic calls - every 5 minutes, on each save
 // and when the tab comes back), and the message comes from whether it wrote.
+// ═══ V27.10 ════════════════════════════════════════════════════════════════
+// (1) AN OFFICE DEVICE PUBLISHES ONLY FROM AN UP-TO-DATE COPY. An admin device that
+//     opened from its SAVED copy (up to 30 days old) used to write the shared figures
+//     (dashboard totals, partner figures, viewers' Reports) at once - before its
+//     catch-up had come back. An old phone could put older numbers over newer ones
+//     for every partner, donor and team leader. It now waits for this session's
+//     catch-up of BOTH lists. A full download counts as up to date.
+// (2) A VIEWER'S REPORTS ARE READY WITHOUT ANYBODY DOING ANYTHING. A partner that no
+//     viewer login had before got its figures only at the office's next hourly run.
+//     A partner with no figures written from this device is now prepared at the next
+//     figures write; the viewer's device asks again by itself.
+// (3) Beside the office's Refresh button: how old its copy is (own element #v2710-asof; the button itself is untouched).
+// 0 Firebase reads added for any login on opening. Kill switch per device:
+// localStorage _v2710Off = '1' (then exactly V27.9).
+var _v2710Stale = { b: false, a: false };     // true = this list came from the saved copy and has not caught up yet
+var _v2710AsOf = { b: 0, a: 0 };              // the database's clock when this copy was last complete
+var _V2710_SAME_MS = 2 * 60000;               // two devices that caught up within 2 minutes of each other count as equally fresh
+var _v2710BehindNow = false, _v2710BehindAt = 0;                  // the last figures write was held back: another office device has sent newer ones
+function _v2710Srv(at) { return ((typeof at === 'number' && at > 0) ? at : Date.now()) + ((typeof _v19ServerOffsetMs === 'number') ? _v19ServerOffsetMs : 0); }
+function _v2710SrvNow() { return _v2710Srv(0); }
+function _v2710MyAsOf() { return (_v2710AsOf.b > 0 && _v2710AsOf.a > 0) ? Math.min(_v2710AsOf.b, _v2710AsOf.a) : 0; }
+var _v2710KickAt = 0, _v2710KickN = 0;
+var _v2710Wrote = new Set();                 // office: partner keys whose viewers' figures this session has written
+var _v2710Gone = new Map();                   // viewer: path -> when the database said "no figures yet"
+function _v2710On() { try { return localStorage.getItem('_v2710Off') !== '1'; } catch (_) { return true; } }
+function _v2710Ready() { return !_v2710On() || (!_v2710Stale.b && !_v2710Stale.a); }
+function _v2710Paint() { try { if (typeof _v247PaintRefresh === 'function') _v247PaintRefresh(); } catch (_) {} }
+// the list was filled from this device's saved copy: nothing is published until it has caught up
+var _v2710StaleAt = 0;                         // when this device began bringing its saved copy up to date
+function _v2710FromCopy(kind) { _v2710Stale[kind] = true; _v2710AsOf[kind] = 0; if (!_v2710StaleAt) _v2710StaleAt = Date.now(); _v2710Paint(); }
+// a catch-up came back: this list is complete up to `at`
+function _v2710Fresh(kind, at) {
+  const was = _v2710Stale[kind];
+  _v2710Stale[kind] = false;
+  _v2710AsOf[kind] = _v2710Srv(at);
+  if (!_v2710Stale.b && !_v2710Stale.a) { _v2710KickN = 0; _v2710StaleAt = 0; _v2710BehindNow = false; }
+  _v2710Paint();
+  // the figures write that was held back while this device caught up
+  if (was && _v2710On() && !_v2710Stale.b && !_v2710Stale.a) { try { if (typeof _v366TryInitialSummaryWrite === 'function') _v366TryInitialSummaryWrite(); } catch (_) {} }
+}
+// a whole download finished
+function _v2710Full(kind, at) { _v2710Stale[kind] = false; _v2710AsOf[kind] = _v2710Srv(at); if (!_v2710Stale.b && !_v2710Stale.a) _v2710StaleAt = 0; _v2710Paint(); }
+// logout, or this list now comes from live listeners: nothing is held back any more
+function _v2710Reset(kind) {
+  (kind ? [kind] : ['b', 'a']).forEach(function (k) { _v2710Stale[k] = false; _v2710AsOf[k] = 0; });
+  _v2710BehindNow = false;
+  if (!kind) {
+    _v2710KickN = 0; _v2710KickAt = 0;
+    // sign-out / a new login: the guard's memory and the hourly state start again (review 5)
+    try { if (typeof _v2710Was !== 'undefined') { _v2710Was.b.clear(); _v2710Was.a.clear(); _v2710Ask.b.clear(); _v2710Ask.a.clear(); } } catch (_) {}
+    try { if (typeof _v2710HourDone !== 'undefined') { _v2710HourDone = -1; _v2710HourStaleN = 0; } } catch (_) {}
+  }
+  if (!_v2710Stale.b && !_v2710Stale.a) _v2710StaleAt = 0;
+  _v2710Paint();
+}
+// a catch-up that did not come back (no signal, a save running) is asked for again - from the figures
+// writer's own timer: never during a save, never more than once a minute, and each try that did not
+// help doubles the wait (1, 2, 4 ... 32 minutes)
+var _V2710_KICK_MAX = 1;   // each try re-reads everything since the saved copy: once per session, as V27.9 at the next Refresh
+function _v2710Kick() {
+  if (_v2710Ready()) return;
+  if (_v2710KickN >= _V2710_KICK_MAX) return;   // then "not up to date · press Refresh" (after 10 minutes)
+  try { if (typeof _v247SaveOpen === 'function' && _v247SaveOpen()) return; } catch (_) {}
+  // only when no save is running or was made in the last minute - a save meanwhile would make this one inconclusive too
+  try { if (typeof _v2710NotQuiet === 'function' && _v2710NotQuiet()) return; } catch (_) {}   // fully quiet only (review 4)
+  if (Date.now() - _v2710KickAt < 60000 * Math.pow(2, Math.min(_v2710KickN, 5))) return;
+  _v2710KickAt = Date.now(); _v2710KickN++;
+  try { if (_v2710Stale.b && typeof _adminIncrementalSync === 'function') Promise.resolve(_adminIncrementalSync()).catch(function () {}); } catch (_) {}
+  try { if (_v2710Stale.a && typeof _advAdminIncrementalSync === 'function') Promise.resolve(_advAdminIncrementalSync()).catch(function () {}); } catch (_) {}
+}
+// a partner some viewer login has ticked and this device has never written figures for
+// (the remembered fingerprint is saved only after a successful write)
+function _v2710NewPartner() {
+  if (!_v2710On()) return false;
+  try {
+    const users = (typeof loadUsers === 'function') ? (loadUsers() || []) : [];
+    for (const x of users) {
+      if (!x || x.role !== 'scopedViewer' || !Array.isArray(x.assignedNgos)) continue;
+      for (const n of x.assignedNgos) {
+        if (!n) continue;
+        const k = _v256Key(n);
+        // (a device that cannot keep the fingerprint must not re-count every 5 minutes)
+        if (!_v2710Wrote.has(k) && localStorage.getItem('krsf_v256h_' + k + '_b') == null) return true;
+      }
+    }
+  } catch (_) {}
+  return false;
+}
+// a viewers'-figures run finished: these partners are written, whatever this device could remember
+function _v2710RunDone(ngos) { try { ngos.forEach(function (n) { if (n) _v2710Wrote.add(_v256Key(n)); }); } catch (_) {} }
+// viewer: "no figures yet" is asked again when Reports is drawn again, at most every 5 minutes per partner
+function _v2710Recheck(paths) {
+  if (!_v2710On()) return;
+  try {
+    if (typeof FB !== 'object' || !FB || !FB.db || FB.online === false) return;   // no signal: the answer held stays on the screen
+    const now = Date.now();
+    let dropped = false;
+    paths.forEach(function (p) {
+      if (_v256Mem.get(p) !== false) return;
+      const g = _v2710Gone.get(p) || 0;
+      if (g === -1 || now - g < 5 * 60000) return;
+      _v256Mem.delete(p); _v2710Gone.set(p, -1); dropped = true;   // -1 = being asked again
+    });
+    if (dropped) _v256ACache = null;
+  } catch (_) {}
+}
+function _v2710Clock(ms) {
+  const d = new Date(ms), n = new Date();
+  let h = d.getHours(); const m = d.getMinutes(), ap = h >= 12 ? 'pm' : 'am';
+  h = h % 12; if (h === 0) h = 12;
+  const t = h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  if (d.toDateString() === n.toDateString()) return t;
+  return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ', ' + t;
+}
+// the asking-again got no answer: the screen keeps "not ready yet" and asks again after 5 minutes
+function _v2710ReadFailed(p) { try { if (_v2710Gone.get(p) === -1) { _v256Mem.set(p, false); _v2710Gone.set(p, Date.now()); _v256ACache = null; } } catch (_) {} }
+// beside the office's Refresh button: how old the copy is that every shared figure is counted from
+function _v2710AsOfHtml(u) {
+  try {
+    if (!_v2710On() || !u || u.role !== 'admin') return '';
+    // a catch-up that has not come back for 10 minutes (no signal, or one that cannot succeed): say so - Refresh tries
+    // again, and offers a reload when this device's copy is broken
+    if ((_v2710Stale.b || _v2710Stale.a) && _v2710StaleAt && Date.now() - _v2710StaleAt > 10 * 60000) return '<span class="v2710-asof" style="color:#92400E" title="This device has not been able to bring its saved copy up to date. Nothing is sent to partners, donors or team leaders from it until it has. Press Refresh.">not up to date · press Refresh</span>';
+    if (_v2710Stale.b || _v2710Stale.a) return '<span class="v2710-asof" title="This device opened from its saved copy and is bringing itself up to date. Figures on this screen may be old for a moment; nothing is sent to partners, donors or team leaders until it has finished.">updating…</span>';
+    if (!(_v2710AsOf.b > 0) || !(_v2710AsOf.a > 0)) return '';
+    const at = Math.min(_v2710AsOf.b, _v2710AsOf.a);
+    if (_v2710BehindNow) return '<span class="v2710-asof" style="color:#92400E" title="Another office device has sent newer figures to partners, donors and team leaders. This device keeps its own older figures to itself until it has caught up. Press Refresh to bring the latest.">as of ' + _v2710Clock(at) + ' · press Refresh</span>';
+    const old = _v2710SrvNow() - at > 2 * 3600000;
+    return '<span class="v2710-asof"' + (old ? ' style="color:#92400E"' : '') + ' title="The figures on this device, and the figures it sends to partners, donors and team leaders, include everything that had reached the database by this time. Press Refresh to bring the latest.">as of ' + _v2710Clock(at) + '</span>';
+  } catch (_) { return ''; }
+}
+// its own small element right after the Refresh button (the button's own text is never touched). On a
+// narrow screen the top bar has no room: there it is a small pill at the top for 6 seconds after each change.
+var _v2710PillT = null, _v2710PillWas = '';
+function _v2710PaintAsOf(btn, u) {
+  try {
+    let el = document.getElementById('v2710-asof');
+    const html = btn ? _v2710AsOfHtml(u) : '';
+    const narrow = window.innerWidth < 900;
+    if (!html) { if (el) el.remove(); _v2710PillWas = ''; return; }
+    if (narrow) {
+      if (html === _v2710PillWas) return;                  // shown once per change
+      _v2710PillWas = html;
+      if (!el) { el = document.createElement('span'); el.id = 'v2710-asof'; document.body.appendChild(el); }
+      el.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9998;background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;border-radius:14px;padding:4px 12px;font-size:11px;font-family:var(--font);white-space:nowrap;pointer-events:none';
+      el.innerHTML = html;
+      if (_v2710PillT) clearTimeout(_v2710PillT);
+      _v2710PillT = setTimeout(function () { _v2710PillT = null; try { const e = document.getElementById('v2710-asof'); if (e && window.innerWidth < 900) e.remove(); } catch (_) {} }, 6000);
+      return;
+    }
+    if (el && el.parentNode === document.body) { el.remove(); el = null; }
+    if (!el) {
+      el = document.createElement('span'); el.id = 'v2710-asof';
+      el.style.cssText = 'font-size:11px;color:#1E40AF;margin-right:8px;vertical-align:middle;white-space:nowrap;font-family:var(--font)';
+      btn.insertAdjacentElement('afterend', el);
+    }
+    if (el.innerHTML !== html) el.innerHTML = html;
+  } catch (_) {}
+}
+// ── (4) OLDER NEVER COVERS NEWER ─────────────────────────────────────────────
+// Every open office device writes the shared figures every 5 minutes from its own copy. With two of them
+// open (a laptop on this morning's data, a phone that has just caught up) the figures partners and donors
+// read flipped between the older and the newer count. The figures now carry the time their copy was complete
+// up to (meta.asOf, the database's clock), and a device whose copy is more than 2 minutes older than the
+// figures already stored keeps its own to itself. `existing` is the stored _summary/global the writer has
+// ALWAYS read just before writing: nothing more is read.
+function _v2710Behind(existing) {
+  let behind = false;
+  try {
+    if (_v2710On() && typeof _v19ServerOffsetMs === 'number') {
+      const mine = _v2710MyAsOf();
+      const theirs = existing && existing.meta ? Number(existing.meta.asOf) : 0;
+      // (a time in the future is a wrong clock somewhere, not newer data)
+      if (mine > 0 && theirs > 0 && isFinite(theirs) && theirs <= _v2710SrvNow() + 5 * 60000) behind = theirs > mine + _V2710_SAME_MS;
+    }
+  } catch (_) { behind = false; }
+  if (behind) _v2710BehindAt = Date.now();
+  if (behind !== _v2710BehindNow) { _v2710BehindNow = behind; _v2710Paint(); }
+  return behind;
+}
+// the figures about to be written say how fresh their copy was
+function _v2710Stamp(g) {
+  try {
+    const m = _v2710MyAsOf();
+    if (_v2710On() && typeof _v19ServerOffsetMs === 'number' && m > 0 && g && g.meta && typeof g.meta === 'object') g.meta.asOf = m;
+  } catch (_) {}
+}
+function _v2710WhyNot() {
+  try {
+    if (!_v2710On()) return null;
+    if (!_v2710Ready() && _v2710KickN >= _V2710_KICK_MAX) return 'The summary was NOT written - this device could not bring itself up to date on its own. Press Refresh on this device, then try again.';
+    if (!_v2710Ready()) return 'The summary was NOT written - this device is still bringing itself up to date from its saved copy. Please try again in a minute.';
+    if (_v2710BehindNow) return 'The summary was NOT written - another office device has already sent newer figures. Press Refresh on this device first.';
+  } catch (_) {}
+  return null;
+}
+
+// ═══ V27.10 (5) AN OFFICE SAVE NEVER UNDOES WHAT A CATCH-UP HAS JUST BROUGHT ═══════════════════════════════
+// Proved on V27.9 (_specs/v2710/hazard/FINDINGS.md, test hazard-test.js): an office flow takes its list (Delete,
+// Revert stage, an edit, an import ...), a catch-up lands while it waits (a dialog, a photo upload, a number being
+// reserved), and the flow then saves its OLDER list. fbSyncCollection compares that list with what the device now
+// knows, so the households the catch-up brought were DELETED (tombstone + audit row in the office's name), and the
+// records it brought in a newer form were WRITTEN BACK in their older form. V24.7 could not see it: it compares the
+// database with this device's own last version, which the catch-up had just made equal.
+//
+// The fix is in the one place every office save passes through, and it reads nothing:
+//  - each office catch-up notes, per record it changes, what this device held for it BEFORE (`_v2710Note`);
+//  - a save from the office then
+//      * never deletes a record a catch-up ADDED, unless the person asked to delete exactly that household
+//        (`_v2710Intend`, set by Delete, Delete selected and Undo import) - the database copy is put back in the list;
+//      * never writes a record that is exactly the older version a catch-up replaced - the newer one is put back
+//        in the list (the person did not touch it: it is byte-for-byte what this device held before);
+//      * refuses, with V24.7's own "someone changed this record" message, a record the person DID change from an
+//        older copy (its time is older than the version now held, or it was removed elsewhere meanwhile).
+// Office (admin) only: other logins never delete (V26.11), and their catch-ups do not note anything.
+// Firebase: 0 bytes. Kill switch per device: localStorage _v2710GuardOff = '1'.
+var _v2710Was = { b: new Map(), a: new Map() };   // id -> { hs: [fingerprints of older versions], added: bool, at } - oldest first
+var _v2710Ask = { b: new Map(), a: new Map() };   // id -> time the person asked to delete it
+var _V2710_WAS_MS = 12 * 3600000;                 // a list held longer than this is not protected (none is)
+var _V2710_ASK_MS = 10 * 60000;
+var _V2710_WAS_MAX = 60000;                      // per list; the oldest go first (a Monday start-up brings ~30,000)
+// the order the records were noted in, as [id, turn, id, turn ...] from position h: finds the oldest without walking the
+// Map (a Map keeps deleted slots at its front - stepping over them made the office's whole download 15 s slower).
+// An item whose turn is no longer that record's turn was noted again later or removed: it is skipped.
+var _v2710WasQ = { b: { q: [], h: 0, n: 0 }, a: { q: [], h: 0, n: 0 } };
+// a record's text -> a short fingerprint (length + two different 32-bit hashes): what is kept, not the text itself
+function _v2710H(s) {
+  if (typeof s !== 'string') return '';
+  let a = 0x811c9dc5, b = 5381;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) + c) | 0; }
+  return s.length + ':' + (a >>> 0).toString(36) + ':' + (b >>> 0).toString(36);
+}
+var _v2710GuardOnV = false, _v2710GuardOnAt = 0;
+function _v2710GuardOn() {
+  const t = Date.now();
+  if (t - _v2710GuardOnAt < 1000) return _v2710GuardOnV;   // remembered for 1 s (it runs once per noted record)
+  let v = false;
+  try {
+    if (localStorage.getItem('_v2710GuardOff') !== '1') {
+      const u = (typeof currentUser === 'function') ? currentUser() : null;
+      v = !!(u && u.role === 'admin');
+    }
+  } catch (_) { v = false; }
+  _v2710GuardOnV = v; _v2710GuardOnAt = t;
+  return v;
+}
+// the newer version to put back: the last-sent list first (what the database holds), else this session's cache
+function _v2710Newer(lastMap, cache, id) {
+  try { if (lastMap && typeof lastMap[id] === 'string') { const o = JSON.parse(lastMap[id]); if (o && typeof o === 'object') return o; } } catch (_) {}
+  const c = cache && cache.get(id);
+  return (c && typeof c === 'object') ? Object.assign({}, c) : null;
+}
+// the catch-up is about to change what this device holds for `id` (prev = the version it held, undefined = none)
+function _v2710Note(kind, id, prev) {
+  try {
+    if (!id || !_v2710GuardOn()) return;
+    const m = _v2710Was[kind]; if (!m) return;
+    const now = Date.now();
+    let e = m.get(id);
+    if (e) m.delete(id); else e = { hs: [], added: false, at: now };
+    if (prev === undefined) e.added = true;                  // (also when a later catch-up brings it back)
+    const fp = _v2710H(prev);
+    if (fp && e.hs.indexOf(fp) < 0) { e.hs.push(fp); if (e.hs.length > 4) e.hs.shift(); }
+    e.at = now;
+    const Z = _v2710WasQ[kind]; e.q = ++Z.n;
+    m.set(id, e);                                            // to the end: the Map stays oldest-first
+    Z.q.push(id, e.q);
+    // from the oldest: drop while over the cap or older than 12 hours (as before: m.keys().next() / m.entries().next())
+    while (Z.h < Z.q.length) {
+      const k = Z.q[Z.h], f = m.get(k);
+      if (!f || f.q !== Z.q[Z.h + 1]) { Z.h += 2; continue; }
+      if (m.size > _V2710_WAS_MAX || now - f.at > _V2710_WAS_MS) { m.delete(k); Z.h += 2; continue; }
+      break;
+    }
+    if (Z.h >= Z.q.length) { Z.q = []; Z.h = 0; } else if (Z.h > 65536 && Z.h * 2 > Z.q.length) { Z.q = Z.q.slice(Z.h); Z.h = 0; }
+  } catch (_) {}
+}
+// Delete / Delete selected / Undo import: these households (and, for undo, these scheme records) are meant to go
+function _v2710Intend(bids, advKeys) {
+  try {
+    const now = Date.now();
+    (bids || []).forEach(function (id) { if (id) _v2710Ask.b.set(String(id), now); });
+    (advKeys || []).forEach(function (k) { if (k) _v2710Ask.a.set(String(k), now); });
+  } catch (_) {}
+}
+function _v2710Asked(kind, id) {
+  const t = _v2710Ask[kind].get(id);
+  return !!t && Date.now() - t < _V2710_ASK_MS;
+}
+function _v2710AdvBid(key) {
+  try {
+    const r = RecordCache.adv.get(key);
+    if (r && r.bid) return r.bid;
+  } catch (_) {}
+  const i = String(key).indexOf('__');
+  return i > 0 ? String(key).slice(0, i) : '';
+}
+// Called by fbSyncCollection right after its diff, for beneficiaries / advocacy. Changes diff and newArr in place
+// (newArr becomes this device's copy after the save, exactly as V26.11 does for other logins). Throws SaveError
+// 'stale-copy' for a record the person changed from an older copy.
+function _v2710Guard(coll, newArr, idField, diff, lastMap) {
+  if (!_v2710GuardOn()) return;
+  const isB = coll === 'beneficiaries';
+  const kind = isB ? 'b' : 'a';
+  const was = _v2710Was[kind];
+  if (!was.size) return;
+  const cache = isB ? RecordCache.benef : RecordCache.adv;
+  const now = Date.now();
+  let me = ''; try { const u = currentUser(); me = (u && (u.username || u.userId)) || ''; } catch (_) {}
+  const kept = [], back = [], conflicts = [];
+  // (1) deletes: a record a catch-up added is deleted only if the person asked for exactly that one
+  if (diff.deletes.length) {
+    const left = [];
+    for (const d of diff.deletes) {
+      const e = was.get(d);
+      const asked = _v2710Asked(kind, d) || (!isB && _v2710Asked('b', _v2710AdvBid(d)));
+      if (e && e.added && now - e.at < _V2710_WAS_MS && !asked) {
+        kept.push(d);
+        if (lastMap && d in lastMap) diff.newMap[d] = lastMap[d];
+        const x = _v2710Newer(lastMap, cache, d);
+        if (x && Array.isArray(newArr)) { if (!x[idField]) x[idField] = d; newArr.push(x); }
+      } else left.push(d);
+    }
+    diff.deletes = left;
+  }
+  // (2) writes: a record a catch-up replaced or removed
+  if (diff.writes.length) {
+    const left = [];
+    for (const w of diff.writes) {
+      const e = was.get(w.id);
+      if (!e || now - e.at >= _V2710_WAS_MS) { left.push(w); continue; }
+      const h = diff.newMap[w.id];
+      const curH = lastMap ? lastMap[w.id] : undefined;
+      if (e.hs.indexOf(_v2710H(h)) >= 0) {
+        // exactly the older version: the person did not touch it - the newer one goes back in the list
+        back.push(w.id);
+        const at = Array.isArray(newArr) ? newArr.indexOf(w.value) : -1;
+        const x = curH !== undefined ? _v2710Newer(lastMap, cache, w.id) : null;
+        if (x) {
+          if (!x[idField]) x[idField] = w.id;
+          if (at >= 0) newArr[at] = x;
+          diff.newMap[w.id] = curH;
+        } else {
+          // removed elsewhere meanwhile: it stays removed
+          if (at >= 0) newArr.splice(at, 1);
+          delete diff.newMap[w.id];
+        }
+        continue;
+      }
+      if (curH === undefined && e.added && !e.hs.length) { left.push(w); continue; }   // nothing older is known
+      // changed by the person - from an older copy?
+      let older = false;
+      if (curH === undefined) older = true;   // removed elsewhere after this list was taken
+      else {
+        let tC = 0, byC = ''; try { const c = JSON.parse(curH); tC = Number(c._lastEditedAt) || 0; byC = c._lastEditedBy || ''; } catch (_) {}
+        const tL = Number(w.value && w.value._lastEditedAt) || 0;
+        // the version now held is this office login's OWN save coming back from the database (its time can differ a
+        // little from this device's estimate): not someone else's work - as V24.7's own-save allowance
+        const ownLast = !!me && byC === me && tC - tL < 120000;
+        older = tC > tL + 2000 && !ownLast;
+      }
+      if (older) conflicts.push({ id: w.id, mine: w.value, srv: curH === undefined ? null : (cache.get(w.id) || null), why: curH === undefined ? 'removed' : 'newer' });
+      else left.push(w);
+    }
+    diff.writes = left;
+  }
+  if (kept.length) console.warn('[V27.10] office save: kept ' + kept.length + ' ' + coll + ' record(s) a catch-up had just brought (not asked to delete): ' + kept.slice(0, 10).join(', '));
+  if (back.length) console.warn('[V27.10] office save: ' + back.length + ' ' + coll + ' record(s) left as the newer version a catch-up brought: ' + back.slice(0, 10).join(', '));
+  if (conflicts.length) {
+    console.warn('[V27.10] office save stopped - changed from an older copy: ' + conflicts.map(function (c) { return c.id + ' (' + c.why + ')'; }).join(', '));
+    let changed = [];
+    try { if (isB) changed = _v247ChangedFields(conflicts[0].mine, _v247Prev(lastMap, conflicts[0].id) || conflicts[0].srv); } catch (_) {}
+    try { _v247TakeServerCopies(coll, conflicts); } catch (_) {}
+    try { _v247ShowLatest(coll, conflicts); _v247ShowStale(coll, conflicts, changed); } catch (_) {}
+    throw new SaveError('stale-copy');
+  }
+}
+
+// ═══ V27.10 (6) THE OFFICE CATCHES UP BY ITSELF, ONCE AN HOUR, ONLY WHEN THE DEVICE IS QUIET ══════════════════
+// Owner, 26 Nov 2026: "hourly. And all my other conditions remain the same. Exactly the same."
+// An office device left open showed numbers from the moment it was opened until someone pressed Refresh - and every
+// figure partners, donors and team leaders read is counted from that copy (the 5-minute figures writer).
+// Once per clock hour (the database's clock), an open office device runs the same two catch-ups the Refresh button
+// runs (`_adminIncrementalSync`, `_advAdminIncrementalSync`): only what changed since this copy, nothing else (no audit
+// read). Measured: ~4 KB per catch-up + ~0.6 KB per changed record (_specs/v2710/PLAN.md section 9).
+// It waits for a quiet moment, so the catch-up's own redraw does not land under a person's work:
+//   no save open or started in the last minute, no office tool running, no catch-up or Refresh already running, no
+//   import, no form / drawer / dialog open, no key, click or touch in the last minute, not on an admin_* screen,
+//   online. Not quiet -> asked again every minute until the hour is over; a missed hour is simply skipped.
+// Skipped too when this copy is already less than 30 minutes old (a start-up catch-up or a Refresh just ran).
+// The guard (v2710-guard.js) protects every save whatever the timing; the quiet rule only keeps the screen calm.
+// V27.11: ON (owner, 28 Nov 2026), now that the 5-minute figures write reads only its checks' meta (v2711 code above).
+// A device is switched off by localStorage _v2710Hourly = '0' (only '0'); with _v2711Off = '1' it is off unless '1' (as V27.10).
+// Firebase: 0 while the app is closed.
+// ═══ V27.11 THE OFFICE'S 5-MINUTE FIGURES WRITE READS ONLY WHAT ITS CHECKS USE; THE HOURLY UPDATE IS ON ═══════════
+// Owner, 28 Nov 2026: "just one upload as V27.11" - the hourly office update switched ON, Firebase not above V27.9.
+// Measured (_specs/v2711, pathday, 28 Nov): an open office device downloaded ~700 KB an hour reading back the stored
+// figures (_summary/ngo ~600 KB + _summary/global ~65 KB an hour, ~55 KB per 5-minute write) only to look at each block's `meta`
+// (recordsInScope: the V374 / V390 shrink guards, the V27.6 removal of blocks nobody names; asOf: V27.10).
+//   * _summary/global: only its `meta` is read (the checks use nothing else) - same decision.
+//   * _summary/ngo: once an hour (and at the first write of a session) the WHOLE node is read, exactly as before;
+//     the other writes read `meta` of every block this device knows (seen in the last whole read, or about to be
+//     written) - the same numbers for every block the guard compares. A block made by ANOTHER device since the
+//     last whole read is not seen until the next whole read (at most an hour): only the V27.6 removal of blocks
+//     nobody names can wait for it; nothing is ever written over it from this.
+//   * any read that fails = no stored numbers at all, as when V27.9's whole read failed.
+// Kill switch per device: localStorage _v2711Off = '1' (the V27.10 reads, and the hourly update off unless
+// _v2710Hourly = '1'). Firebase: an open office device ~120 KB an hour instead of ~700 KB; no other login changes.
+var _V2711_FULL_MS = 60 * 60000;
+var _v2711LastFull = 0, _v2711Known = new Set();
+function _v2711On() {
+  try { return localStorage.getItem('_v2711Off') !== '1'; } catch (_) { return true; }
+}
+// a stored key the figures loop could write (the same keys it skips are skipped here)
+function _v2711KeyOk(k) {
+  return !!k && k.length <= 200 && !/[\u0000-\u001f\u007f]/.test(k) && k !== '__proto__';
+}
+// _summary/global: its meta only -> { meta } (or null), the shape the checks read
+async function _v2711GlobalMeta() {
+  const snap = await fbRef('_summary/global/meta').once('value');
+  const m = snap.val();
+  return (m && typeof m === 'object') ? { meta: m } : null;
+}
+// fills `map` (stored key -> recordsInScope) for the per-partner checks; throws = leave it empty
+async function _v2711FillNgoScope(map, names) {
+  const now = Date.now();
+  if (!_v2711LastFull || now - _v2711LastFull >= _V2711_FULL_MS || now < _v2711LastFull) {
+    const snap = await fbRef('_summary/ngo').once('value');
+    const val = snap.val() || {};
+    const got = Object.create(null), keys = new Set();
+    for (const k in val) {
+      keys.add(k);
+      const m = val[k] && val[k].meta;
+      if (m && typeof m.recordsInScope === 'number') got[k] = m.recordsInScope;
+    }
+    for (const k in got) map[k] = got[k];
+    _v2711Known = keys; _v2711LastFull = now;
+    return 'whole';
+  }
+  const ks = new Set();
+  _v2711Known.forEach(function (k) { if (_v2711KeyOk(k)) ks.add(k); });
+  (names || []).forEach(function (n) { const k = _v363SafeKey(n); if (_v2711KeyOk(k)) ks.add(k); });
+  const got = Object.create(null);
+  await Promise.all(Array.from(ks).map(function (k) {
+    return fbRef('_summary/ngo/' + k + '/meta').once('value').then(function (s) {
+      const m = s.val();
+      if (m && typeof m.recordsInScope === 'number') got[k] = m.recordsInScope;
+    });
+  }));
+  for (const k in got) { map[k] = got[k]; _v2711Known.add(k); }
+  return 'meta';
+}
+var _v2710InHour = false, _v2710HourDone = -1, _v2710HourStaleN = 0, _v2710HourBusy = false, _v2710HourBusyAt = 0, _v2710LastInput = 0, _v2710SeqSeen = null, _v2710SeqAt = 0, _v2710HourT = null;
+function _v2710HourlyOn() {
+  try {
+    if (!_v2710On()) return false;
+    { const _h = localStorage.getItem('_v2710Hourly'); if (_h === '0' || (_h !== '1' && !_v2711On())) return false; }   // V27.11: ON (owner, 28 Nov); '0' = off on this device
+    const u = (typeof currentUser === 'function') ? currentUser() : null;
+    return !!(u && u.role === 'admin');
+  } catch (_) { return false; }
+}
+// what keeps the device from being quiet (null = quiet)
+function _v2710NotQuiet() {
+  try {
+    const now = Date.now();
+    if (typeof FB !== 'object' || !FB || !FB.db || FB.online === false) return 'offline';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+    if (!FB.benefReplayComplete || !FB.advReplayComplete) return 'loading';
+    if (typeof _v247SaveOpen === 'function' && _v247SaveOpen()) return 'save';
+    if (FB.pendingWrites > 0) return 'save';
+    const seq = window._v247WriteSeq;
+    // (the first look only learns the counter: a save before it is not "recent" to this check - a running one is caught above)
+    if (_v2710SeqSeen === null) { _v2710SeqSeen = seq; _v2710SeqAt = 0; }
+    else if (seq !== _v2710SeqSeen) { _v2710SeqSeen = seq; _v2710SeqAt = now; }
+    if (now - _v2710SeqAt < 60000) return 'recent save';
+    if (typeof _v265ToolDepth === 'number' && _v265ToolDepth > 0) return 'tool';
+    if ((typeof _adminIncrementalSync_inFlight !== 'undefined' && _adminIncrementalSync_inFlight)
+        || (typeof _advAdminIncrementalSync_inFlight !== 'undefined' && _advAdminIncrementalSync_inFlight)
+        || (typeof _v373AdminRefreshInFlight !== 'undefined' && _v373AdminRefreshInFlight)) return 'catching up';
+    if (typeof _bulkImportInProgress !== 'undefined' && _bulkImportInProgress) return 'import';
+    if (now - _v2710LastInput < 60000) return 'in use';
+    if (typeof currentView === 'string' && /^admin_/.test(currentView)) return 'admin screen';
+    if (document.querySelector('.krsf-confirm-overlay, .krsf-prompt-overlay, .krsf-typed-confirm-overlay, #mob-account-sheet.open, #mob-more-sheet.open, .open[id$="-overlay"], .show[id$="-overlay"], .open[id$="-sheet"], #drawer.open, #photo-lightbox.open')) return 'open form';
+    // the dialogs that are shown by display (partner, user, move, transfer, reassign ... ) and any other overlay
+    const els = document.querySelectorAll('[id$="-modal"], [id$="-overlay"]');
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el.id === 'login-overlay') continue;
+      const st = el.style && el.style.display;
+      if (st === 'flex' || st === 'block') return 'open form';
+    }
+  } catch (_) { return 'error'; }
+  return null;
+}
+async function _v2710HourTick() {
+  if (_v2710HourBusy && Date.now() - _v2710HourBusyAt > 10 * 60000) _v2710HourBusy = false;   // a catch-up that never answered
+  try { if ((_v2710Stale.b || _v2710Stale.a) && _v2710StaleAt) _v2710Paint(); } catch (_) {}   // the label turns to "not up to date" after 10 minutes
+  // a start-up catch-up that a save made inconclusive is asked for again (its own back-off: 1, 2, 4 ... 32 min)
+  try { if (_v2710On() && !_v2710Ready()) { const u = currentUser(); if (u && u.role === 'admin') _v2710Kick(); } } catch (_) {}
+  if (_v2710HourBusy || !_v2710HourlyOn()) return;
+  const now = _v2710SrvNow(), hr = Math.floor(now / 3600000);
+  if (hr === _v2710HourDone) return;
+  if (_v2710HourDone === -1) { _v2710HourDone = hr; return; }   // the hour the app was opened in: start-up already caught up
+  const ready = _v2710Ready();
+  // still catching up from its copy: the single retry does it - once that is used up, this hourly run does it (review 4)
+  if (!ready && _v2710KickN < _V2710_KICK_MAX) { _v2710HourDone = hr; return; }
+  if (!ready && _v2710HourStaleN >= 1) { _v2710HourDone = hr; return; }   // the whole gap is re-read at most once more per session (review 5) - then "press Refresh"
+  const asOf = _v2710MyAsOf();
+  if (ready && asOf > 0 && now - asOf < 30 * 60000) { _v2710HourDone = hr; return; }   // fresh enough already
+  const why = _v2710NotQuiet();
+  if (why) { if (typeof console === 'object') console.log('[V27.10] hourly catch-up waiting: ' + why); return; }
+  _v2710HourDone = hr; _v2710HourBusy = true; _v2710HourBusyAt = Date.now();
+  if (!ready) _v2710HourStaleN++;
+  try {
+    _v2710InHour = true;   // the partner-note repair is not scheduled from here (review 6): it runs when V27.9 ran it
+    let r; try { r = await Promise.all([_adminIncrementalSync(), _advAdminIncrementalSync()]); } finally { _v2710InHour = false; }
+    const moved = r.reduce(function (s, x) { return s + ((x && x.ok) ? ((x.added || 0) + (x.removed || 0)) : 0); }, 0);
+    console.log('[V27.10] hourly catch-up: ' + moved + ' record(s) brought');
+    // (each catch-up redraws the screen and moves the data version itself when it brought something)
+  } catch (e) { console.warn('[V27.10] hourly catch-up failed:', e && e.message); }
+  finally { _v2710HourBusy = false; }
+}
+function _v2710HourlyStart() {
+  try {
+    if (_v2710HourT) return;
+    ['pointerdown', 'keydown', 'input', 'touchstart', 'wheel'].forEach(function (ev) {
+      document.addEventListener(ev, function () { _v2710LastInput = Date.now(); }, { capture: true, passive: true });
+    });
+    _v2710HourT = setInterval(function () { _v2710HourTick().catch(function () {}); }, 60000);
+  } catch (_) {}
+}
+try { _v2710HourlyStart(); } catch (_) {}
+
 let _v235ForceSummary = false;
 async function _v235RecomputeNow() {
   const before = _v400LastAdminSummaryWrite || 0;
   _v235ForceSummary = true;
+  try { if (_v2710On()) _v256LastRun = 0; } catch (_) {}   // V27.10: the viewers' Reports figures too, not at the next hour
   try { await _v362WriteAllSummaries(); }
   catch (e) { console.warn('[V23.5] recompute failed:', e && e.message); }
   finally { _v235ForceSummary = false; }
   const ok = (_v400LastAdminSummaryWrite || 0) !== before;
   toast(ok ? '✓ Summary recomputed and written'
-           : 'The summary was NOT written - the records may still be loading, or another update was running. Please try again in a minute.',
+           : (_v2710WhyNot() || 'The summary was NOT written - the records may still be loading, or another update was running. Please try again in a minute.'),
         ok ? 'success' : 'error', ok ? 3500 : 8000);
   return ok;
 }
@@ -46052,10 +46617,13 @@ async function _v362WriteAllSummaries() {
     // -------- ADMIN: write global + all per-NGO summaries --------
     if (u.role === 'admin') {
       if (!Array.isArray(records) || records.length === 0) return;
+      // V27.10: never from a saved copy that has not caught up - an old device would put older figures over newer ones
+      if (!_v2710Ready()) { console.log('[V27.10] figures not written - this device is still catching up from its saved copy'); _v2710Kick(); return; }
       // V400: debounce — a successful admin write <60s ago makes this run
       // redundant (boot used to double-compute via the V366 visibility
       // catch-up firing right after the initial write; summary freshness
       // spec is 15 min, so 60s is safely inside it).
+      if (!_v235ForceSummary && typeof _v2710BehindNow !== 'undefined' && _v2710BehindNow && Date.now() - _v2710BehindAt < 60000) return;   // V27.10
       if (!_v235ForceSummary && _v400LastAdminSummaryWrite && Date.now() - _v400LastAdminSummaryWrite < 60000) {
         console.log('[V400] admin summary write skipped — last successful write '
           + Math.round((Date.now() - _v400LastAdminSummaryWrite) / 1000) + 's ago');
@@ -46091,12 +46659,14 @@ async function _v362WriteAllSummaries() {
       // a stale summary than block a legitimate write on a network blip).
       let _v276GlobalPrev = -1;   // V27.6: the office's last overall count (-1 = not read)
       try {
-        const existingSnap = await fbRef('_summary/global').once('value');
-        const existing = existingSnap.val();
+        const existing = _v2711On() ? await _v2711GlobalMeta()   // V27.11: its meta only
+          : (await fbRef('_summary/global').once('value')).val();
         const existingRecordsInScope = existing && existing.meta
           && typeof existing.meta.recordsInScope === 'number'
           ? existing.meta.recordsInScope : 0;
         _v276GlobalPrev = existingRecordsInScope;
+        // V27.10: an office device with OLDER data never puts its figures over ones counted from newer data
+        if (_v2710Behind(existing)) { console.log('[V27.10] figures not written - another office device has sent newer ones'); return; }
         if (existingRecordsInScope > 0
             && cacheBenefSize < existingRecordsInScope * 0.8) {
           console.warn('[V374 guard #3] admin summary write blocked — would shrink summary from '
@@ -46119,7 +46689,7 @@ async function _v362WriteAllSummaries() {
       // policy as guard #3. An NGO entirely absent from cache is never in the
       // loop, so its fuller summary is left intact (not zeroed).
       const _existingNgoScope = Object.create(null);   // V27.6 (NV-02): stored keys, no built-in names
-      try {
+      if (!_v2711On()) try {   // V27.11: when on, filled below (_v2711FillNgoScope) once the partners are known
         const _ngoSnap = await fbRef('_summary/ngo').once('value');
         const _ngoVal = _ngoSnap.val() || {};
         for (const _k in _ngoVal) {
@@ -46142,6 +46712,11 @@ async function _v362WriteAllSummaries() {
       const update = {};
       try {
         const _all = await _v400ComputeAllSummaries(records, adv);
+        _v2710Stamp(_all.global);   // V27.10: how fresh the copy behind these figures was
+        if (_v2711On()) {   // V27.11: the stored partner numbers (whole node hourly, else each block's meta)
+          try { await _v2711FillNgoScope(_existingNgoScope, Object.keys(_all.ngo)); }
+          catch (e) { for (const _k in _existingNgoScope) delete _existingNgoScope[_k]; console.warn('[V27.11] could not read the stored partner figures, proceeding:', e && e.message); }
+        }
         update['_summary/global'] = _all.global;
         // V27.6 (NV-33): two partner names can become the SAME stored key (P.S and P_S both -> P_S) and
         // the later one replaced the other's figures, which that partner's donors then read. One name per
@@ -46621,7 +47196,7 @@ function mountViewerApp() {
   root.innerHTML =
     '<div style="background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between">'
     +   '<div>'
-    +     '<div style="font-size:11px;opacity:0.7">KRSF Impact · ' + escHtml(u.fullName || u.username || 'Viewer') + '</div>'
+    +     '<div style="font-size:11px;opacity:0.7">KRSF•MITRA · ' + escHtml(u.fullName || u.username || 'Viewer') + '</div>'
     +     '<div style="font-size:13px;font-weight:600;margin-top:2px">' + scopeLabel + '</div>'
     +   '</div>'
     +   '<div style="display:flex;align-items:center;gap:8px">'
@@ -52661,7 +53236,7 @@ async function _v243CheckMissing() {
         // entry becomes a real delete on the next save)
         RecordCache.benef.set(r.id, r);
         if (!FB.lastBenef) FB.lastBenef = {};
-        FB.lastBenef[r.id] = fbHash(r);
+        if (typeof _v2710Note === 'function') _v2710Note('b', r.id, FB.lastBenef[r.id]); FB.lastBenef[r.id] = fbHash(r);
         gotB++;
       });
     }
@@ -52675,7 +53250,7 @@ async function _v243CheckMissing() {
         const key = record.__fbk || part[j];
         RecordCache.adv.set(key, record);
         if (!FB.lastAdv) FB.lastAdv = {};
-        FB.lastAdv[key] = fbHash(record);
+        if (typeof _v2710Note === 'function') _v2710Note('a', key, FB.lastAdv[key]); FB.lastAdv[key] = fbHash(record);
         gotA++;
       });
     }
@@ -54773,6 +55348,8 @@ async function undoImportBatch(batchId) {
   // here so the saveData below passes the guard.
   try { window._v371BulkDeleteOk = Date.now(); } catch(_) {}
   // V310-S2: await Firebase. Bail on benef failure.
+  try { if (typeof _v2710Intend === 'function') _v2710Intend(all.filter(b => b._batchId === batchId).map(b => b.id),
+    advAll.filter(a => a._batchId === batchId).map(a => a.__fbk || fbStampAdvKey(Object.assign({}, a)).__fbk)); } catch (_) {}   // V27.10
   if (!await _trySave(() => saveData(remainingBenef), 'undo import: beneficiaries')) return;
 
   // Remove matching advocacy rows (both by _batchId direct match AND by
