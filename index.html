@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V27.11-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.0-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,44 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.0-LIVE (2026-11-30 - coordinator phones stop re-downloading their lists
+  after their own work from Home; Recompute prepares donor Reports; no shared
+  figures from an old copy).
+
+    + Upload index.html ONLY. sw.js and manifest unchanged. No rules change.
+    + Coordinator phones: a household enrolled from Home (before "View my
+      records") used to make the phone download BOTH its whole lists the next
+      day - on 16-29 Nov 60% of coordinator phone-days did (~124 MB/day). Now
+      the phone counts its saved copy before and after and checks the same
+      ~50-byte marker a save with the list open checks; anything unclear =
+      the old way (download next day). A save closed within a second still
+      downloads next day (a "not yet counted" note is written first). Checks
+      for one coordinator run one at a time. Weekly safety net (owner, 29 Nov):
+      a phone whose last proven whole download is 6.5 days old (server
+      clock) downloads once, the first week spread over 7 days. Kill switch
+      _v280FcOff='1'.
+    + Office "Recompute summary now" now also prepares every donor partner's
+      Reports and says so ("Donor Reports prepared for N partners", names
+      with no households listed). Only when the figures were written in that
+      press. ~300 KB upload per press; donors download nothing more. Kill
+      switch _v280RptOff='1'.
+    + Office: a device more than 90 minutes behind does not overwrite stored
+      figures under 12 hours old that carry no "as of" time (written by an
+      office build older than V27.10); amber "press Refresh" label. Kill
+      switch _v280OffOff='1'.
+    + Partner login: does not send its partner's figures from a copy more
+      than 2 hours old while the figures stored for it are newer and under
+      1 hour old (as read at opening; later in the session as V27.11). Its
+      own screens unchanged. Kill switch _v280PtOff='1'.
+    + Firebase (measured): 8 real coordinators replaying their own 14 real
+      days (10 Nov data), V27.11 vs V28.0: whole-list downloads 17 -> 8 (all 8
+      = the weekly safety net), downloaded 10.18 -> 4.70 MB (-54%); two did
+      one download on both (later day = +2.0 KB / +0.7 KB). Real-day test
+      (3-hour day, 4,284 records changed): office, partner, team leader,
+      donor no increase (office 4.09 MB = V27.11's own earlier run within
+      0.5 KB); same records at the end. Recompute press: ~300 KB upload.
+    + Tests: 117 files. The V28.0 checks are in _specs/v280.
+
   V27.11-LIVE (2026-11-29 - the office's hourly update is ON; the office's
   5-minute figures write reads far less. Contains V27.10, never uploaded
   on its own).
@@ -594,81 +632,6 @@
       the partner a Reports click chose; Dashboard <-> Advocacy reuses figures.
     + Firebase: 0 new reads or writes. No counting rule changes.
     + Tests: 117 files. The V26.1 click-through check is _specs/v261/nav-check.js.
-
-  V26.0-LIVE (2026-10-19 - the same advocacy numbers everywhere; Reports for
-  team leaders).
-
-    + REPORTS LOOK. Each Advocacy box shows the people behind its entries
-      beside the figure - "76 | 64 ben" = 76 applications by 64
-      beneficiaries - and on its All-time line, each household once. Donor
-      logins (Reports from stored figures) show the entries only. The
-      Advocacy group is sky blue with an edge; up to 1,600 px wide the two
-      groups stand one above the other, and a figure and its "| N ben"
-      never break or spill. "dated from <day>" shows only when the window
-      starts before benefits were first dated.
-    + "Schemes received" reads "Benefits received" - boxes, leaderboard,
-      Partners table and the Excel files.
-    + ONE RULE FOR AN ADVOCACY BENEFICIARY, ON EVERY SCREEN (owner): a
-      household on file with at least one scheme entry that counts (the
-      latest copy of each scheme, not deleted). Ticked Advocacy with no
-      scheme entered does not count. Entries are those scheme rows; Rs
-      received = every entry at Benefits Received, at its typed amount or
-      the scheme's standard value. Five screens used to count people five
-      ways. On the 8 Oct data, before -> after:
-        Advocacy Total box; Dashboard Advocacy filter   1,54,388 -> 1,54,371
-        NGO Partners / Team Report people               1,54,458 -> 1,54,371
-          entries 2,65,112 -> 2,65,120; Rs 1,09,11,58,836 -> 1,09,13,08,936
-        Dashboard "Beneficiaries by Intervention" bar   1,54,458 -> 1,54,371
-        Integrated, All Beneficiaries, coordinator list:
-          Advocacy Only                                 1,54,025 -> 1,53,932
-        Field Map "Advocacy" filter and village counts: the same rule.
-      The 93 households ticked Advocacy with no scheme are in no programme
-      box now, so the three boxes add up to 93 less than "All", and their
-      Program column reads "-". No livelihood figure moves.
-    + The stored figures donors and viewers read follow the same rule and
-      the HOUSEHOLD's partner, not the scheme record's own copy: KRSF.Idar
-      18,869 -> 19,497 people, Rs 26.29 Cr -> 27.18 Cr, as on its screens.
-      Both summary writers changed together; same fields, same size.
-    + The Advocacy Excel: the Benefit Amount column holds received entries
-      only, standard value included, so it adds up to the Benefit Amount
-      box; an amount typed on an entry not yet received moves to a new last
-      column. The household profile shows that same amount (it showed Rs 0
-      when none was typed), and the Map's intervention list counts Advocacy
-      by the one rule. Alerts "stuck at Need
-      to Apply" counts the latest copy of each scheme (1,18,609 -> 1,18,593
-      people). Coordinator badges count their own households only. A hidden
-      fault is gone: two lists of the same length could be handed each
-      other's scheme rows (no effect on the 8 Oct data).
-    + REPORTS FOR TEAM LEADERS - their own team only, counted on the phone
-      from the records it already holds. Sidebar entry, plus an "Open
-      Reports" button on Team Report on a phone. No Partners tab; it says
-      "Loading" until every record of the team is in.
-    + Firebase: 0 new reads or writes for any login.
-    + Tests: 117 files. The V26.0 checks are in _specs/v260.
-
-  V25.9-LIVE (2026-10-14 - the figure boxes in colour).
-
-    + Every figure box is filled with its own pale colour, with a darker
-      number, instead of a white box with a thin coloured line (the
-      owner's choice "A"). Dashboard: six colours and a small icon on
-      each box (people, map, pin, rising line, gift, star); Total Impact
-      in the app's navy. Livelihood, Advocacy, Integrated, All
-      Beneficiaries and the coordinator's Home strip: each box tinted in
-      its own colour; the chosen filter keeps its strong border.
-    + Boxes that shared a colour now differ: "All" is navy (was grey),
-      "Advocacy Only" teal (was a second purple), Advocacy's Total
-      Beneficiaries navy and Benefit Amount purple (both were red, beside
-      the red Rejected box).
-    + Every figure stays on ONE line: a long figure in a narrow box is
-      drawn a little smaller instead of breaking onto a second line; short
-      figures keep their size. On a narrow laptop (769-1200 px) the
-      Dashboard shows three boxes a row and Advocacy four + three; on a
-      phone All Beneficiaries shows two a row (it scrolled sideways). An
-      older phone (no box measuring) keeps the V25.8 sizes.
-    + Look only: no figure, count, filter or click changes; 0 bytes of
-      Firebase. Phones too old for the tint show white boxes, as before.
-      Reports and the admin repair screens are unchanged.
-    + Tests: 117 files. The V25.9 checks are in _specs/v259.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4922,7 +4885,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V27.11-LIVE';
+const APP_VERSION = 'V28.0-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -6349,7 +6312,7 @@ function _v265ToolEnd() {
 // trustCount: false when that count comes from a partial list (then the old way).
 // copyP: the write of this phone's saved copy; a clean result needs it to have
 // reached the phone's storage (a copy that failed to save must be fetched again).
-async function _v265OwnMarker(uid, count, countBefore, trustCount, copyP) {
+async function _v265OwnMarker0(uid, count, countBefore, trustCount, copyP) {   // V28.0: called through the queue below
   if (!FB || !FB.db || !uid) return false;
   const hasCount = (typeof count === 'number');
   const later = function (p) { return Promise.race([p, new Promise(function (res) { setTimeout(function () { res(null); }, 15000); })]); };
@@ -6398,6 +6361,166 @@ async function _v265OwnMarker(uid, count, countBefore, trustCount, copyP) {
 }
 // after the daily check DOWNLOADED this phone's list from the server (meta and
 // fleetTs were read before the download began)
+// ═══════════════════════════════════════════════════════════════════════════
+// V28.0 part 1 - a coordinator's phone stops downloading its whole list again
+// after its own work from Home (owner, 29 Nov 2026). Kill switch per device:
+// localStorage _v280FcOff = '1' (then V27.11's code runs).
+// (a) A save made before the list was opened ("enrol from Home") used to merge
+//     the new household into the saved copy without counting, so the marker
+//     check could never pass: the phone flagged itself and downloaded both whole
+//     lists the next day (findings-1, cause C1). Now it counts the copy before and
+//     after, writes it back only if nothing else rewrote it meanwhile, and runs
+//     the same marker check a save with the list open runs (~50 bytes read).
+//     Anything unclear = the old way (flag -> download, as today).
+// (b) Marker checks for one coordinator run one after another (a scheme save
+//     right after a household save read "seen" before the first had finished).
+// (c) Weekly safety net (owner: "yes. weekly"): a phone whose last PROVEN full
+//     download is 6.5 days old downloads both lists at its daily check, as a phone
+//     that is behind does today. First time on V28.0 the week is spread by the
+//     coordinator's id (0-6 days already gone), so phones do not all download at once.
+// ═══════════════════════════════════════════════════════════════════════════
+function _v280FcOn() { try { return localStorage.getItem('_v280FcOff') !== '1'; } catch (_) { return true; } }
+const _v280MergeQ = new Map(), _v280MarkQ = new Map();
+// run fn after the previous one for this uid has settled (whatever its result)
+function _v280Chain(map, uid, fn) {
+  const prev = map.get(uid) || Promise.resolve();
+  const p = prev.then(function () {}, function () {}).then(fn);
+  map.set(uid, p.then(function () {}, function () {}));
+  return p;
+}
+// (a) add these records INTO this coordinator's saved copy (never remove anything).
+// Resolves {ok, b0, b1}: ok = the copy was read, added to and written back with
+// nothing else writing it in between; b0/b1 = own households in it before/after.
+// Not ok = the old merge is made instead (the copy is never worse than V27.11's).
+var _v280MW = 0;   // how many copy writes the careful update itself has started (review 1)
+function _v280CarefulMerge(uid, records) {
+  // (review 1) taken when the save hands its records over: if anything other than an earlier careful update
+  // rewrites the copy while this one waits its turn (a download), these records may be older than the copy's
+  const gCall = _pantryWrite._v265Gen || 0, mCall = _v280MW;
+  return _v280Chain(_v280MergeQ, uid, async function () {
+    const out = { ok: false, b0: null, b1: null };
+    try {
+      const g0 = _pantryWrite._v265Gen || 0;
+      if (g0 - gCall !== _v280MW - mCall) throw new Error('the copy was rewritten while this update waited');
+      const ex = await _pantryRead(uid);
+      if (ex && Array.isArray(ex.records) && ex.records.length) {
+        const byId = new Map();
+        for (const r of ex.records) if (r && r.id) byId.set(r.id, r);
+        let b0 = 0; byId.forEach(function (r) { if (r.createdBy === uid) b0++; });
+        let put = 0, older = false;
+        for (const r of records) if (r && r.id) {
+          const c = byId.get(r.id);
+          // never an older version over a newer one in the copy (review 1)
+          if (c && (Number(c._lastEditedAt) || 0) > (Number(r._lastEditedAt) || 0)) { older = true; break; }
+          byId.set(r.id, r); put++;
+        }
+        if (put && !older) {
+          let b1 = 0; byId.forEach(function (r) { if (r.createdBy === uid) b1++; });
+          // the copy keeps its own "last downloaded" time (the old merge reset it to now)
+          const ok = await _v265GuardedWrite(_pantryWrite, g0,
+            function () { _v280MW++; return _pantryWrite(uid, Array.from(byId.values()), ex.lastSyncTs); });
+          if (ok) { out.ok = true; out.b0 = b0; out.b1 = b1; return out; }
+        }
+      }
+    } catch (e) { console.warn('[V28.0] careful copy update failed:', e && e.message); }
+    // the old merge (the marker step then flags -> download next day), but (review round 3) never an older version of a
+    // household over a newer one already in the copy; a new household still goes in
+    let keep = records;
+    try {
+      const ex2 = await _pantryRead(uid), t = new Map();
+      if (ex2 && Array.isArray(ex2.records)) for (const r of ex2.records) if (r && r.id) t.set(r.id, Number(r._lastEditedAt) || 0);
+      keep = records.filter(function (r) { return !(r && r.id && t.has(r.id) && t.get(r.id) > (Number(r._lastEditedAt) || 0)); });
+    } catch (_) { keep = records; }
+    try { if (keep.length) await _pantryMerge(uid, keep); } catch (_) {}   // as V27.11
+    return out;
+  });
+}
+// (a) the marker step for a save made before the list was opened
+// (queued at once, so a scheme save made right after waits behind it; the copy
+// update is waited for at most 15 s, then the old way)
+// ⛔ (review round 3) "a save not yet counted" flag, written BEFORE saveData returns: if the app is closed before the
+// copy update and marker step finish (V27.11 set its own flag at once), the next daily check downloads, as V27.11.
+// Cleared by this step when it has finished (each save its own token - a later save's flag stays), or by a download.
+var _v280PendN = 0;
+function _v280PendKey(uid) { return 'krsf_v280_pend_' + uid; }
+function _v280SetPend(uid) {
+  const tok = Date.now() + '.' + (++_v280PendN);
+  try { localStorage.setItem(_v280PendKey(uid), tok); } catch (_) { return null; }
+  return tok;
+}
+function _v280IsPend(uid) { try { return _v280FcOn() && localStorage.getItem(_v280PendKey(uid)) != null; } catch (_) { return false; } }
+function _v280ClearPend(uid, upTo) {
+  try {
+    const v = localStorage.getItem(_v280PendKey(uid));
+    // (review round 6) a flag written while the phone's clock ran fast (more than 5 minutes ahead of this download)
+    // would never look older than any later download once the clock is put right - cleared by the download too
+    const t = parseInt(v, 10) || 0;
+    if (v != null && (t <= upTo || t > Date.now() + 300000)) localStorage.removeItem(_v280PendKey(uid));
+  } catch (_) {}
+}
+function _v280HomeMarker(uid, mergeP, memCount, before, tok) {
+  return _v280Chain(_v280MarkQ, uid, async function () {
+    try { return await _v280HomeMarkerStep(uid, mergeP, memCount, before); }
+    finally { try { if (tok && localStorage.getItem(_v280PendKey(uid)) === tok) localStorage.removeItem(_v280PendKey(uid)); } catch (_) {} }
+  });
+}
+async function _v280HomeMarkerStep(uid, mergeP, memCount, before) {
+  {
+    let m = null;
+    try {
+      m = await Promise.race([Promise.resolve(mergeP),
+        new Promise(function (res) { setTimeout(function () { res(null); }, 15000); })]);
+    } catch (_) { m = null; }
+    if (m && m.ok === true && typeof m.b0 === 'number' && typeof m.b1 === 'number') {
+      return _v265OwnMarker0(uid, m.b1, m.b0, true, Promise.resolve(true));
+    }
+    return _v265OwnMarker0(uid, memCount, before, false, Promise.resolve(false));   // the old way: flag -> download
+  }
+}
+// (b) one marker step at a time per coordinator; a step that waited more than
+// 30 s for the one before it is not trusted (flag -> download)
+function _v265OwnMarker(uid, count, countBefore, trustCount, copyP) {
+  if (!_v280FcOn() || !uid) return _v265OwnMarker0(uid, count, countBefore, trustCount, copyP);
+  const t0 = Date.now();
+  return _v280Chain(_v280MarkQ, uid, function () {
+    // (review 1) as V27.11's untrusted step: the count still reaches the marker when there is one
+    if (Date.now() - t0 > 30000) return _v265OwnMarker0(uid, count, countBefore, (typeof count === 'number') ? false : true, Promise.resolve(false));
+    return _v265OwnMarker0(uid, count, countBefore, trustCount, copyP);
+  });
+}
+// (c) the weekly safety net
+function _v280FullKey(uid) { return 'krsf_v280_full_' + uid; }
+function _v280WeeklyDue(uid) {
+  if (!_v280FcOn() || !uid) return false;
+  // (review round 5) only on the server's clock: a phone whose own clock is far out would read a stamp written on the
+  // other clock as months old or "in the future" and download every time. Clock not known yet = not due (as V27.11).
+  if (!_v265ClockKnown()) return false;
+  const now = _v265Now();
+  let s = 0;
+  try { s = parseInt(localStorage.getItem(_v280FullKey(uid)), 10) || 0; } catch (_) { return false; }
+  if (!s) {
+    // first check on V28.0: spread the first weekly download over the week
+    let h = 0; const t = String(uid);
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+    s = now - (h % 7) * 86400000;
+    try { localStorage.setItem(_v280FullKey(uid), String(s)); } catch (_) { return false; }
+  }
+  if (s > now + 300000) return true;   // a stamp in the future (clock moved): due
+  // 6.5 days, not 7: the daily check runs at a different minute each day - a phone opened a little earlier on the
+  // seventh day would otherwise wait for the eighth (found by the 16-day test)
+  return (now - s) >= 6.5 * 86400000;
+}
+// the household list came down and was saved on this phone after `since` (review round 2: the scheme list is not
+// required - a phone whose scheme copy cannot be saved would otherwise download BOTH lists every day; what it does
+// about its scheme list is then exactly V27.11's)
+function _v280MarkFull(uid, since) {
+  try {
+    if (!_v280FcOn() || !uid) return;
+    if (!_v265ClockKnown()) return;   // (review round 5) stamps only on the server's clock
+    if (!((_v337BenefOneShotFetch._v265OkAt || 0) >= since)) return;
+    localStorage.setItem(_v280FullKey(uid), String(_v265Now()));
+  } catch (_) {}
+}
 function _v265AfterRefresh(uid, meta, fleetTs, f0, after) {
   try {
     // ⛔ only a download that really finished: the fetch swallows its own errors
@@ -6407,6 +6530,7 @@ function _v265AfterRefresh(uid, meta, fleetTs, f0, after) {
     if (!((_v337BenefOneShotFetch._v265OkAt || 0) >= f0)) return;
     if (!after || !Array.isArray(after.records)) return;
     _v265ClearDirty(uid, f0);
+    _v280ClearPend(uid, f0);   // V28.0
     // ⛔ a marker time in the future (an older build on a device whose clock runs
     // ahead) is never remembered as seen beyond the server's own now
     const cap = _v265Now();
@@ -10565,6 +10689,11 @@ function _hydrateBenefCache(arr) {
       // 50-record pantry with the single record they just saved — collapsing
       // their Home count, Reports totals and re-locking earned badges.
       // V26.5: kept so a save can tell whether this copy really reached storage
+      if (FB.benefCachePartial && u.role === 'coordinator' && _v280FcOn()) {   // V28.0: counted, guarded, add-only
+        const _v280m = _v280CarefulMerge(u.userId, Array.from(RecordCache.benef.values()));
+        _hydrateBenefCache._v280M = _v280m;
+        _hydrateBenefCache._v265P = _v280m.then(function (x) { return !!(x && x.ok === true); }, function () { return false; });
+      } else
       _hydrateBenefCache._v265P = FB.benefCachePartial ? _pantryMerge(u.userId, Array.from(RecordCache.benef.values()))
         : _pantryWrite(u.userId, Array.from(RecordCache.benef.values()));
     }
@@ -12525,6 +12654,7 @@ function fbAdvHandleChild(eventType) {
 // V337: One-shot fetch for advocacy records. Replaces the live listener for
 // ngo + coordinator roles. Same pattern as _v337BenefOneShotFetch.
 async function _v337AdvOneShotFetch(query, opts) {
+  const _v280B = Date.now();   // V28.0: when this download began (weekly safety net)
   opts = opts || {};
   if (_v337AdvOneShotFetch._inFlight) return;
   _v337AdvOneShotFetch._inFlight = true;
@@ -12584,8 +12714,9 @@ async function _v337AdvOneShotFetch(query, opts) {
     console.log('[V337] adv one-shot fetch:', count, 'records');
     if (u && u.userId) {
       // V19.2: verified + retried, same as the beneficiary save above.
-      await _v192VerifiedPantryWrite('adv', u.userId,
+      const _v280w = await _v192VerifiedPantryWrite('adv', u.userId,
         function () { return _advPantryWrite(u.userId, Array.from(RecordCache.adv.values())); });
+      if (_v280w === true) _v337AdvOneShotFetch._v280OkAt = _v280B;   // V28.0: a whole scheme list saved
     }
     try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch(_){}
     try { renderCurrentView(); } catch(_){}
@@ -14657,16 +14788,17 @@ async function saveData(arr) {
   if (_v273IsFc() && _v273NoSignal()) { _v273Nudge(); throw new SaveError('offline'); }
   const _v273Tok = _v273Begin();   // V27.3: a slow save shows the 'keep the app open' bar after 8 s
   const _v265Out = {};
-  let _v265Own = null, _v265Before = null, _v265CopyP = null;
+  let _v265Own = null, _v265Before = null, _v265CopyP = null, _v280M = null;
   // V24.7: open from here until the cache is rebuilt - see _v247SaveOpen
   FB._v247Saving = (FB._v247Saving || 0) + 1;
   try {
     await fbSyncCollection('beneficiaries', arr || [], 'id', 'lastBenef', _v265Out);
     _v265Own = _v265OwnersOf(_v265Out, RecordCache.benef);   // V26.5: before the copy is rebuilt
     _v265Before = _v265OwnCount();
-    _hydrateBenefCache._v265P = null;
+    _hydrateBenefCache._v265P = null; _hydrateBenefCache._v280M = null;
     _hydrateBenefCache(Array.isArray(arr) ? arr : []);
     _v265CopyP = _hydrateBenefCache._v265P;   // V26.5: the saved copy's write
+    _v280M = _hydrateBenefCache._v280M;   // V28.0: set only by a save before the list was opened
     _v185ReseatLastMap('benef');   // ⛔ see the note on _v185ReseatLastMap
   } finally { FB._v247Saving--; _v273End(_v273Tok); }
   // V362: queue a summary write (debounced 2 sec) so viewer's numbers stay
@@ -14705,6 +14837,10 @@ async function saveData(arr) {
       const _v265U = (typeof currentUser === 'function') ? currentUser() : null;
       if (_v265U && _v265U.role === 'coordinator' && affectedFCs.has(_v265U.userId)) {
         affectedFCs.delete(_v265U.userId);
+        // V28.0: a save before the list was opened (nothing deleted) checks the marker like a list-open save
+        if (_v280M && _v280FcOn() && _v265Out.ok === true && !((_v265Out.dels || []).length))
+          _v280HomeMarker(_v265U.userId, _v280M, _v265OwnCount(), _v265Before, _v280SetPend(_v265U.userId)).catch(function () {});
+        else
         _v265OwnMarker(_v265U.userId, _v265OwnCount(), _v265Before, !FB.benefCachePartial, _v265CopyP || Promise.resolve(false));
       }
       if (affectedFCs.size > 0) _v359UpdateFcMeta(Array.from(affectedFCs));
@@ -35992,6 +36128,7 @@ async function _v256WriteDonorReports(force) {
   if (!u || u.role !== 'admin' || _v256Busy) return { skipped: 'busy-or-role' };
   if (!_v2710Ready()) { _v2710Kick(); return { skipped: 'catching-up' }; }   // V27.10
   if (_v2710BehindNow) return { skipped: 'behind' };   // V27.10: as the figures writer
+  if (_v280OldNow && _v280TooOld()) return { skipped: 'old' };   // V28.0: only while the figures writer holds back
   // V27.10: a partner this device has never written figures for does not wait for the hour
   if (!force && Date.now() - _v256LastRun < _V256_EVERY && !_v2710NewPartner()) return { skipped: 'recent' };
   if (!FB || !FB.db || !FB.online || !FB.benefReplayComplete || !FB.advReplayComplete) return { skipped: 'not-ready' };
@@ -36046,7 +36183,8 @@ async function _v256WriteDonorReports(force) {
     _v2710RunDone(ngos);   // V27.10
     console.log('[V25.6] donor Reports: ' + ngos.size + ' partners, ' + wrote + ' blocks written ('
       + Math.round(bytes / 1024) + ' KB) in ' + (Date.now() - t0) + ' ms');
-    return { partners: ngos.size, wrote: wrote, bytes: bytes, ms: Date.now() - t0, longestMs: Math.round(_v256LongestMs) };
+    return { partners: ngos.size, wrote: wrote, bytes: bytes, ms: Date.now() - t0, longestMs: Math.round(_v256LongestMs),
+      empty: Array.from(ngos).filter(function (x) { return !byNgo.has(x); }) };   // V28.0: names with no households
   } catch (e) {
     console.warn('[V25.6] donor Reports write failed:', e && e.message);
     return { error: String(e && e.message || e) };
@@ -44877,6 +45015,7 @@ async function _v359SmartCheckAndRefresh(reason) {
       } catch (e) {
         console.warn('[V6.8.1] advocacy refresh failed:', e && e.message);
       }
+      _v280MarkFull(u.userId, _v231Started);   // V28.0: the household list came down in this check
     }
   }
 }
@@ -44919,8 +45058,10 @@ async function _v359SmartCheckAndRefreshBenef(u, reason) {
   const _v265FleetOk = (_v265FS > 0) ? (fleetTs <= _v265FS) : fleetOk;
   // and a save on this phone that could not show nobody else had changed anything
   // since then leaves a flag: fetch
-  const _v265Must = _v265Co && _v265IsDirty(u.userId);
-  if (_v265MetaOk && _v265FleetOk && !_v265Must) {
+  const _v265Must = _v265Co && (_v265IsDirty(u.userId) || _v280IsPend(u.userId));   // V28.0: or a Home save not yet counted
+  const _v280Wk = _v265Co && _v280WeeklyDue(u.userId);   // V28.0: last proven whole download 6.5 days ago
+  if (_v280Wk) console.log('[V359 smart-check] V28.0 weekly safety net: last whole download 6.5 days ago');
+  if (_v265MetaOk && _v265FleetOk && !_v265Must && !_v280Wk) {
     // (nothing is remembered here: "seen" comes only from a real download or a
     // careful own save - the old rule can be fooled, so it never sets it)
     console.log('[V359 smart-check]', reason, '— pantry is current, no fetch needed');
@@ -45920,6 +46061,70 @@ function _v2710Clock(ms) {
 // the asking-again got no answer: the screen keeps "not ready yet" and asks again after 5 minutes
 function _v2710ReadFailed(p) { try { if (_v2710Gone.get(p) === -1) { _v256Mem.set(p, false); _v2710Gone.set(p, Date.now()); _v256ACache = null; } } catch (_) {} }
 // beside the office's Refresh button: how old the copy is that every shared figure is counted from
+// ═══ V28.0 parts 3 + 4 - NO SHARED FIGURES FROM AN OLD COPY ═════════════════════════════════════════════
+// Part 3 (office; kill switch localStorage _v280OffOff = '1'): an office device whose copy has not caught up
+// for more than 90 minutes keeps its figures to itself only when the stored figures carry no "as of" time
+// (written by an office build older than V27.10) and are under 12 hours old (_v280OfficeHold) - newer office
+// builds are already kept from overwriting newer figures by V27.10's "as of" check. Only while the hourly
+// catch-up is on for this device (with it off, as V27.11). 0 reads; fewer writes.
+// Part 4 (partner login; kill switch localStorage _v280PtOff = '1'): a partner login does not send its own
+// partner's figures while the stored figures (as read at this opening) are under 1 hour old AND its copy is
+// older than them AND more than 2 hours old (or its "Data saved on" time is unknown) - _v280PartnerFresh.
+// Stored figures 1 hour or more old (as read at opening): sent, as V27.11.
+// The partner's own screens are unchanged - they count from its own records. 0 reads; fewer writes.
+var _V280_OFFICE_OLD_MS = 90 * 60000, _V280_PARTNER_OLD_MS = 2 * 3600000;
+var _v280OldNow = false;
+function _v280OffOn() { try { return localStorage.getItem('_v280OffOff') !== '1'; } catch (_) { return true; } }
+function _v280PtOn() { try { return localStorage.getItem('_v280PtOff') !== '1'; } catch (_) { return true; } }
+// office: this device's copy is too old to send figures from (false whenever that cannot be told)
+function _v280TooOld() {
+  try {
+    if (!_v280OffOn() || !_v2710On() || !_v2710HourlyOn()) return false;
+    if (typeof _v19ServerOffsetMs !== 'number') return false;
+    const m = _v2710MyAsOf();
+    if (!(m > 0)) return false;
+    return _v2710SrvNow() - m > _V280_OFFICE_OLD_MS;
+  } catch (_) { return false; }
+}
+// ⛔ (review 2) NEVER LET THE STORED FIGURES GROW OLDER THAN THE READERS ACCEPT. A partner's stored figures more than
+// 24 hours old (_V224_MAX_AGE_MS) make every donor and partner opening load RECORDS instead (a download). So the
+// holding back only applies while the figures already stored are recent: the office, while the overall figures it
+// has just read (their meta, read before every write anyway) are less than 12 hours old; a partner, while its own
+// figures read at opening are less than 20 hours old. Older (nights, Sundays, an office laptop left on an Admin
+// screen): written exactly as V27.11 did. 0 reads.
+// ⛔ (review round 2) NARROWED. Older-over-newer between office devices is already stopped by V27.10's "as of"
+// comparison (_v2710Behind). What it cannot see: stored figures with NO "as of" (written by an office device on an
+// old version, or with V27.10 switched off). Only then does an office copy more than 90 minutes behind hold back -
+// so an office laptop in steady use (no quiet minute for its hourly catch-up) keeps sending its figures as V27.11.
+// A partner holds back only while the stored figures are under 1 hour old (an office device is writing them every
+// 5 minutes) AND its own copy is older than them; otherwise it sends as V27.11.
+var _V280_OFFICE_STORED_MS = 12 * 3600000, _V280_PARTNER_STORED_MS = 1 * 3600000;
+function _v280StoredFresh(at, within) {
+  at = Number(at);
+  return at > 0 && isFinite(at) && Date.now() - at < within;   // (the readers judge age with this device's clock too)
+}
+// office: hold back this write? (`existing` = the stored overall figures' meta, read before every write anyway)
+function _v280OfficeHold(existing) {
+  try {
+    const m = existing && existing.meta;
+    if (!m || Number(m.asOf) > 0) return false;   // nothing read, or V27.10's own comparison applies: as V27.11
+    return _v280TooOld() && _v280StoredFresh(m.computedAt, _V280_OFFICE_STORED_MS);
+  } catch (_) { return false; }
+}
+// partner: may this login send its own partner's figures now?
+function _v280PartnerFresh(uid) {
+  try {
+    if (!_v280PtOn()) return true;
+    // its own stored figures are not recent (or were never read here): sent, as V27.11
+    const s = (typeof _v224Summary !== 'undefined') ? _v224Summary : null;
+    if (!s || !_v280StoredFresh(s.computedAt, _V280_PARTNER_STORED_MS)) return true;
+    // "Data saved on" is stored on the database's clock (review 2)
+    const a = _v247GetAsOf(uid), now = _v247Now();
+    if (!(a > 0) || a > now + 5 * 60000) return false;   // unknown, or a clock that moved: not sent
+    if (a >= Number(s.computedAt)) return true;          // its copy is newer than the stored figures (review round 2)
+    return now - a <= _V280_PARTNER_OLD_MS;
+  } catch (_) { return true; }
+}
 function _v2710AsOfHtml(u) {
   try {
     if (!_v2710On() || !u || u.role !== 'admin') return '';
@@ -45930,6 +46135,7 @@ function _v2710AsOfHtml(u) {
     if (!(_v2710AsOf.b > 0) || !(_v2710AsOf.a > 0)) return '';
     const at = Math.min(_v2710AsOf.b, _v2710AsOf.a);
     if (_v2710BehindNow) return '<span class="v2710-asof" style="color:#92400E" title="Another office device has sent newer figures to partners, donors and team leaders. This device keeps its own older figures to itself until it has caught up. Press Refresh to bring the latest.">as of ' + _v2710Clock(at) + ' · press Refresh</span>';
+    if (_v280OldNow && _v280TooOld()) return '<span class="v2710-asof" style="color:#92400E" title="This device has not brought itself up to date for more than 90 minutes, so it is not sending figures to partners, donors or team leaders. It will again after its next update. Press Refresh to bring the latest now.">as of ' + _v2710Clock(at) + ' · press Refresh</span>';   // V28.0
     const old = _v2710SrvNow() - at > 2 * 3600000;
     return '<span class="v2710-asof"' + (old ? ' style="color:#92400E"' : '') + ' title="The figures on this device, and the figures it sends to partners, donors and team leaders, include everything that had reached the database by this time. Press Refresh to bring the latest.">as of ' + _v2710Clock(at) + '</span>';
   } catch (_) { return ''; }
@@ -45944,7 +46150,8 @@ function _v2710PaintAsOf(btn, u) {
     const narrow = window.innerWidth < 900;
     if (!html) { if (el) el.remove(); _v2710PillWas = ''; return; }
     if (narrow) {
-      if (html === _v2710PillWas) return;                  // shown once per change
+      if (html === _v2710PillWas && !(_v280OldNow && _v280TooOld() && Date.now() - (_v2710PaintAsOf._v280At || 0) > 10 * 60000)) return;   // shown once per change (V28.0: its own warning again every 10 minutes)
+      _v2710PaintAsOf._v280At = Date.now();
       _v2710PillWas = html;
       if (!el) { el = document.createElement('span'); el.id = 'v2710-asof'; document.body.appendChild(el); }
       el.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9998;background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;border-radius:14px;padding:4px 12px;font-size:11px;font-family:var(--font);white-space:nowrap;pointer-events:none';
@@ -46299,7 +46506,7 @@ function _v2710NotQuiet() {
 }
 async function _v2710HourTick() {
   if (_v2710HourBusy && Date.now() - _v2710HourBusyAt > 10 * 60000) _v2710HourBusy = false;   // a catch-up that never answered
-  try { if ((_v2710Stale.b || _v2710Stale.a) && _v2710StaleAt) _v2710Paint(); } catch (_) {}   // the label turns to "not up to date" after 10 minutes
+  try { if (((_v2710Stale.b || _v2710Stale.a) && _v2710StaleAt) || (_v280OldNow && _v280TooOld())) _v2710Paint(); } catch (_) {}   // the label turns to "not up to date" after 10 minutes
   // a start-up catch-up that a save made inconclusive is asked for again (its own back-off: 1, 2, 4 ... 32 min)
   try { if (_v2710On() && !_v2710Ready()) { const u = currentUser(); if (u && u.role === 'admin') _v2710Kick(); } } catch (_) {}
   if (_v2710HourBusy || !_v2710HourlyOn()) return;
@@ -46337,6 +46544,30 @@ function _v2710HourlyStart() {
 try { _v2710HourlyStart(); } catch (_) {}
 
 let _v235ForceSummary = false;
+// ═══ V28.0 part 2 - THE OFFICE'S "RECOMPUTE SUMMARY NOW" ALSO PREPARES THE DONORS' REPORTS, AND SAYS SO ═══
+// Until V27.11 the press wrote the figures and only queued the donors' Reports blocks for later, silently: a
+// donor added that day could see "not ready" with nobody knowing why. Now - only when the figures were written
+// in this press (the blocks have no checks of their own; the figures writer's checks stand for them) - the
+// press writes every donor partner's blocks at once and shows one plain message. Kill switch per device:
+// localStorage _v280RptOff = '1' (V27.11's press). Firebase: 0 reads; an upload of the blocks; a donor reads
+// nothing more (same content = same fingerprint, its Refresh stays free).
+function _v280RptOn() { try { return localStorage.getItem('_v280RptOff') !== '1'; } catch (_) { return true; } }
+function _v280RptText(r) {
+  if (!r) return 'Donor Reports: no answer - press again in a minute.';
+  if (r.error) return 'Donor Reports could NOT be saved (' + String(r.error).slice(0, 120) + '). The app tries again by itself within the hour.';
+  if (r.skipped === 'busy-or-role') return 'Donor Reports are being prepared right now by this device - they are ready in about a minute.';
+  if (r.skipped === 'catching-up') return 'Donor Reports NOT prepared - this device is still bringing itself up to date. Press again in a minute.';
+  if (r.skipped === 'behind') return 'Donor Reports NOT prepared - another office device has newer figures. Press Refresh on this device first.';
+  if (r.skipped === 'old') return 'Donor Reports NOT prepared - this device has not brought itself up to date for more than 90 minutes. Press Refresh on this device first.';
+  if (r.skipped === 'not-ready') return 'Donor Reports NOT prepared - the records are still loading or there is no connection. Press again in a minute.';
+  if (r.skipped) return 'Donor Reports NOT prepared (' + String(r.skipped) + '). Press again in a minute.';
+  if (!r.partners) return 'No donor login has a partner given to it - no donor Reports to prepare.';
+  let s = 'Donor Reports prepared for ' + r.partners + ' partner' + (r.partners === 1 ? '' : 's') + '.';
+  const e = Array.isArray(r.empty) ? r.empty : [];
+  if (e.length) s += ' No households under ' + (e.length === 1 ? 'the name ' : 'these names ') + e.slice(0, 5).map(function (x) { return '"' + String(x) + '"'; }).join(', ')
+    + (e.length > 5 ? ' and ' + (e.length - 5) + ' more' : '') + ' - check the partner name given to the donor.';
+  return s;
+}
 async function _v235RecomputeNow() {
   const before = _v400LastAdminSummaryWrite || 0;
   _v235ForceSummary = true;
@@ -46345,8 +46576,15 @@ async function _v235RecomputeNow() {
   catch (e) { console.warn('[V23.5] recompute failed:', e && e.message); }
   finally { _v235ForceSummary = false; }
   const ok = (_v400LastAdminSummaryWrite || 0) !== before;
+  if (ok && _v280RptOn()) {   // V28.0: the donors' Reports now, only after the figures were written in this press
+    let _r = null;
+    try { _r = await _v256WriteDonorReports(true); } catch (e) { _r = { error: String(e && e.message || e) }; }
+    const _bad = !_r || _r.error || _r.skipped;
+    toast('✓ Summary recomputed and written. ' + _v280RptText(_r), _bad ? 'warn' : 'success', _bad ? 9000 : 6000);
+    return ok;
+  }
   toast(ok ? '✓ Summary recomputed and written'
-           : (_v2710WhyNot() || 'The summary was NOT written - the records may still be loading, or another update was running. Please try again in a minute.'),
+           : ((_v280OldNow && _v280TooOld() ? 'The summary was NOT written - this device has not brought itself up to date for more than 90 minutes. Press Refresh on this device, then try again.' : null) || _v2710WhyNot() || 'The summary was NOT written - the records may still be loading, or another update was running. Please try again in a minute.'),
         ok ? 'success' : 'error', ok ? 3500 : 8000);
   return ok;
 }
@@ -46604,6 +46842,9 @@ async function _v362WriteAllSummaries() {
         console.warn('[V22.4] not publishing figures from a partial set of records');
         return;
       }
+      // V28.0: and only from a copy brought up to date in the last 2 hours - an older one would put older
+      // figures over the office's newer ones on every donor's Dashboard
+      if (!_v280PartnerFresh(u.userId)) { console.log('[V28.0] partner figures not sent - this copy was last brought up to date more than 2 hours ago'); return; }
       try {
         const summary = _v362ComputeOneSummary(records, adv, u.ngo);
         await fbRef('_summary/ngo/' + _v363SafeKey(u.ngo)).set(summary);
@@ -46667,6 +46908,12 @@ async function _v362WriteAllSummaries() {
         _v276GlobalPrev = existingRecordsInScope;
         // V27.10: an office device with OLDER data never puts its figures over ones counted from newer data
         if (_v2710Behind(existing)) { console.log('[V27.10] figures not written - another office device has sent newer ones'); return; }
+        // V28.0: nor from a copy that has not caught up for more than 90 minutes - while the stored figures are recent
+        // (review 2: older ones make readers load records, so those are replaced as V27.11 did)
+        if (_v280OfficeHold(existing)) {
+          if (!_v280OldNow) { _v280OldNow = true; _v2710Paint(); }
+          console.log('[V28.0] figures not written - this device\'s copy is more than 90 minutes old'); return; }
+        if (_v280OldNow) { _v280OldNow = false; _v2710Paint(); }
         if (existingRecordsInScope > 0
             && cacheBenefSize < existingRecordsInScope * 0.8) {
           console.warn('[V374 guard #3] admin summary write blocked — would shrink summary from '
@@ -46677,6 +46924,7 @@ async function _v362WriteAllSummaries() {
         }
       } catch (e) {
         console.warn('[V374 guard #3] could not read existing summary for shrink-check, proceeding:', e && e.message);
+        if (_v280OldNow) { _v280OldNow = false; _v2710Paint(); }   // V28.0
       }
       // V390 [Fix 5.2]: per-NGO no-shrink guard. The global guard above only
       // protects _summary/global, but the same update{} batch below also
