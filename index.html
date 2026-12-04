@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V28.0-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.1-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,34 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.1-LIVE (2026-12-04 - an office device never keeps a half list as its
+  saved copy; a short copy says so and offers "Download full list").
+
+    + Upload index.html ONLY. sw.js and manifest unchanged. No rules change.
+    + Why: the office login on a phone showed 71,409 households while the
+      laptop showed 2,54,785, both "Synced" (3 Dec). Reproduced on the local
+      emulator: Refresh pressed while the first whole download was still
+      "Loading..." saved the half list as the saved copy; every later
+      opening loaded it, and Refresh only adds newer changes. Signing out
+      during the download did the same (the old download kept filling).
+    + Office only: while the whole download runs nothing saves the saved
+      copies (households, scheme records), the catch-ups wait, Refresh says
+      "Still downloading...", and the list is not called complete (the
+      500 ms timer used to say "Synced" and open saves on a half list - the
+      office now cannot save until the download is in). A sign-out stops
+      the old download.
+    + A saved copy already short (households under 80% of the stored
+      overall count - the line the shared-figures check uses; scheme
+      records under 80% of the households held) shows an amber banner
+      with "Download full list". Nothing is downloaded until a person taps
+      it. Healthy devices: no banner, nothing read. Kill switch _v281Off='1'.
+    + Firebase (measured, simulated 3-hour real day, 10 Nov data):
+      all roles 6.65 -> 6.57 MB, coordinator/partner/team leader
+      identical to the KB; office first whole download unchanged. A tap
+      on "Download full list" costs one whole download (only on a device
+      whose saved list is short).
+    + Tests: 117 files. The V28.1 checks are in _specs/v281.
+
   V28.0-LIVE (2026-11-30 - coordinator phones stop re-downloading their lists
   after their own work from Home; Recompute prepares donor Reports; no shared
   figures from an old copy).
@@ -4885,7 +4913,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V28.0-LIVE';
+const APP_VERSION = 'V28.1-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -5247,9 +5275,112 @@ async function _idbDelete(key) {
   } catch (e) { console.warn('[V347] idbDelete failed:', e); }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// V28.1 - an office device never keeps a HALF list as its saved copy (owner, 3 Dec 2026: the office login on a
+// phone showed 71,409 households while the laptop showed 2,54,785, both "Synced").
+// Reproduced (_specs/v281/repro-71409.js): the first whole download is still running ("Loading... 14,998"), the
+// office presses Refresh, the catch-up saves the half list as the saved copy, the app is closed - every later
+// opening loads the half list, says "Synced", and Refresh only ever adds newer changes.
+// (1) While the office's whole download runs, nothing saves its saved copies (households / scheme records); the
+//     catch-ups wait ("loading") and Refresh says "Still downloading...".
+// (2) The 500 ms "quiet" timer no longer calls the list complete while that download is still running (it said
+//     "Synced" and opened saves and repair tools on a half list); it looks again every 500 ms.
+// (3) A saved copy that is already short (households: fewer than 80% of the stored overall count - the line the
+//     shared-figures check already uses, read by the figures write that already runs; scheme records: fewer than 80%
+//     of the households held) shows a banner "incomplete - Download full list". Nothing is downloaded until a person
+//     taps it (then the short copy is thrown away and the app reopens). Healthy devices: nothing changes.
+// (4) Sign-out during the whole download: the old download stops (it used to keep filling the next session's list).
+// No added Firebase reads or writes in normal use. Kill switch per device: localStorage _v281Off = '1'.
+// ═══════════════════════════════════════════════════════════════════════════
+var _v281Dl = { b: false, a: false };          // the office's whole download (REST pages) is running
+var _v281FromCopy = { b: false, a: false };    // this session's list came from the saved copy
+var _v281Sess = 0;                             // + 1 at every sign-out
+var _v281Bad = { b: false, a: false };         // a short copy is being thrown away: nothing writes it again
+var _v281Fs = { b: -1, a: -1 };                // the sign-in (_v281Sess) each office download belongs to (review 3)
+var _v281Hide = false;                         // the banner was closed in this session
+function _v281On() { try { return localStorage.getItem('_v281Off') !== '1'; } catch (_) { return true; } }
+function _v281Busy(k) {
+  // only a download of THIS sign-in holds the list back (review 3: a partner signing in after an office sign-out mid-download)
+  try { return _v281On() && _v281Fs[k] === _v281Sess && !!(k === 'b' ? _adminBenefRestFetch._inFlight : _adminAdvRestFetch._inFlight); } catch (_) { return false; }
+}
+function _v281Loading(k) { return !!_v281Dl[k] && _v281On(); }
+function _v281NoCopy(k) { return (!!_v281Dl[k] || !!_v281Bad[k]) && _v281On(); }
+// (4) a download stopped by a sign-out: the office session now signed in (if any) starts its own
+function _v281Again(k) {
+  setTimeout(function () {
+    try {
+      const u = (typeof currentUser === 'function') ? currentUser() : null;
+      if (!u || u.role !== 'admin') return;
+      if (k === 'b') { if (_adminBenefRestMode && !_adminBenefRestFetch._inFlight) _adminBenefRestFetch(); }
+      else if (_adminAdvRestMode && !_adminAdvRestFetch._inFlight) _adminAdvRestFetch();
+    } catch (_) {}
+  }, 0);
+}
+// (3) called by the office's figures write with the stored overall count it has just read; true = do not write
+// (households short - the shared-figures check refuses those as well; scheme records short - too-low scheme figures would
+// reach donors and partners, so not written either (review 3))
+function _v281Heal(stored, have) {
+  try {
+    if (!_v281On() || !(stored > 0) || !(have >= 0)) return false;
+    const u = (typeof currentUser === 'function') ? currentUser() : null;
+    if (!u || u.role !== 'admin' || !u.userId) return false;
+    const nk = 'krsf_v281_noheal_' + u.userId;
+    const bShort = have < stored * 0.8;
+    // a list downloaded whole in this session is not doubted: if it is still short the stored figure is the odd one out
+    // (remembered, so that figure never raises the banner on this device again)
+    if (bShort && !_v281FromCopy.b) { try { localStorage.setItem(nk, String(stored)); } catch (_) {} return false; }
+    let no = null; try { no = localStorage.getItem(nk); } catch (_) {}
+    const bAsk = bShort && no !== String(stored);
+    const aHave = RecordCache.adv ? RecordCache.adv.size : 0;
+    const ak = 'krsf_v281_noheal_a_' + u.userId, aLow = aHave < (bAsk ? stored : have) * 0.8;
+    // (real data 10 Nov: 1,98,637 scheme records for 2,00,397 households) - a scheme list downloaded whole in this
+    // session that is still below the line is how this database is: remembered, never asked about on this device
+    if (aLow && !bShort && !_v281FromCopy.a && FB.advReplayComplete) { try { localStorage.setItem(ak, '1'); } catch (_) {} }
+    let aNo = null; try { aNo = localStorage.getItem(ak); } catch (_) {}
+    const aAsk = !!_v281FromCopy.a && !!FB.advReplayComplete && aLow && aNo !== '1';
+    if (!bAsk && !aAsk) return false;
+    _v281ShowShort(u.userId, bAsk, aAsk, have, stored, aHave);
+    return bAsk || aAsk;
+  } catch (e) { return false; }
+}
+function _v281ShowShort(uid, b, a, have, stored, aHave) {
+  const n = function (x) { try { return Number(x).toLocaleString('en-IN'); } catch (_) { return String(x); } };
+  if (_v281Hide) return;
+  const what = b ? (n(have) + ' of ' + n(stored) + ' households') : (n(aHave) + ' scheme records for ' + n(have) + ' households');
+  console.warn('[V28.1] the saved list on this device is incomplete: ' + what);
+  let el = document.getElementById('v281-short');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'v281-short';
+    el.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:10000;max-width:94vw;background:#FEF3C7;'
+      + 'color:#92400E;border:1px solid #F59E0B;border-radius:10px;padding:8px 12px;font-size:13px;font-family:var(--font);'
+      + 'box-shadow:0 2px 10px rgba(0,0,0,.15);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = '';
+  const s = document.createElement('span');
+  s.textContent = 'The saved list on this device is incomplete (' + what + '). Figures on this device are too low.';
+  const btn = document.createElement('button'); btn.id = 'v281-short-go';
+  btn.textContent = 'Download full list';
+  btn.style.cssText = 'background:#92400E;color:#fff;border:0;border-radius:6px;padding:5px 10px;font-weight:600;cursor:pointer';
+  btn.title = 'Downloads the whole list once (large - use Wi-Fi and keep the app open until "All records loaded")';
+  btn.onclick = function () { _v281Redo(uid, b, a); };
+  const x = document.createElement('button'); x.id = 'v281-short-x'; x.textContent = '×'; x.title = 'Hide until the app is opened again';
+  x.style.cssText = 'background:transparent;color:#92400E;border:0;font-size:18px;line-height:1;cursor:pointer;padding:0 4px';
+  x.onclick = function () { _v281Hide = true; try { el.remove(); } catch (_) {} };
+  el.appendChild(s); el.appendChild(btn); el.appendChild(x);
+}
+async function _v281Redo(uid, b, a) {
+  const me = (typeof currentUser === 'function') ? currentUser() : null;
+  if (!me || me.userId !== uid) return;
+  try { if (typeof _v247SaveOpen === 'function' && _v247SaveOpen()) { toast('A save is still running - try again in a moment.', 'warn'); return; } } catch (_) {}
+  if (b) { _v281Bad.b = true; try { await _pantryClear(uid); } catch (_) {} }
+  if (a) { _v281Bad.a = true; try { await _advPantryClear(uid); } catch (_) {} }
+  location.reload();
+}
 function _pantryKey(userId) { return 'benef-pantry-' + userId; }
 async function _pantryWrite(userId, records, lastSyncTs) {
   if (!userId) return false;
+  if (_v281NoCopy('b')) { console.log('[V28.1] household copy not saved - the whole download is still running'); return false; }
   _pantryWrite._v265Gen = (_pantryWrite._v265Gen || 0) + 1;   // V26.5: see _v265AfterOwnSends
   return await _idbSet(_pantryKey(userId), {
     userId: userId, schemaVersion: PANTRY_SCHEMA_VERSION, ts: Date.now(),
@@ -7562,6 +7693,7 @@ async function _pantryClear(userId) {
 function _advPantryKey(userId) { return 'adv-pantry-' + userId; }
 async function _advPantryWrite(userId, records, lastSyncTs) {
   if (!userId) return false;
+  if (_v281NoCopy('a')) { console.log('[V28.1] scheme copy not saved - the whole download is still running'); return false; }
   _advPantryWrite._v265Gen = (_advPantryWrite._v265Gen || 0) + 1;   // V26.5: see _v265AfterOwnSends
   return await _idbSet(_advPantryKey(userId), {
     userId: userId, schemaVersion: PANTRY_SCHEMA_VERSION, ts: Date.now(),
@@ -9710,6 +9842,7 @@ async function _adminIncrementalSync() {
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   if (!u || u.role !== 'admin') return { ok: false, reason: 'not-admin' };
   if (!FB.db) return { ok: false, reason: 'no-db' };
+  if (_v281Loading('b')) return { ok: false, reason: 'loading' };   // V28.1
   if (RecordCache.benef.size === 0) return { ok: false, reason: 'empty-cache' };
   _adminIncrementalSync_inFlight = true;
   try {
@@ -9973,6 +10106,7 @@ async function _advAdminIncrementalSync() {
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   if (!u || u.role !== 'admin') return { ok: false, reason: 'not-admin' };
   if (!FB.db) return { ok: false, reason: 'no-db' };
+  if (_v281Loading('a')) return { ok: false, reason: 'loading' };   // V28.1
   if (RecordCache.adv.size === 0) return { ok: false, reason: 'empty-cache' };
   _advAdminIncrementalSync_inFlight = true;
   try {
@@ -11655,6 +11789,8 @@ function fbAttachListeners() {
 // listeners (audit, partners, config) stay attached — they aren't
 // role-scoped and carry no PII for the next user.
 function fbBenefDetachOnLogout() {
+  try { _v281Sess++; _v281Dl.b = _v281Dl.a = false; _v281Bad.b = _v281Bad.a = false; _v281FromCopy.b = _v281FromCopy.a = false; _v281Hide = false;
+    const _e = document.getElementById('v281-short'); if (_e) _e.remove(); } catch (_) {}   // V28.1
   try { if (typeof _v224ForgetSession === 'function') _v224ForgetSession(); } catch (_) {}
   try { FB.advCachePartial = false; } catch (_) {}
   if (typeof fbBenefDetachListeners === 'function') fbBenefDetachListeners();
@@ -11925,6 +12061,7 @@ async function _adminBenefRestFetch() {
   // Reset in `finally` so logout/relogin works correctly.
   if (_adminBenefRestFetch._inFlight) return;
   _adminBenefRestFetch._inFlight = true;
+  const _v281S0 = _v281Sess; _v281Fs.b = _v281Sess;   // V28.1
   // V382: bigger batches = fewer HTTP round trips. 97K records at BATCH=500
   // meant 195 round trips and 195 UI re-renders during cold boot (3-5 min).
   // BATCH=5000 → 20 round trips (~3 sec network) and re-render only at end.
@@ -11948,6 +12085,7 @@ async function _adminBenefRestFetch() {
         try { if (typeof _v357DataVersion !== 'undefined') _v357DataVersion = (_v357DataVersion || 0) + 1; } catch(_){}
         try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch(_){}
         console.log('[V347] admin benef from pantry:', RecordCache.benef.size, 'records');
+        _v281FromCopy.b = true;   // V28.1
         if (typeof _v2710FromCopy === 'function') _v2710FromCopy('b');   // V27.10: nothing is published until this has caught up
         _adminIncrementalSync();
         try { renderCurrentView(); } catch(_){}
@@ -11970,6 +12108,7 @@ async function _adminBenefRestFetch() {
     const auth  = authToken ? '&auth=' + authToken : '';
     const _v266D0 = Date.now(), _v266Q0 = window._v247WriteSeq;   // V26.6: everything changed before this is in the download
 
+    _v281Dl.b = true;   // V28.1: nothing saves the copy until every page is in
     RecordCache.benef.clear();
     FB.lastBenef = {};
     FB.benefReplayComplete = false;
@@ -12009,6 +12148,7 @@ async function _adminBenefRestFetch() {
       const resp = await fetch(url);
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const batch = await resp.json();
+      if (_v281On() && _v281S0 !== _v281Sess) { _v281Dl.b = false; try { const _x = document.getElementById('_admin-load-banner'); if (_x) _x.remove(); } catch (_) {} console.log('[V28.1] signed out during the whole download - stopped'); _v281Again('b'); return; }
       if (!batch || typeof batch !== 'object') break;
       const rawKeys = Object.keys(batch);
       if (rawKeys.length === 0) break;
@@ -12032,6 +12172,7 @@ async function _adminBenefRestFetch() {
       lastKey = rawKeys[rawKeys.length - 1];
     }
 
+    _v281Dl.b = false; _v281FromCopy.b = false;   // V28.1: every page is in
     FB.benefReplayComplete = true;
     if (typeof _v2710Full === 'function') _v2710Full('b', _v266D0);   // V27.10
     _banner(total, true);
@@ -12055,6 +12196,7 @@ async function _adminBenefRestFetch() {
     } catch(_) {}
   } catch (e) {
     console.warn('[V328] benef REST failed — falling back to realtime listener:', e);
+    _v281Dl.b = false; _v281FromCopy.b = false;   // V28.1
     _adminBenefRestMode = false;
     try { if (typeof _v2710Reset === 'function') _v2710Reset('b'); } catch (_) {}   // V27.10
     FB.benefReplayComplete = false;
@@ -12062,6 +12204,7 @@ async function _adminBenefRestFetch() {
     FB.lastBenef = {};
     ['child_added', 'child_changed', 'child_removed']
       .forEach(ev => fbBenefHandleChild(ev));
+    if (_v281On() && _v281S0 === _v281Sess) { try { _armBenefReplayQuietTimer(); } catch (_) {} }   // V28.1 (review A1, r5; r6: only for the sign-in that started it)
   } finally {
     _adminBenefRestFetch._inFlight = false;
   }
@@ -12075,6 +12218,7 @@ async function _adminAdvRestFetch() {
   // Cheap and self-contained — leave it in.
   if (_adminAdvRestFetch._inFlight) return;
   _adminAdvRestFetch._inFlight = true;
+  const _v281S0 = _v281Sess; _v281Fs.a = _v281Sess;   // V28.1
   // V382: same speedup as the benef fetch — bigger batches, single final render.
   const BATCH = 5000;
   const _u347a = (typeof currentUser === 'function') ? currentUser() : null;
@@ -12094,6 +12238,7 @@ async function _adminAdvRestFetch() {
         try { if (typeof _v357DataVersion !== 'undefined') _v357DataVersion = (_v357DataVersion || 0) + 1; } catch(_){}
         try { if (typeof _v361InvalidateAggCache === 'function') _v361InvalidateAggCache(); } catch(_){}
         console.log('[V347] admin adv from pantry:', RecordCache.adv.size, 'records');
+        _v281FromCopy.a = true;   // V28.1
         if (typeof _v2710FromCopy === 'function') _v2710FromCopy('a');   // V27.10
         _advAdminIncrementalSync();
         try { renderCurrentView(); } catch(_){}
@@ -12114,6 +12259,7 @@ async function _adminAdvRestFetch() {
     const auth  = authToken ? '&auth=' + authToken : '';
     const _v266D0 = Date.now(), _v266Q0 = window._v247WriteSeq;   // V26.6: see the household download
 
+    _v281Dl.a = true;   // V28.1
     RecordCache.adv.clear();
     FB.lastAdv = {};
     FB.advReplayComplete = false;
@@ -12130,6 +12276,7 @@ async function _adminAdvRestFetch() {
       const resp = await fetch(url);
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const batch = await resp.json();
+      if (_v281On() && _v281S0 !== _v281Sess) { _v281Dl.a = false; console.log('[V28.1] signed out during the whole download - stopped'); _v281Again('a'); return; }
       if (!batch || typeof batch !== 'object') break;
       const rawKeys = Object.keys(batch);
       if (rawKeys.length === 0) break;
@@ -12153,6 +12300,7 @@ async function _adminAdvRestFetch() {
       lastKey = rawKeys[rawKeys.length - 1];
     }
 
+    _v281Dl.a = false; _v281FromCopy.a = false;   // V28.1
     FB.advReplayComplete = true;
     if (typeof _v2710Full === 'function') _v2710Full('a', _v266D0);   // V27.10
     fbUpdatePill();
@@ -12172,6 +12320,7 @@ async function _adminAdvRestFetch() {
     } catch(_) {}
   } catch (e) {
     console.warn('[V328] adv REST failed — falling back to realtime listener:', e);
+    _v281Dl.a = false; _v281FromCopy.a = false;   // V28.1
     _adminAdvRestMode = false;
     try { if (typeof _v2710Reset === 'function') _v2710Reset('a'); } catch (_) {}   // V27.10
     FB.advReplayComplete = false;
@@ -12179,6 +12328,7 @@ async function _adminAdvRestFetch() {
     FB.lastAdv = {};
     ['child_added', 'child_changed', 'child_removed']
       .forEach(ev => fbAdvHandleChild(ev));
+    if (_v281On() && _v281S0 === _v281Sess) { try { _armAdvReplayQuietTimer(); } catch (_) {} }   // V28.1 (review A1, r5; r6: only for the sign-in that started it)
   } finally {
     _adminAdvRestFetch._inFlight = false;
   }
@@ -12458,8 +12608,9 @@ function fbBenefHandleChild(eventType) {
 function _armBenefReplayQuietTimer() {
   if (FB.benefReplayComplete) return;
   if (FB._benefReplayQuietTimer) clearTimeout(FB._benefReplayQuietTimer);
-  FB._benefReplayQuietTimer = setTimeout(() => {
+  FB._benefReplayQuietTimer = setTimeout(function _v281Q() {
     FB._benefReplayQuietTimer = null;
+    if (_v281Busy('b')) { FB._benefReplayQuietTimer = setTimeout(_v281Q, 500); return; }   // V28.1: the office's download is still running
     // Force any pending mutations to flush before opening the gate so a
     // save that fires the instant the gate opens still sees a complete
     // cache.
@@ -13471,8 +13622,9 @@ async function _v375ScopedAdvMultiFetch(ngos, opts) {
 function _armAdvReplayQuietTimer() {
   if (FB.advReplayComplete) return;
   if (FB._advReplayQuietTimer) clearTimeout(FB._advReplayQuietTimer);
-  FB._advReplayQuietTimer = setTimeout(() => {
+  FB._advReplayQuietTimer = setTimeout(function _v281Q() {
     FB._advReplayQuietTimer = null;
+    if (_v281Busy('a')) { FB._advReplayQuietTimer = setTimeout(_v281Q, 500); return; }   // V28.1
     if (_advFlushTimer) { clearTimeout(_advFlushTimer); _advFlushTimer = null; }
     _advFlushNow();
     FB.advReplayComplete = true;
@@ -33208,9 +33360,10 @@ async function _v373AdminRefresh() {
   const boot_in_flight = (typeof _adminIncrementalSync_inFlight !== 'undefined' && _adminIncrementalSync_inFlight)
                       || (typeof _advAdminIncrementalSync_inFlight !== 'undefined' && _advAdminIncrementalSync_inFlight)
                       || (typeof _ngoIncrementalSync_inFlight !== 'undefined' && _ngoIncrementalSync_inFlight)
-                      || (typeof _advNgoIncrementalSync_inFlight !== 'undefined' && _advNgoIncrementalSync_inFlight);
+                      || (typeof _advNgoIncrementalSync_inFlight !== 'undefined' && _advNgoIncrementalSync_inFlight)
+                      || _v281Loading('b') || _v281Loading('a');   // V28.1
   if (boot_in_flight) {
-    if (label) label.textContent = 'Sync in progress…';
+    if (label) label.textContent = (_v281Loading('b') || _v281Loading('a')) ? 'Still downloading…' : 'Sync in progress…';
     try { if (typeof _v2710InHour !== 'undefined' && _v2710InHour) _v266AdminRepairSoon(); } catch (_) {}   // V27.10: the repair V27.9's Refresh would have run
     if (btn) { btn.style.background = '#FEF3C7'; btn.style.color = '#92400E'; btn.style.borderColor = '#FDE68A'; }
     setTimeout(function() {
@@ -46906,6 +47059,7 @@ async function _v362WriteAllSummaries() {
           && typeof existing.meta.recordsInScope === 'number'
           ? existing.meta.recordsInScope : 0;
         _v276GlobalPrev = existingRecordsInScope;
+        if (_v281Heal(existingRecordsInScope, cacheBenefSize)) return;   // V28.1
         // V27.10: an office device with OLDER data never puts its figures over ones counted from newer data
         if (_v2710Behind(existing)) { console.log('[V27.10] figures not written - another office device has sent newer ones'); return; }
         // V28.0: nor from a copy that has not caught up for more than 90 minutes - while the stored figures are recent
