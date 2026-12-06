@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V28.1-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.2-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,36 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.2-LIVE (2026-12-06 - the office laptop no longer freezes for about
+  half a minute after opening; the last Dashboard shows at once).
+
+    + Upload index.html ONLY. sw.js and manifest unchanged. No rules change.
+    + Why: owner's video, 5 Dec - on the office laptop the partner menu did
+      not react for ~12 s about half a minute after opening. Measured: the
+      Dashboard was counted three times in the first 16 s, then the shared
+      figures were put together in one 4-5 s block, then the donors'
+      Reports.
+    + Office only, display and timing only - same figures, same writes:
+      (A) while the records load, the Dashboard shows the last one this
+      laptop drew (same login, same filters, at most 7 days old), greyed
+      and not clickable, under "Figures from <time> - bringing them up to
+      date..."; replaced as soon as today's figures are counted.
+      (B) while the laptop brings its saved copy up to date (first 30 s at
+      most) the automatic redraws wait and the Dashboard is counted once -
+      when nobody has used the mouse or keyboard for 2.5 s (at most 15 s
+      more). A person's own click is never held.
+      (C) the shared figures and the donors' Reports start when nobody has
+      used the mouse or keyboard for 2.5 s (at most 90 s / 2 min), and are
+      put together in pieces with pauses. A Recompute press never waits for
+      a quiet moment; pressed while an automatic write runs, it waits for
+      that one (at most 1 minute) and then writes. A second press while
+      the first is still running says "already running".
+    + Kill switch per device: localStorage _v282Off = '1' (then V28.1).
+    + Firebase: 0 added (measured, simulated real day, 10 Nov data: every
+      role identical to V28.1 to the byte). Stored figures identical
+      (143 of 143 blocks); 969 screens the same.
+    + Tests: 117 files. The V28.2 checks are in _specs/v282.
+
   V28.1-LIVE (2026-12-04 - an office device never keeps a half list as its
   saved copy; a short copy says so and offers "Download full list").
 
@@ -639,27 +669,6 @@
       button resets the phone menu.
     + 0 bytes of Firebase: the office holds every record already; a donor
       choosing several loads what choosing one did. No counting rule changes.
-
-  V26.1-LIVE (2026-10-21 - the screens follow the filter you are on).
-
-    + In Reports, clicking a coordinator narrows the app to that coordinator.
-      The Advocacy cards were remembered from an EARLIER filter, so after that
-      click they showed another coordinator's figures while the list beneath
-      followed the new one, and clicking a card listed nobody (owner's video,
-      21 Oct; the same in V25.9 and V26.0). The figures are now kept for the
-      filters they were counted under: any change of filter counts them again.
-    + While one coordinator is chosen, every screen says so in a banner above
-      it, with one click to show all coordinators again. Choosing a partner
-      (top bar or a partner row) now shows all of its coordinators: one left
-      chosen under another partner showed 0 on every screen.
-    + The box figures read in Indian commas - 1,73,960, not 173960 (Dashboard,
-      Advocacy, Integrated, All Beneficiaries, coordinator Home). Reports: the
-      Livelihood group has a light green edge, like Advocacy's light blue.
-    + Reviews: a remembered page now also follows the Advocacy / Integrated /
-      Livelihood choices; sign-out forgets a Reports click; the top bar shows
-      the partner a Reports click chose; Dashboard <-> Advocacy reuses figures.
-    + Firebase: 0 new reads or writes. No counting rule changes.
-    + Tests: 117 files. The V26.1 click-through check is _specs/v261/nav-check.js.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4913,7 +4922,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V28.1-LIVE';
+const APP_VERSION = 'V28.2-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -13772,6 +13781,7 @@ function _renderCurrentViewNow() {
     // and this signs somebody out - so running it first could take a
     // half-finished enrolment with it. Checked once; it settles and stops.
     try { _v215EnforceInactive(); } catch (_) {}
+    if (_v282Hold()) { _v282HoldNow(); return; }   // V28.2 (B): counted once, when the copy is up to date
     // V313 (2026-05-12) shell dispatch fix: coord shell has its own list
     // renderer (coordRenderList) and writes to #coord-list. The manager
     // shell uses _navRoutes_v32 which writes to admin DOM elements.
@@ -31893,6 +31903,7 @@ function _v224DashAgg(list, advLatest) {
   };
 }
 function renderDashboard() {
+  if (_v282SnapShow(_v357GetMainEl())) return;   // V28.2 (A)
   const allB   = filteredAll();
   // Livelihood beneficiaries = anyone with a non-Advocacy intervention.
   // Works automatically for admin-added types without requiring a hardcoded list.
@@ -36251,6 +36262,7 @@ async function _v256PackPartner(ngo, recs, adv, users, held, nowMs) {
     // one window at a time, each started only when the browser is idle, so the
     // office screen never waits on it for more than one piece (measured in v256)
     await new Promise(r => { try { if (typeof requestIdleCallback === 'function') { requestIdleCallback(() => r(), { timeout: 5000 }); return; } } catch (_) {} setTimeout(r, 0); });
+    if (_v282PaceUntil && Date.now() < _v282PaceUntil && Date.now() - _v282LastIn < _V282_QUIET_MS) await _v282Quiet(_v282PaceUntil - Date.now(), function () { return !_v282PaceUntil; });   // V28.2 (C)
     const t0 = (typeof performance !== 'undefined') ? performance.now() : 0;
     const A = _rptAggregate(recs, adv, users, nowMs, d ? d * 86400000 : Infinity, null);
     if (!d) { base = _v256BuildBase(A, ngo, held, nowMs); }
@@ -36276,7 +36288,25 @@ function _v256Hash(s) {
 // that changed since the last write, remembered on this laptop. One partner at
 // a time with a pause between, so the screen never stalls; at most hourly.
 let _v256LastRun = 0, _v256Busy = false;
+// V28.2 (C): a Recompute press (force) runs at once - after a background run that is already going has
+// finished, which stops pausing for it; the background run waits for a quiet moment first.
 async function _v256WriteDonorReports(force) {
+  if (!_v282On()) return _v256WriteDonorReportsNow(force);
+  if (force) {
+    _v282PaceUntil = 0;
+    for (let i = 0; _v256Busy && i < 600; i++) await new Promise(r => setTimeout(r, 100));
+    return _v256WriteDonorReportsNow(true);
+  }
+  const u = (typeof currentUser === 'function') ? currentUser() : null;
+  if (!u || u.role !== 'admin' || _v256Busy || _v282DonorWait) return { skipped: 'busy-or-role' };
+  if (Date.now() - _v256LastRun < _V256_EVERY && !_v2710NewPartner()) return { skipped: 'recent' };
+  _v282DonorWait = true;
+  try { await _v282Quiet(_V282_RPT_CAP); } finally { _v282DonorWait = false; }
+  if (_v256Busy) return { skipped: 'busy-or-role' };   // a Recompute press started meanwhile
+  _v282PaceUntil = Date.now() + _V282_RPT_PACE;
+  try { return await _v256WriteDonorReportsNow(false); } finally { _v282PaceUntil = 0; }
+}
+async function _v256WriteDonorReportsNow(force) {
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   if (!u || u.role !== 'admin' || _v256Busy) return { skipped: 'busy-or-role' };
   if (!_v2710Ready()) { _v2710Kick(); return { skipped: 'catching-up' }; }   // V27.10
@@ -36327,6 +36357,9 @@ async function _v256WriteDonorReports(force) {
         bytes += body.length;
       }
     }
+    // V28.2: this run can now take a minute or two - check again just before sending: same office login, still up to date
+    if (_v282On()) { const _u2 = currentUser(); if (!_u2 || _u2.role !== 'admin' || (_u2.userId || _u2.id) !== (u.userId || u.id) || !_v2710Ready()) {
+      console.log('[V28.2] Reports for donors not written - signed out or catching up again since they began'); return { skipped: 'catching-up' }; } }
     if (Object.keys(update).length) {
       await fbRef('_summary').update(update);   // one multi-path update under _summary
       wrote = Object.keys(update).length;
@@ -37131,8 +37164,9 @@ function _v357WrapRoute(view, originalFn) {
         catch(e) { console.warn('[V361] render failed for ' + view + ':', e); }
         try {
           const elAfter = _v357GetMainEl();
-          if (elAfter) {
+          if (elAfter && !_v282IsSnap(elAfter)) {   // V28.2: the last-Dashboard view is never kept as the tab's copy
             _v357TabCache.set(view, { sig: _v357ComputeSig(view), html: elAfter.innerHTML });
+            if (view === 'dashboard') _v282SnapSave(elAfter);   // V28.2 (A)
           }
         } catch(_) {}
         if (_v272FromNav) { try { _v272Mark(); } catch (_) {} }   // V27.2: display only
@@ -37143,7 +37177,7 @@ function _v357WrapRoute(view, originalFn) {
     originalFn.apply(this, arguments);
     try {
       const elAfter = _v357GetMainEl();
-      if (elAfter) {
+      if (elAfter && !_v282IsSnap(elAfter)) {   // V28.2
         _v357TabCache.set(view, {
           sig: _v357ComputeSig(view),
           html: elAfter.innerHTML
@@ -45543,13 +45577,18 @@ function _v224DecodeDash(A) {
   _v2610CleanDash(out);
   return out;
 }
+// V28.2: the four counts as steps, so the office's figures can run them with a pause between (_v282DashPayloadAsync)
+function _v224DashStep(i, A, list, advLatest) {
+  if (i === 0) return _v224DashAgg(list, advLatest);
+  if (i === 1) A.trend = _v224TrendAgg(list, advLatest);
+  else if (i === 2) A.topNgos = _v224TopNgoAgg(list, advLatest);
+  else if (i === 3) { A.recent = _v224RecentLookup(list, (typeof _loadAdvRaw === 'function') ? _loadAdvRaw() : []); A.builtAt = Date.now(); }
+  return A;
+}
 function _v224BuildDashPayload(list, advLatest) {
   try {
-    const A = _v224DashAgg(list, advLatest);
-    A.trend = _v224TrendAgg(list, advLatest);
-    A.topNgos = _v224TopNgoAgg(list, advLatest);
-    A.recent = _v224RecentLookup(list, (typeof _loadAdvRaw === 'function') ? _loadAdvRaw() : []);
-    A.builtAt = Date.now();
+    const A = _v224DashStep(0, null, list, advLatest);
+    for (let i = 1; i < 4; i++) _v224DashStep(i, A, list, advLatest);
     return _v224EncodeDash(A);
   } catch (e) {
     console.warn('[V22.4] dashboard payload failed:', e && e.message);
@@ -45829,6 +45868,192 @@ function _v400IstDayMemo(dateStr) {       // memoized clone of _v364IstDay
 // which glued the chunks back into one giant long-task.) In a hidden tab the
 // 1s timer throttle slows the compute down, but a hidden tab has no user
 // staring at it — and the V366 visibility handler catches up on return.
+// ═══ V28.2 ═══════════════════════════════════════════════════════════════════
+// THE OFFICE OPENING WITHOUT THE FREEZE (owner, 5 Dec 2026: video of the office laptop - the
+// partner menu did not react for ~12 s about half a minute after opening). Measured cause:
+// the Dashboard counted three times in the first 16 s, the shared figures written in one 4.8 s
+// block, then the donors' Reports. Three changes, office (admin) only, 0 Firebase:
+//  (A) while this laptop has not loaded its records yet, the Dashboard shows the LAST one it
+//      drew (kept on this laptop, same login, same filters), greyed and not clickable, under a
+//      line saying when it is from. Replaced as soon as today's figures are counted.
+//  (B) while this laptop is bringing its saved copy up to date (first 30 s after opening at
+//      most), the automatic redraws of the Dashboard wait, and it is counted ONCE when the
+//      copy is up to date - and, as that count is one block of a few seconds, only once nobody has used the mouse or
+//      keyboard for 2.5 s (at most 15 s more). A person's own click (menu, filter) is never held.
+//  (C) the shared figures and the donors' Reports start only when nobody has touched the mouse
+//      or keyboard for 2.5 s (the figures wait at most 90 s, the Reports at most 2 minutes),
+//      the figures are put together in smaller pieces, and between Reports pieces the work
+//      waits again for a quiet moment (at most 1 minute per run in all). Same functions, same
+//      figures, same writes - only WHEN they run changes. A Recompute press never waits.
+// Kill switch per device: localStorage _v282Off = '1' (then exactly V28.1).
+var _v282T0 = Date.now();          // this page's start: (B) holds only in its first 30 s
+var _v282LastIn = 0;               // the last mouse / keyboard / touch on this page
+var _v282Held = false, _v282HeldTimer = null;
+var _v282SnapAt = 0, _v282SnapSig = null;
+var _v282PaceUntil = 0;            // (C) donors' Reports: wait for quiet moments until this time
+var _v282RcWait = false;           // a Recompute press is waiting for a background figures write to end
+var _v282DonorWait = false, _v282FigWait = false, _v282FigPaceUntil = 0, _V282_FIG_PACE = 20000;
+var _V282_QUIET_MS = 2500, _V282_HOLD_MS = 30000;
+var _V282_FIG_CAP = 90000, _V282_RPT_CAP = 120000, _V282_RPT_PACE = 60000;
+var _V282_SNAP_KEY = 'krsf_v282_dash', _V282_SNAP_MAX = 150000, _V282_SNAP_EVERY = 60000, _V282_SNAP_DAYS = 7;
+function _v282On() { try { return localStorage.getItem('_v282Off') !== '1'; } catch (_) { return true; } }
+try {
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (t) {
+    window.addEventListener(t, function () { _v282LastIn = Date.now(); }, { capture: true, passive: true });
+  });
+} catch (_) {}
+function _v282Office() {
+  try {
+    const u = (typeof currentUser === 'function') ? currentUser() : null;
+    return !!(u && u.role === 'admin') && document.body.dataset.shell !== 'coord';
+  } catch (_) { return false; }
+}
+// (C) resolves when nobody has touched the page for 2.5 s, or the tab is hidden, or after capMs
+function _v282Quiet(capMs, stopFn) {   // stopFn: () => true ends the wait at once (a Recompute press)
+  const s = Date.now();
+  return new Promise(function (r) {
+    (function tick() {
+      const now = Date.now();
+      if (!_v282On() || document.hidden || now - _v282LastIn >= _V282_QUIET_MS || now - s >= capMs) return r(now - s);
+      try { if (stopFn && stopFn()) return r(now - s); } catch (_) {}
+      setTimeout(tick, Math.max(50, Math.min(500, _V282_QUIET_MS - (now - _v282LastIn) + 20)));
+    })();
+  });
+}
+// (B)
+function _v282Hold() {
+  try {
+    if (!_v282On() || typeof currentView === 'undefined' || currentView !== 'dashboard' || !_v282Office()) return false;
+    if (typeof _v2710On !== 'function' || !_v2710On()) return false;
+    if (!_v282IsSnap(_v357GetMainEl())) return false;   // only while the last Dashboard is on screen (never hold zeros)
+    // the one count is waiting for a quiet moment (at most 15 s): any other automatic redraw waits too (review r8 #1)
+    if (_v282Held && (_v282RelTimer || _v282RelSince)) return true;
+    if (!(_v2710Stale.b || _v2710Stale.a)) return false;
+    return Date.now() - _v282T0 < _V282_HOLD_MS;
+  } catch (_) { return false; }
+}
+function _v282HoldNow() {
+  if (!_v282Held) console.log('[V28.2] Dashboard waits - this laptop is bringing its saved copy up to date');
+  _v282Held = true;
+  if (!_v282HeldTimer) _v282HeldTimer = setTimeout(function () { _v282HeldTimer = null; _v282Release('30 s'); },
+    Math.max(200, _V282_HOLD_MS - (Date.now() - _v282T0) + 100));
+}
+var _V282_REL_CAP = 15000, _v282RelSince = 0, _v282RelTimer = null, _v282EditTimer = null, _v282SweepTimer = null, _v282SweepN = 0;
+function _v282EndHold() {
+  _v282Held = false; _v282RelSince = 0;
+  [_v282RelTimer, _v282HeldTimer, _v282EditTimer].forEach(function (t) { if (t) { try { clearTimeout(t); } catch (_) {} } });
+  _v282RelTimer = null; _v282HeldTimer = null; _v282EditTimer = null;
+}
+function _v282Release(why) {
+  if (!_v282Held) return;
+  // sign-out (or another login): end the hold, draw nothing for the old login (review r8 #3)
+  if (why === 'reset' || !_v282Office()) { _v282EndHold(); _v282SweepN = 0; return; }
+  // a form or window open: the redraw would be dropped (and the greyed last Dashboard left on screen) - try again in 1 s
+  try {
+    if (typeof _isUserMidEdit === 'function' && _isUserMidEdit()) {
+      if (!_v282EditTimer) _v282EditTimer = setTimeout(function () { _v282EditTimer = null; _v282Release(why); }, 1000);
+      return;
+    }
+  } catch (_) {}
+  // the count is one block of a few seconds: while somebody is using the mouse or keyboard, wait for 2.5 s of quiet
+  // (at most 15 s from the first try); the labelled last Dashboard stays on screen meanwhile. A hidden tab: nobody to wait for.
+  try {
+    if (_v282On() && !document.hidden && Date.now() - _v282LastIn < _V282_QUIET_MS) {
+      if (!_v282RelSince) _v282RelSince = Date.now();
+      if (Date.now() - _v282RelSince < _V282_REL_CAP) {
+        if (!_v282RelTimer) _v282RelTimer = setTimeout(function () { _v282RelTimer = null; _v282Release(why); },
+          Math.max(100, Math.min(_V282_QUIET_MS - (Date.now() - _v282LastIn) + 50, _V282_REL_CAP - (Date.now() - _v282RelSince) + 50)));
+        return;
+      }
+    }
+  } catch (_) {}
+  _v282EndHold();
+  // the person opened something else meanwhile (or the Dashboard was drawn by their own click): nothing to redraw
+  if (typeof currentView === 'undefined' || currentView !== 'dashboard' || !_v282IsSnap(_v357GetMainEl())) { console.log('[V28.2] Dashboard hold ended (' + why + ') - already drawn by a click'); return; }
+  console.log('[V28.2] Dashboard counted once (' + why + ')');
+  try { renderCurrentView(); } catch (_) {}
+  _v282SweepN = 0; _v282Sweep();
+}
+// after the count: if the greyed copy is still on screen (the redraw was dropped because a form opened in between),
+// draw the Dashboard again once nothing is open (review r8 #2). Office only, never after 10 minutes from opening.
+function _v282Sweep() {
+  if (_v282SweepTimer) return;
+  _v282SweepTimer = setTimeout(function () {
+    _v282SweepTimer = null;
+    try {
+      if (_v282Held || !_v282On() || !_v282Office() || Date.now() - _v282T0 > 600000) return;
+      if (!FB || !FB.benefReplayComplete || !FB.advReplayComplete) { _v282Sweep(); return; }   // still loading: look again (review r9 #1)
+      if (typeof currentView === 'undefined' || currentView !== 'dashboard' || !_v282IsSnap(_v357GetMainEl())) return;
+      if (typeof _isUserMidEdit === 'function' && _isUserMidEdit()) { _v282Sweep(); return; }
+      if (++_v282SweepN > 5) return;
+      console.log('[V28.2] Dashboard drawn again - the greyed copy was still on screen');
+      renderCurrentView();
+      _v282Sweep();
+    } catch (_) {}
+  }, 1500);
+}
+// (A) the last Dashboard this laptop drew. Its key: the filters + the Livelihood/Advocacy choice
+function _v282Sig() { const f = _v261FilterSig(); return (f == null) ? null : f + '\u0001' + (typeof progFilter === 'string' ? progFilter : ''); }
+function _v282SnapShow(el) {
+  try {
+    if (!_v282On() || !el || !_v282Office()) return false;
+    if (FB && FB.benefReplayComplete && FB.advReplayComplete) return false;
+    if (Date.now() - _v282T0 > 300000) return false;   // never more than 5 minutes after opening (a load that never ends)
+    const raw = localStorage.getItem(_V282_SNAP_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    const u = currentUser();
+    if (!s || !s.h || s.u !== (u.userId || u.id) || s.s !== _v282Sig()) return false;
+    if (!(s.t > 0) || Date.now() - s.t > _V282_SNAP_DAYS * 86400000 || s.t > Date.now() + 600000) return false;
+    const d = new Date(s.t), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const h = d.getHours(), when = d.getDate() + ' ' + M[d.getMonth()] + ', ' + ((h % 12) || 12) + ':' +
+      String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'am' : 'pm');
+    el.innerHTML = '<div id="v282-snap"><div style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#FEF3C7;color:#92400E;font-size:13px;font-weight:600">'
+      + 'Figures from ' + when + ' &middot; bringing them up to date…</div>'
+      + '<div style="opacity:.6;pointer-events:none;user-select:none" aria-hidden="true" inert>' + s.h + '</div></div>';
+    console.log('[V28.2] last Dashboard shown while the records load (' + when + ')');
+    _v282SweepN = 0; _v282Sweep();   // every greyed copy shown gets a follow-up look (e.g. a list falling back to the slower path, review r9 #1)
+    return true;
+  } catch (_) { return false; }
+}
+function _v282IsSnap(el) { try { return !!(el && el.querySelector && el.querySelector('#v282-snap')); } catch (_) { return false; } }
+function _v282SnapSave(el) {
+  try {
+    if (!_v282On() || !el || _v282IsSnap(el) || !_v282Office() || _v282Held) return;
+    if (!FB || !FB.benefReplayComplete || !FB.advReplayComplete || FB.benefCachePartial || FB.advCachePartial) return;
+    if (typeof _v2710Ready === 'function' && !_v2710Ready()) return;
+    const sig = _v282Sig();
+    if (sig == null) return;
+    if (sig === _v282SnapSig && Date.now() - _v282SnapAt < _V282_SNAP_EVERY) return;
+    const h = el.innerHTML;
+    if (!h || h.length > _V282_SNAP_MAX || h.indexOf('Aggregating data, please wait') >= 0) return;
+    const u = currentUser();
+    const body = JSON.stringify({ u: u.userId || u.id, s: sig, t: Date.now(), h: h });
+    try { localStorage.setItem(_V282_SNAP_KEY, body); }
+    catch (e) { try { localStorage.removeItem(_V282_SNAP_KEY); } catch (_) {} return; }
+    _v282SnapAt = Date.now(); _v282SnapSig = sig;
+  } catch (_) {}
+}
+// (C) between two pieces of the figures: let the screen draw, and if somebody is using the mouse or keyboard,
+// wait for a quiet moment (at most 20 s per figures write in all; a Recompute press never waits)
+async function _v282Gap() {
+  if (document.hidden) return;   // nobody is looking: no pauses (a hidden tab's timers are slowed to ~1 a second)
+  await _v400Yield();
+  if (_v282FigPaceUntil && Date.now() < _v282FigPaceUntil && Date.now() - _v282LastIn < _V282_QUIET_MS) await _v282Quiet(_v282FigPaceUntil - Date.now(), function () { return !_v282FigPaceUntil; });
+}
+// (C) the shared figures' dashboard payload in pieces: the same four counts in the same order as
+// _v224BuildDashPayload (one list of steps for both, so the two cannot drift)
+async function _v282DashPayloadAsync(list, advLatest) {
+  try {
+    const A = _v224DashStep(0, null, list, advLatest);
+    for (let i = 1; i < 4; i++) { await _v282Gap(); _v224DashStep(i, A, list, advLatest); }
+    return _v224EncodeDash(A);
+  } catch (e) {
+    console.warn('[V22.4] dashboard payload failed:', e && e.message);
+    return null;
+  }
+}
+// ═══ end V28.2 ═══
 function _v400Yield() { return new Promise(function(r){ setTimeout(r, 0); }); }
 
 async function _v400ComputeAllSummaries(records, advRecords) {
@@ -46042,7 +46267,11 @@ async function _v400ComputeAllSummaries(records, advRecords) {
       if (n && _v224Adv[n]) _v224Adv[n].push(a);
     }
   }
-  function assemble(c) {
+  async function assemble(c) {   // V28.2: async - the dashboard payload comes in pieces
+    // V27.6 (NV-02): the overall scope is the one with no partner (a partner called 'global' got everybody's)
+    const _list0 = (c.scope === null) ? records : (_v224Recs[c.scope] || []);
+    const _dash = _v282On() ? await _v282DashPayloadAsync(_list0, _v224AdvLatest) : _v224BuildDashPayload(_list0, _v224AdvLatest);
+    if (_v282On()) await _v282Gap();
     const rc = c._rowCounts;
     const allWeeks = Object.values(c.weeks).sort(function(a, b){ return a.week < b.week ? -1 : 1; });
     const last12 = allWeeks.slice(-12);
@@ -46053,7 +46282,7 @@ async function _v400ComputeAllSummaries(records, advRecords) {
     // V27.6 (NV-02): the overall scope is the one with no partner (a partner called 'global' got everybody's)
     const _list = (c.scope === null) ? records : (_v224Recs[c.scope] || []);
     return {
-      dash: _v224BuildDashPayload(_list, _v224AdvLatest),
+      dash: _dash,
       // ⛔ COUNTED BY THE CARD'S OWN FUNCTION, over this scope. A session
       // reading these sees exactly what it would have counted itself had it
       // held every record - which it deliberately does not.
@@ -46082,8 +46311,8 @@ async function _v400ComputeAllSummaries(records, advRecords) {
       ngoBreakdown: ngoBreakdown,
     };
   }
-  const out = { global: assemble(global), ngo: Object.create(null) };   // V27.6 (NV-02)
-  for (const n in byNgo) out.ngo[n] = assemble(byNgo[n]);
+  const out = { global: await assemble(global), ngo: Object.create(null) };   // V27.6 (NV-02)
+  for (const n in byNgo) { out.ngo[n] = await assemble(byNgo[n]); if (_v282On()) await _v282Gap(); }   // V28.2: one partner per piece
   return out;
 }
 // V400: debounce — skip an admin recompute if one succeeded < 60s ago (the
@@ -46133,12 +46362,14 @@ function _v2710Fresh(kind, at) {
   _v2710Stale[kind] = false;
   _v2710AsOf[kind] = _v2710Srv(at);
   if (!_v2710Stale.b && !_v2710Stale.a) { _v2710KickN = 0; _v2710StaleAt = 0; _v2710BehindNow = false; }
+  if (!_v2710Stale.b && !_v2710Stale.a) { try { _v282Release('up to date'); } catch (_) {} }   // V28.2 (B)
   _v2710Paint();
   // the figures write that was held back while this device caught up
   if (was && _v2710On() && !_v2710Stale.b && !_v2710Stale.a) { try { if (typeof _v366TryInitialSummaryWrite === 'function') _v366TryInitialSummaryWrite(); } catch (_) {} }
 }
 // a whole download finished
-function _v2710Full(kind, at) { _v2710Stale[kind] = false; _v2710AsOf[kind] = _v2710Srv(at); if (!_v2710Stale.b && !_v2710Stale.a) _v2710StaleAt = 0; _v2710Paint(); }
+function _v2710Full(kind, at) { _v2710Stale[kind] = false; _v2710AsOf[kind] = _v2710Srv(at); if (!_v2710Stale.b && !_v2710Stale.a) _v2710StaleAt = 0; _v2710Paint();
+  if (!_v2710Stale.b && !_v2710Stale.a) { try { _v282Release('whole download'); } catch (_) {} } }   // V28.2 (B)
 // logout, or this list now comes from live listeners: nothing is held back any more
 function _v2710Reset(kind) {
   (kind ? [kind] : ['b', 'a']).forEach(function (k) { _v2710Stale[k] = false; _v2710AsOf[k] = 0; });
@@ -46151,6 +46382,7 @@ function _v2710Reset(kind) {
   }
   if (!_v2710Stale.b && !_v2710Stale.a) _v2710StaleAt = 0;
   _v2710Paint();
+  if (!_v2710Stale.b && !_v2710Stale.a) { try { _v282Release('reset'); } catch (_) {} }   // V28.2 (B)
 }
 // a catch-up that did not come back (no signal, a save running) is asked for again - from the figures
 // writer's own timer: never during a save, never more than once a minute, and each try that did not
@@ -46344,9 +46576,9 @@ function _v2710Behind(existing) {
   return behind;
 }
 // the figures about to be written say how fresh their copy was
-function _v2710Stamp(g) {
+function _v2710Stamp(g, m0) {
   try {
-    const m = _v2710MyAsOf();
+    const m = (typeof m0 === 'number') ? m0 : _v2710MyAsOf();   // V28.2: m0 = taken before the counting
     if (_v2710On() && typeof _v19ServerOffsetMs === 'number' && m > 0 && g && g.meta && typeof g.meta === 'object') g.meta.asOf = m;
   } catch (_) {}
 }
@@ -46722,6 +46954,9 @@ function _v280RptText(r) {
   return s;
 }
 async function _v235RecomputeNow() {
+  // V28.2: a second press while the first is still running (waiting for an automatic write, or writing) would end the
+  // first one's "press" or write the figures a second time - say so instead (only a press sets the forced flag)
+  if (_v282On() && (_v282RcWait || _v235ForceSummary)) { toast('A Recompute is already running - please wait a moment for it to finish.', 'warn', 5000); return false; }
   const before = _v400LastAdminSummaryWrite || 0;
   _v235ForceSummary = true;
   try { if (_v2710On()) _v256LastRun = 0; } catch (_) {}   // V27.10: the viewers' Reports figures too, not at the next hour
@@ -46946,6 +47181,21 @@ function _v363AggregateFcSlices(sliceMap, ngoFilter) {
 let _v362WriteInFlight = false;
 async function _v362WriteAllSummaries() {
   if (!FB || !FB.db) return;
+  // V28.2 (C): the office starts its figures only when nobody has used the mouse or keyboard for 2.5 s
+  // (at most 90 s). One waits; the others are not needed - it counts from the records as they are then.
+  if (!_v235ForceSummary && _v282On() && _v282Office() && Date.now() - _v282LastIn < _V282_QUIET_MS) {
+    if (_v282FigWait) return;
+    _v282FigWait = true;
+    let _w = 0;
+    try { _w = await _v282Quiet(_V282_FIG_CAP); } finally { _v282FigWait = false; }
+    console.log('[V28.2] figures waited ' + Math.round(_w / 1000) + ' s for a quiet moment');
+    if (!FB || !FB.db) return;
+  }
+  // V28.2: a Recompute press while a background write is part way: that one stops pausing, this waits for it (at most 60 s)
+  // (while it waits, any other call - timer, save, tab shown - is dropped, as V28.1 dropped it while the press ran)
+  if (_v282RcWait) return;
+  if (_v362WriteInFlight && _v235ForceSummary && _v282On()) { _v282FigPaceUntil = 0; _v282RcWait = true;
+    try { for (let i = 0; _v362WriteInFlight && i < 600; i++) await new Promise(r => setTimeout(r, 100)); } finally { _v282RcWait = false; } }
   // V366 [Fix #3]: in-flight guard. Drops the second call if a write is
   // already underway. Prevents save + V365 timer + page-load auto-write
   // from stomping on each other and tripling the JS work.
@@ -46954,6 +47204,7 @@ async function _v362WriteAllSummaries() {
     return;
   }
   _v362WriteInFlight = true;
+  _v282FigPaceUntil = (!_v235ForceSummary && _v282On()) ? Date.now() + _V282_FIG_PACE : 0;   // V28.2 (C): pauses between pieces, 20 s in all
   try {
     let u;
     try { u = (typeof currentUser === 'function') ? currentUser() : null; } catch(_) { u = null; }
@@ -47113,8 +47364,9 @@ async function _v362WriteAllSummaries() {
       // path never touches that cache.
       const update = {};
       try {
+        const _v282A0 = (typeof _v2710MyAsOf === 'function') ? _v2710MyAsOf() : 0;   // V28.2
         const _all = await _v400ComputeAllSummaries(records, adv);
-        _v2710Stamp(_all.global);   // V27.10: how fresh the copy behind these figures was
+        _v2710Stamp(_all.global, _v282On() ? _v282A0 : undefined);   // V27.10: how fresh the copy behind these figures was
         if (_v2711On()) {   // V27.11: the stored partner numbers (whole node hourly, else each block's meta)
           try { await _v2711FillNgoScope(_existingNgoScope, Object.keys(_all.ngo)); }
           catch (e) { for (const _k in _existingNgoScope) delete _existingNgoScope[_k]; console.warn('[V27.11] could not read the stored partner figures, proceeding:', e && e.message); }
@@ -47198,6 +47450,9 @@ async function _v362WriteAllSummaries() {
             }
           }
         } catch (e) { console.warn('[V27.6] summary: old-block check skipped:', e && e.message); }
+        // V28.2: the counting now takes longer - check again just before sending: same office login, still up to date
+        if (_v282On()) { const _u2 = currentUser(); if (!_u2 || _u2.role !== 'admin' || (_u2.userId || _u2.id) !== (u.userId || u.id) || !_v2710Ready()) {
+          console.log('[V28.2] figures not written - signed out or catching up again since the counting began'); try { if (!_v2710Ready()) _v2710Kick(); } catch (_) {} return; } }
         await fbRef('').update(update);
         _v400LastAdminSummaryWrite = Date.now();
         try { _v256Schedule(false); } catch (_) {}   // V25.6: donors' Reports, at most hourly, in the background
