@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V28.2-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.3-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,42 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.3-LIVE (2026-12-08 - the office's last ~4 s opening freeze is cut into
+  short pieces; new FIELD AUDIT with its own Auditor login, works offline).
+
+    + RELEASE ORDER: publish the V28.3 rules FIRST (_specs/v283/Rules-V283.txt
+      = live V27.9 rules + fieldAudit + the auditor role), then upload
+      index.html. sw.js and manifest unchanged. Auditor accounts can be made
+      only after the new rules are live (the app checks and refuses before).
+    + (1) OFFICE OPENING: V28.2 left one block of about 4 s (the single
+      Dashboard count). The SAME functions now run one after another with a
+      pause between (17 pieces, longest 0.6-0.9 s measured). If anything
+      moves meanwhile (records, filters, screen) the pieces are thrown away
+      and counted again; after 3 tries the V28.2 way. Same figures: stored
+      figures 143 of 143 blocks identical, 959 screens the same (10 date
+      labels). Kill switch per device: localStorage _v283Off = '1'.
+    + (2) FIELD AUDIT (owner's design, 7 Dec). Office: Admin -> Field Audit
+      makes a random list (default 25) for 2-3 partners - Livelihood
+      "Intervention In Progress"/"Completed", Advocacy = a benefit received
+      by the app's own rule, households on both picked first, one taluka,
+      a few villages; mix slider - and gives it to an Auditor login. The
+      auditor's phone shows only that list, by village, and works with no
+      signal end to end (list, form, up to 3 photos kept on the phone and
+      sent later; visits sent one at a time). Unvisited households drop
+      off after 15 days. Office sees every visit (Field Audit tab and the
+      household's card) and prints a one-page observation sheet (PDF maker
+      loaded only on tap; signature lines Auditor + KRSF office). Remarks:
+      auditor + office only. Kill switch localStorage _v283AudOff = '1'.
+    + ⛔ An auditor never loads the normal app (no listeners, no first
+      download, no fleet reset - on purpose, so unsent visits are never
+      wiped). Before going back to V28.2: mark every auditor inactive.
+    + Firebase: other roles 0 added (simulated 3-hour real day, 10 Nov
+      data: partner, team leader, donor, coordinator identical to V28.2 to
+      the byte, office -0.9 KB). Auditor: its own list (~100 B a household),
+      each household once, its photos go to Cloudinary (not Firebase).
+    + Tests: 117 files. The V28.3 checks are in _specs/v283. Locked test
+      advread.js: 14 -> 16 approved read-only places (owner's yes, 8 Dec).
+
   V28.2-LIVE (2026-12-06 - the office laptop no longer freezes for about
   half a minute after opening; the last Dashboard shows at once).
 
@@ -631,44 +667,6 @@
       PARTNER table is no longer in Reports (it stays on the Dashboard).
       Look only, 0 Firebase.
     + Tests: 117 files. The V26.5 checks are in _specs/v265.
-
-  V26.3-LIVE (2026-10-28 - Reports: beneficiaries first, then schemes).
-
-    + Reports, Coordinators and Partners tabs: each Advocacy box shows the
-      beneficiaries first and the scheme entries second, each figure with
-      its word underneath ("31,888 beneficiaries  54,576 schemes"), and its
-      All-time line the same way (owner's sketch, 28 Oct). The date window
-      ("October 2026") is said once, in the Advocacy and Livelihood
-      headings, not under every figure; a box keeps only a note that adds
-      something ("dated from 30 Jul").
-    + Look only: every figure is the one V26.2 showed, counted the same way.
-      Donor logins still see no beneficiary count (their stored figures
-      carry none). 0 bytes of Firebase.
-    + Tests: 117 files. The V26.3 checks are in _specs/v263.
-
-  V26.2-LIVE (2026-10-22 - choose several partners at once).
-
-    + The partner menu has "Choose several partners..." (admin and donor
-      logins): tick any partners and every screen shows them together -
-      Dashboard, Reports, Advocacy, Livelihood, Integrated, All Beneficiaries,
-      Field Map, NGO Partners, the Today card, the Excel files and the
-      banners - counted exactly as for one partner (a household belongs to
-      one partner, so nothing is counted twice).
-    + Indian commas on the counts V26.1 left plain: the scheme and livelihood
-      buttons ("E-Shram Card 40,973", owner's photo, 22 Oct), the Dashboard
-      bars, charts and top partners, Alerts, the NGO Partners table, the page
-      counters, the Reports trend tab, the admin Partners / Users / Schemes /
-      Livelihoods tables. A coordinator using Hindi or Gujarati with 1,000 or
-      more households sees those counts translated again (V26.1 left the
-      comma'd lines in English).
-    + Partner and donor logins' stored Today figures no longer follow the
-      office's on-screen choice: with a partner or district chosen while the
-      five-minute count ran, every other partner's Today was stored as zero
-      (since V22.4; found in review), and it no longer stores the office's
-      filter names with it (bytes every partner login downloaded). The Clear
-      button resets the phone menu.
-    + 0 bytes of Firebase: the office holds every record already; a donor
-      choosing several loads what choosing one did. No counting rule changes.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -3723,6 +3721,11 @@ body.v272[data-shell="manager"] .tbl tbody tr{transition:background-color .12s}
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13h12M4 10v3M7 6v7M10 3v10M13 8v5"/></svg>
       Bandwidth Usage
     </button>
+    <!-- V28.3: Field Audit. Admin only. -->
+    <button data-admin-only class="nav-btn" data-v="admin_field_audit" onclick="nav('admin_field_audit')" style="display:none">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9H3zM6 8l1.5 1.5L10.5 6"/></svg>
+      Field Audit
+    </button>
     <!-- V310-S3: Photo migration entry point. Admin only. One-shot tool to
          move existing base64 photos to Firebase Storage. -->
     <button data-admin-only data-sidebar-hidden="true" class="nav-btn" data-v="admin_photo_migration" onclick="nav('admin_photo_migration')" style="display:none">
@@ -4922,7 +4925,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V28.2-LIVE';
+const APP_VERSION = 'V28.3-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -11405,6 +11408,15 @@ function fbRef(path) { return FB.db.ref(`${FB_NAMESPACE}/${path}`); }
 var _v236Fresh = { liv: false, schemes: false, flags: false };
 async function fbInitialSync() {
   if (!FB.db) return;
+  if ((function(){try{var u=JSON.parse(localStorage.getItem('krsf_session_v1')||'null');return !!(u&&u.role==='auditor')}catch(_){return false}})()) {   // V28.3: the auditor reads only its own list (fieldAudit)
+    // a saved sign-in with no server session behind it: asked for again, exactly as for every other login (the gate
+    // drops the session); a fresh page shows the login screen. Waiting visits stay on this phone and go after it.
+    try {
+      if (FB.authReady) await FB.authReady;
+      if (typeof _v11GateInitialSync === 'function' && await _v11GateInitialSync() && !currentUser()) { console.warn('[V28.3] auditor sign-in lapsed - login screen'); location.reload(); }
+    } catch (_) {}
+    return;
+  }
   // V347 (F1): wait for anonymous auth before any Firebase reads.
   if (FB.authReady) {
     try { await FB.authReady; }
@@ -11748,6 +11760,7 @@ let _benefListenersAttached = false;
 let _advListenersAttached = false;
 function fbAttachListeners() {
   if (!FB.db) return;
+  if ((function(){try{var u=JSON.parse(localStorage.getItem('krsf_session_v1')||'null');return !!(u&&u.role==='auditor')}catch(_){return false}})()) return;   // V28.3: the auditor reads only its own list (fieldAudit)
   if (!_listenersAttached) {
     _listenersAttached = true;
     // V314: advocacy listener moved to the role-aware block below.
@@ -13772,7 +13785,7 @@ function _renderCurrentViewNow() {
   // V357: invalidate tab cache before listener-driven re-render so the
   // current view always reflects the latest data from RecordCache. Tab
   // switching (via nav) is unaffected — it still benefits from the cache.
-  try { if (typeof _v357InvalidateTabCache === 'function') _v357InvalidateTabCache(); } catch(_){}
+  try { if (!_v283SkipInv && typeof _v357InvalidateTabCache === 'function') _v357InvalidateTabCache(); } catch(_){}   // V28.3: _v283Draw already did
   try {
     // Modal guard — common patterns from V15
     if (_isUserMidEdit()) return;
@@ -31967,9 +31980,13 @@ function renderDashboard() {
   let A;
   if (_stored) { A = _stored; }
   else {
+    const _p283 = _v283Take(list, advLatest);   // V28.3
+    if (_p283) A = _p283;
+    else {
     A = _v224DashAgg(list, advLatest);
     A.trend = _v224TrendAgg(list, advLatest);
     A.topNgos = _v224TopNgoAgg(list, advLatest);
+    }
   }
   const withEnd    = { length: _v2610Num(A.endlineCount) };
   const totalAdded = _v2610Num(A.totalAdded);
@@ -36930,7 +36947,7 @@ function renderReports() {
 }
 
 // ── Nav ───────────────────────────────────────────────────────────────────
-const _navRoutes_v32={reports:renderReports,dashboard:renderDashboard,beneficiaries:renderAllBeneficiaries,list:renderLivelihood,ngo:renderNGO,alerts:renderAlerts,map:renderMap,integrated:renderIntegrated,advocacy:renderAdvocacy,admin_partners:renderAdminPartners,admin_users:renderAdminUsers,admin_livelihoods:renderAdminLivelihoods,admin_schemes:renderAdminSchemes,admin_audit:renderAdminAuditLog,admin_import:renderAdminImport,admin_photo_migration:renderAdminPhotoMigration,admin_advocacy_backfill:renderAdminAdvocacyBackfill,admin_dedup_ids:renderAdminDedupIds,admin_delete_dupes:renderAdminDeleteDupes,admin_scheme_rename:renderAdminSchemeRename,admin_user_import:renderAdminUserImport,admin_partner_stamps:renderAdminStampFix,admin_scheme_owners:renderAdminSchemeOwners,admin_date_fix:renderAdminDateFix,admin_partner_move:renderAdminPartnerMove,admin_bandwidth:renderAdminBandwidth};
+const _navRoutes_v32={admin_field_audit:renderFieldAudit,reports:renderReports,dashboard:renderDashboard,beneficiaries:renderAllBeneficiaries,list:renderLivelihood,ngo:renderNGO,alerts:renderAlerts,map:renderMap,integrated:renderIntegrated,advocacy:renderAdvocacy,admin_partners:renderAdminPartners,admin_users:renderAdminUsers,admin_livelihoods:renderAdminLivelihoods,admin_schemes:renderAdminSchemes,admin_audit:renderAdminAuditLog,admin_import:renderAdminImport,admin_photo_migration:renderAdminPhotoMigration,admin_advocacy_backfill:renderAdminAdvocacyBackfill,admin_dedup_ids:renderAdminDedupIds,admin_delete_dupes:renderAdminDeleteDupes,admin_scheme_rename:renderAdminSchemeRename,admin_user_import:renderAdminUserImport,admin_partner_stamps:renderAdminStampFix,admin_scheme_owners:renderAdminSchemeOwners,admin_date_fix:renderAdminDateFix,admin_partner_move:renderAdminPartnerMove,admin_bandwidth:renderAdminBandwidth};
 
 // ── V357: tab-render cache (admin Lite Mode) ──────────────────────────────
 // Memoises each _navRoutes_v32 renderer's output keyed on
@@ -37098,7 +37115,7 @@ function _v361LoadingSkeleton(viewName) {
   const labels = {
     dashboard:'Dashboard', beneficiaries:'All Beneficiaries', list:'Livelihood',
     ngo:'NGO Partners', integrated:'Integrated View', advocacy:'Advocacy',
-    admin_audit:'Audit Log', admin_partner_move:'Move Records Between Partners',admin_bandwidth:'Bandwidth Usage'
+    admin_audit:'Audit Log', admin_partner_move:'Move Records Between Partners',admin_bandwidth:'Bandwidth Usage',admin_field_audit:'Field Audit'
   };
   const label = labels[viewName] || (viewName.charAt(0).toUpperCase() + viewName.slice(1));
   return ''
@@ -37132,7 +37149,7 @@ function _v361LoadingSkeleton(viewName) {
 // HTML is a decision about a file that is no longer loaded - a replayed
 // preview would offer to create accounts that already exist. The cache is
 // enabled for admins only, which is exactly who reaches this screen.
-const _v357NeverCache = new Set(['map', 'admin_user_import']);
+const _v357NeverCache = new Set(['map', 'admin_user_import', 'admin_field_audit']);   // V28.3: drawn in two steps (the log arrives later)
 
 function _v357WrapRoute(view, originalFn) {
   const wrapped = function() {
@@ -37290,12 +37307,12 @@ window.nav=function(v){
   const mobMap=(_mobUser&&_mobUser.role==='admin')
     ? {dashboard:'dashboard',beneficiaries:'beneficiaries',advocacy:'advocacy',list:'livelihood',integrated:'livelihood',
        map:'more',alerts:'more',ngo:'more',admin_partners:'more',admin_users:'more',admin_livelihoods:'more',
-       admin_schemes:'more',admin_import:'more',admin_audit:'more',admin_bandwidth:'more'}
+       admin_schemes:'more',admin_import:'more',admin_audit:'more',admin_bandwidth:'more',admin_field_audit:'more'}
     : {dashboard:'dashboard',list:'list',beneficiaries:'list',advocacy:'list',integrated:'list',map:'map',alerts:'alerts',ngo:'ngo'};
   const mobKey=mobMap[v];
   document.querySelectorAll('.mob-nav-item').forEach(b=>b.classList.remove('active'));
   if (mobKey) { const mb=document.getElementById('mob-nav-'+mobKey); if(mb)mb.classList.add('active'); }
-  const titles={dashboard:'Dashboard',beneficiaries:'All Beneficiaries',list:'Livelihood',ngo:'NGO Partners',alerts:'Alerts & Flags',map:'Field Map',integrated:'Integrated View',advocacy:'Advocacy',admin_partners:'Partner Management',admin_users:'User Management',admin_livelihoods:'Livelihood Management',admin_schemes:'Advocacy Management',admin_audit:'Audit Log',admin_partner_move:'Move Records Between Partners',admin_bandwidth:'Bandwidth Usage',reports:'Reports',admin_import:'Import Data',admin_photo_migration:'Photo Migration',admin_advocacy_backfill:'Advocacy Backfill',admin_dedup_ids:'Duplicate IDs',admin_delete_dupes:'Delete Duplicates',admin_scheme_rename:'Rename a Scheme',admin_user_import:'Import Users',admin_partner_stamps:'Scheme Records by Partner',admin_scheme_owners:'Scheme Records by Coordinator',admin_date_fix:'Dates Saved as Numbers'};
+  const titles={dashboard:'Dashboard',beneficiaries:'All Beneficiaries',list:'Livelihood',ngo:'NGO Partners',alerts:'Alerts & Flags',map:'Field Map',integrated:'Integrated View',advocacy:'Advocacy',admin_partners:'Partner Management',admin_users:'User Management',admin_livelihoods:'Livelihood Management',admin_schemes:'Advocacy Management',admin_audit:'Audit Log',admin_partner_move:'Move Records Between Partners',admin_bandwidth:'Bandwidth Usage',admin_field_audit:'Field Audit',reports:'Reports',admin_import:'Import Data',admin_photo_migration:'Photo Migration',admin_advocacy_backfill:'Advocacy Backfill',admin_dedup_ids:'Duplicate IDs',admin_delete_dupes:'Delete Duplicates',admin_scheme_rename:'Rename a Scheme',admin_user_import:'Import Users',admin_partner_stamps:'Scheme Records by Partner',admin_scheme_owners:'Scheme Records by Coordinator',admin_date_fix:'Dates Saved as Numbers'};
   // For NGO logins the "ngo" page shows their team (FCs), not partners — retitle.
   const _navUser = (typeof currentUser === 'function') ? currentUser() : null;
   if (v === 'ngo' && _navUser && (_navUser.role === 'ngo' || _navUser.role === 'scopedViewerByFc')) titles.ngo = 'Team Report';
@@ -38193,6 +38210,7 @@ function _renderUserModalHtml() {
               <option value="viewer">Viewer (mobile, read-only)</option>
               <option value="scopedViewer">Scoped Viewer (desktop, read-only, donor-facing)</option>
               <option value="scopedViewerByFc">Team Leader (View Only)</option>
+              <option value="auditor">Auditor (field audit visits only)</option>
             </select>
           </div>
           <div class="fg" id="user-ngo-wrap" style="margin-bottom:12px"><label>NGO * <span style="font-weight:400;color:var(--gray2);font-size:11px">(scopes what the user can see)</span></label>
@@ -38236,7 +38254,7 @@ function _adminUserRoleChange(role) {
   const wrap = document.getElementById('user-ngo-wrap');
   const vwrap = document.getElementById('user-viewer-ngo-wrap');
   const tlwrap = document.getElementById('user-tl-fcs-wrap');
-  if (wrap)  wrap.style.display  = (role === 'admin' || role === 'viewer' || role === 'scopedViewer') ? 'none' : '';
+  if (wrap)  wrap.style.display  = (role === 'admin' || role === 'viewer' || role === 'scopedViewer' || role === 'auditor') ? 'none' : '';   // V28.3: auditor
   if (vwrap) vwrap.style.display = (role === 'viewer' || role === 'scopedViewer') ? '' : 'none';
   if (tlwrap) tlwrap.style.display = (role === 'scopedViewerByFc') ? '' : 'none';
   // V375: update the picker's helper text so admin knows scope is REQUIRED
@@ -38374,7 +38392,9 @@ async function _adminSaveUserInner() {
   // V362: viewer uses assignedNgos (multi-select), not single ngo. Skip the
   // single-NGO check for viewer role.
   // V375: scopedViewer also uses assignedNgos (multi-select), single-NGO skip.
-  if (role !== 'admin' && role !== 'viewer' && role !== 'scopedViewer' && !ngo) return showErr('NGO is required for NGO users, coordinators, and Team Leaders.');
+  if (role !== 'admin' && role !== 'viewer' && role !== 'scopedViewer' && role !== 'auditor' && !ngo) return showErr('NGO is required for NGO users, coordinators, and Team Leaders.');
+  // V28.3: an auditor only under the V28.3 rules - under older rules the role could read every household
+  if (role === 'auditor' && !(await _v283AudRulesLive())) return showErr('Publish the new V28.3 rules first. Until then an auditor login cannot be created.');
   // V362/V375: collect viewer/scopedViewer assigned NGOs from the multi-select.
   let assignedNgos = [];
   if (role === 'viewer' || role === 'scopedViewer') {
@@ -45453,6 +45473,7 @@ function renderAfterLogin() {
   // shell and hide the others. All data-layer logic (RBAC, validation,
   // audit) stays unchanged — only the chrome differs.
   const u = currentUser();
+  if (u && u.role === 'auditor') { mountAuditorApp(); return; }   // V28.3: its own screen, never the normal app
   if (u && u.role === 'viewer') {
     mountViewerApp();        // V362: mobile-first summary-only shell
     return;                  // viewer skips injectDynamicOptions — no dropdowns
@@ -45926,6 +45947,7 @@ function _v282Hold() {
     if (!_v282On() || typeof currentView === 'undefined' || currentView !== 'dashboard' || !_v282Office()) return false;
     if (typeof _v2710On !== 'function' || !_v2710On()) return false;
     if (!_v282IsSnap(_v357GetMainEl())) return false;   // only while the last Dashboard is on screen (never hold zeros)
+    if (_v283Busy) return true;   // V28.3: the count is running in pieces - it draws when it ends
     // the one count is waiting for a quiet moment (at most 15 s): any other automatic redraw waits too (review r8 #1)
     if (_v282Held && (_v282RelTimer || _v282RelSince)) return true;
     if (!(_v2710Stale.b || _v2710Stale.a)) return false;
@@ -45946,6 +45968,7 @@ function _v282EndHold() {
 }
 function _v282Release(why) {
   if (!_v282Held) return;
+  if (_v283Busy) return;   // V28.3: the pieces end the hold themselves (and draw nothing after a sign-out)
   // sign-out (or another login): end the hold, draw nothing for the old login (review r8 #3)
   if (why === 'reset' || !_v282Office()) { _v282EndHold(); _v282SweepN = 0; return; }
   // a form or window open: the redraw would be dropped (and the greyed last Dashboard left on screen) - try again in 1 s
@@ -45971,6 +45994,7 @@ function _v282Release(why) {
   // the person opened something else meanwhile (or the Dashboard was drawn by their own click): nothing to redraw
   if (typeof currentView === 'undefined' || currentView !== 'dashboard' || !_v282IsSnap(_v357GetMainEl())) { console.log('[V28.2] Dashboard hold ended (' + why + ') - already drawn by a click'); return; }
   console.log('[V28.2] Dashboard counted once (' + why + ')');
+  if (_v283On()) { _v283Count(why); return; }   // V28.3: the same count in pieces, then drawn
   try { renderCurrentView(); } catch (_) {}
   _v282SweepN = 0; _v282Sweep();
 }
@@ -45982,6 +46006,7 @@ function _v282Sweep() {
     _v282SweepTimer = null;
     try {
       if (_v282Held || !_v282On() || !_v282Office() || Date.now() - _v282T0 > 600000) return;
+      if (typeof _v283Busy !== 'undefined' && _v283Busy) return;   // V28.3: the count draws, then looks again
       if (!FB || !FB.benefReplayComplete || !FB.advReplayComplete) { _v282Sweep(); return; }   // still loading: look again (review r9 #1)
       if (typeof currentView === 'undefined' || currentView !== 'dashboard' || !_v282IsSnap(_v357GetMainEl())) return;
       if (typeof _isUserMidEdit === 'function' && _isUserMidEdit()) { _v282Sweep(); return; }
@@ -46054,6 +46079,1069 @@ async function _v282DashPayloadAsync(list, advLatest) {
   }
 }
 // ═══ end V28.2 ═══
+// ═══ V28.3 ═══════════════════════════════════════════════════════════════════
+// THE OFFICE OPENING: THE ONE DASHBOARD COUNT IN PIECES. V28.2 left one block of about 4 s (measured 3.5-4.7 s,
+// 6 Dec 2026): when the saved copy is up to date the Dashboard is counted once, and that count was five counts
+// back to back (the household index, the scheme rows, the Dashboard figures, the trend and partner tables, the
+// alerts). Now the SAME functions are run one after another with a pause between, each answer is remembered by
+// the app's own memory (or, for the three Dashboard counts, handed to the one drawing that follows), and then the
+// Dashboard is drawn. Nothing is counted differently: if anything moved in between (a record arrived, a filter,
+// another login, another screen) the pieces are thrown away and it is counted again - after three tries the
+// V28.2 way (one block). Office (admin) only, the opening's one count only, 0 Firebase.
+// Kill switch per device: localStorage _v283Off = '1' (then exactly V28.2).
+var _v283Busy = false, _v283Pre = null, _v283SkipInv = false, _V283_CHUNK = 20000, _V283_PRE_MS = 5000;
+function _v283On() { try { return _v282On() && localStorage.getItem('_v283Off') !== '1'; } catch (_) { return true; } }
+// everything a remembered count depends on: the app's own "figures forgotten" counters, how many records are held,
+// the filters and the Livelihood/Advocacy choice, and who is signed in
+function _v283Key() {
+  try {
+    const u = currentUser(), s = _v282Sig();
+    if (!u || s == null) return null;
+    return _v274Epoch() + '|' + _v357DataVersion + '|' + RecordCache.benef.size + '|' + RecordCache.adv.size + '|' + (u.userId || u.id) + '|' + s;
+  } catch (_) { return null; }
+}
+function _v283Still() {
+  try { return _v283On() && _v282Office() && typeof currentView !== 'undefined' && currentView === 'dashboard' && _v282IsSnap(_v357GetMainEl()); }
+  catch (_) { return false; }
+}
+// renderDashboard asks here for the three counts made a moment ago. Given once, only for the very same households
+// and scheme rows, only while nothing has moved, never older than 5 s.
+function _v283Take(list, advLatest) {
+  const p = _v283Pre; _v283Pre = null;
+  try {
+    if (!p || !_v283On() || !list) return null;
+    const now = Date.now(), k = _v283Key();
+    let why = '';
+    if (p.k == null || p.k !== k) why = 'records moved';
+    else if (now < p.t || now - p.t > _V283_PRE_MS) why = 'too old (' + (now - p.t) + ' ms)';
+    else if (p.adv !== advLatest) why = 'other scheme rows';
+    else if (p.n !== list.length || (p.n && (p.f !== list[0] || p.l !== list[p.n - 1]))) why = 'other households';
+    if (why) { console.log('[V28.3] counted again by the drawing: ' + why); return null; }
+    return p.A;
+  } catch (_) { return null; }
+}
+async function _v283Count(why) {
+  if (_v283Busy) return;
+  _v283Busy = true; _v283Pre = null;
+  let ok = false, pieces = 0, longest = 0, tries = 0;
+  try {
+    for (; tries < 3 && !ok; tries++) {
+      if (!_v283Still()) break;
+      // what a redraw does first: forget the remembered figures (once, here - the drawing below does not repeat it)
+      try { _v357InvalidateTabCache(); } catch (_) {}
+      const k = _v283Key();
+      if (k == null) break;
+      let t0 = Date.now();
+      // ends a piece: lets the screen and the mouse in, then says whether everything is still as it was
+      const same = async function () {
+        const d = Date.now() - t0; pieces++; if (d > longest) longest = d;
+        if (!document.hidden) await _v400Yield();   // a hidden tab: nobody to wait for (its timers run ~1 a second)
+        t0 = Date.now();
+        if (!_v283Still()) return false;
+        const k2 = _v283Key();
+        if (k2 !== k) { console.log('[V28.3] records moved during the count (' + k + ' -> ' + k2 + ')'); return false; }
+        return true;
+      };
+      try { if (typeof _v367EnsureBuilt === 'function') _v367EnsureBuilt(); } catch (_) {}
+      if (!(await same())) continue;
+      const all = getAdvocacyBids();
+      let moved = false;
+      if (_v274On()) {
+        for (let i = 0; i < all.length; i += _V283_CHUNK) {
+          try { _v274RowsOf(all.slice(i, i + _V283_CHUNK)); } catch (_) {}
+          if (!(await same())) { moved = true; break; }
+        }
+      }
+      if (moved) continue;
+      const agg = (typeof _v361GetAdvAgg === 'function') ? _v361GetAdvAgg() : null;
+      if (!(await same())) continue;
+      // the same households and scheme rows renderDashboard will count (it checks: _v283Take)
+      const advLatest = _advLatestRowsAll(_v177AdvRead());
+      const allB = filteredAll();
+      let list = allB;
+      if (progFilter === 'livelihood') list = allB.filter(_v19IsLivelihood);
+      if (progFilter === 'advocacy') {
+        const bids = agg ? agg.advBids : [...new Set(_advLatestRowsAll(getAdvocacyBids()).map(r => r.__bid))];
+        const set = new Set(bids);
+        list = allB.filter(b => set.has(b.id));
+      }
+      if (!(await same())) continue;
+      const A = _v224DashStep(0, null, list, advLatest);
+      if (!(await same())) continue;
+      _v224DashStep(1, A, list, advLatest);
+      if (!(await same())) continue;
+      _v224DashStep(2, A, list, advLatest);
+      if (!(await same())) continue;
+      try { getAlerts(); } catch (_) {}
+      if (!(await same())) continue;
+      _v283Pre = { k: k, t: Date.now(), A: A, adv: advLatest, n: list.length, f: list[0], l: list[list.length - 1] };
+      ok = true;
+    }
+  } catch (e) { ok = false; _v283Pre = null; console.warn('[V28.3] count in pieces failed:', e && e.message); }
+  _v283Busy = false;
+  _v282EndHold();
+  // the person opened something else, signed out, or the Dashboard was drawn by their own click: nothing to draw
+  if (!_v283Still()) {
+    _v283Pre = null; console.log('[V28.3] count in pieces ended (' + why + ') - nothing to draw');
+    // the greyed last Dashboard still on screen (e.g. a kill switch turned on meanwhile): V28.2's follow-up look takes over
+    try { if (_v282Office() && _v282IsSnap(_v357GetMainEl())) { _v282SweepN = 0; _v282Sweep(); } } catch (_) {}
+    return;
+  }
+  if (ok) {
+    console.log('[V28.3] Dashboard counted in ' + pieces + ' pieces, longest ' + longest + ' ms' + (tries > 1 ? ' (try ' + tries + ')' : ''));
+    _v283Draw();
+  } else {
+    _v283Pre = null;
+    console.log('[V28.3] records kept changing - Dashboard counted in one go');
+    try { renderCurrentView(); } catch (_) {}
+  }
+  // _v283Pre stays for the drawing: the Dashboard is drawn on the next frame (the V17/V361 loading view first), and
+  // _v283Take gives it once only, for the very same records, within 5 s (found by v283test F5)
+  _v282SweepN = 0; _v282Sweep();
+}
+// draws now, without the 200 ms wait and without forgetting the figures a second time (they were forgotten when
+// the pieces started and are checked again by _v283Take and by each memory's own test)
+function _v283Draw() {
+  try { if (_renderTimer) { clearTimeout(_renderTimer); _renderTimer = null; } } catch (_) {}
+  _v283SkipInv = true;
+  try { _renderCurrentViewNow(); } catch (_) {} finally { _v283SkipInv = false; }
+}
+// ═══ end V28.3 ═══
+// ═══ V28.3 FIELD AUDIT ═════════════════════════════════════════════════════════
+// Owner's design (7 Dec 2026). The office makes a random list of households (Livelihood: intervention in progress
+// or endline done; Advocacy: a benefit received - the app's own rule) close together (same taluka, a few villages)
+// for 2-3 partners and assigns it to an AUDITOR login. The auditor's phone shows only that list, by village; the
+// auditor fills a short visit form (support received, income, partner support, schemes, what we found, photos,
+// green / yellow / red). The office sees every visit in Admin -> Field Audit and inside the household's card, and
+// prints a one-page observation sheet (PDF, two signature lines: auditor, KRSF office).
+// Firebase: krsf_tracker/fieldAudit/{lists/<id>, assign/<auditor uid>/<bid>, visits/<bid>/<visit id>}.
+//  - other logins: nothing read, nothing written.
+//  - the office: the list is made from the records this laptop already holds (0 reads); one write per list;
+//    lists + visits read when Admin -> Field Audit is opened; a household card reads its visits only when that
+//    household was ever on a list (remembered on this laptop).
+//  - the auditor: never loads the normal app (no listeners, no first download): its own assignment (~100 B per
+//    household), then each household and its scheme record once (kept on the phone), its visits per household.
+// ⛔ The auditor role needs the V28.3 rules: without them it would be treated as a reader of everything. The app
+// refuses to create an auditor until a probe shows the new rules are live (_v283AudRulesLive).
+// Kill switch per device: localStorage _v283AudOff = '1' (office screens hidden; an auditor login still gets ITS
+// screen - never the normal app).
+var _V283_FA = 'fieldAudit', _V283_DAYS = 15, _V283_TXT = 500;
+var _V283_L = ['Intervention In Progress', 'Completed'];
+function _v283AudOn() { try { return localStorage.getItem('_v283AudOff') !== '1'; } catch (_) { return true; } }
+function _v283IsAud(u) {
+  try { u = u || ((typeof currentUser === 'function') ? currentUser() : null); return !!(u && u.role === 'auditor'); }
+  catch (_) { return false; }
+}
+function _v283E(s) { return (typeof escHtml === 'function') ? escHtml(s == null ? '' : String(s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function _v283N(n) { n = Math.round(Number(n) || 0); try { return n.toLocaleString('en-IN'); } catch (_) { return String(n); } }
+function _v283Num(v) { const x = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(x) ? x : 0; }
+function _v283Txt(v, max) { return String(v == null ? '' : v).slice(0, max || _V283_TXT); }
+function _v283Norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function _v283Ref(p) { return fbRef(_V283_FA + (p ? '/' + p : '')); }
+function _v283Day(t) {
+  try { const d = new Date(t), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const h = d.getHours(); return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ', ' + ((h % 12) || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
+  catch (_) { return ''; }
+}
+function _v283Once(ref, ms) {
+  return new Promise(function (res, rej) {
+    let done = false;
+    const t = setTimeout(function () { if (!done) { done = true; rej(new Error('timeout')); } }, ms || 15000);
+    ref.once('value').then(function (s) { if (!done) { done = true; clearTimeout(t); res(s); } },
+      function (e) { if (!done) { done = true; clearTimeout(t); rej(e); } });
+  });
+}
+// a household's type on a list: L livelihood, A advocacy, B both
+function _v283TypeName(t) { return t === 'B' ? 'Both' : t === 'A' ? 'Advocacy' : 'Livelihood'; }
+function _v283Rating(r) {
+  const c = r === 'Green' ? ['#DCFCE7', '#166534'] : r === 'Yellow' ? ['#FEF3C7', '#92400E'] : r === 'Red' ? ['#FEE2E2', '#991B1B'] : null;
+  return c ? '<span style="background:' + c[0] + ';color:' + c[1] + ';font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px">' + r + '</span>' : '';
+}
+// the income sums of a visit (quantity optional: blank = the amount is the total)
+function _v283LineTotal(s) { return (s && String(s.qty || '').trim() !== '') ? _v283Num(s.qty) * _v283Num(s.amt) : _v283Num(s && s.amt); }
+function _v283Sums(v) {
+  const A = (v.sales || []).reduce(function (a, s) { return a + _v283LineTotal(s); }, 0), B = _v283Num(v.costs), bef = _v283Num(v.before);
+  return { A: A, B: B, now: A - B, bef: bef, ex: A - B - bef };
+}
+
+// ── the office: which households may be picked ────────────────────────────────
+// Livelihood = the app's own test (_v19IsLivelihood) + status in progress / completed. Advocacy = at least one
+// entry the app counts as "Benefits Received" (_advNormStatus over _advLatestRowsAll: stored as Approved + Yes, or
+// Benefits Received). Partner = the HOUSEHOLD's partner (CLAUDE.md §8), never the scheme record's copy.
+function _v283Eligible() {
+  const out = new Map();   // bid -> {b, L, A, schemes:[names]}
+  const recs = (typeof _readCacheDirect === 'function') ? _readCacheDirect() : getData();
+  for (const b of recs) {
+    if (!b || !b.id) continue;
+    const L = _v19IsLivelihood(b) && _V283_L.indexOf(b.status) >= 0;
+    if (L) out.set(b.id, { b: b, L: true, A: false, schemes: [] });
+  }
+  const byId = new Map(); for (const b of recs) if (b && b.id) byId.set(b.id, b);
+  for (const r of _advLatestRowsAll(_v177AdvRead())) {
+    if (_advNormStatus(r) !== 'Benefits Received') continue;
+    const b = byId.get(r.__bid); if (!b) continue;
+    let e = out.get(b.id); if (!e) { e = { b: b, L: false, A: false, schemes: [] }; out.set(b.id, e); }
+    e.A = true; if (e.schemes.indexOf(r.scheme) < 0) e.schemes.push(r.scheme);
+  }
+  return out;
+}
+function _v283Shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+// one partner's share: one taluka (more only if it cannot fill the share), as few villages as needed
+function _v283PickPartner(cands, share, wantL, skip) {
+  const notes = [];
+  const pool = cands.filter(function (e) { return !skip.has(e.b.id) && _v283Norm(e.b.village); });
+  const byTk = new Map();
+  for (const e of pool) { const k = _v283Norm(e.b.district) + '|' + _v283Norm(e.b.taluka); if (!byTk.has(k)) byTk.set(k, []); byTk.get(k).push(e); }
+  // talukas that can fill the share first, in random order; then the biggest
+  const tks = _v283Shuffle(Array.from(byTk.entries()));
+  tks.sort(function (x, y) { const fx = x[1].length >= share ? 1 : 0, fy = y[1].length >= share ? 1 : 0; return fy - fx || (fx ? 0 : y[1].length - x[1].length); });
+  const chosen = [];
+  for (const t of tks) {
+    // villages of this taluka, biggest first (random among equals), until there are enough of each kind
+    const byV = new Map();
+    for (const e of t[1]) { const k = _v283Norm(e.b.village); if (!byV.has(k)) byV.set(k, []); byV.get(k).push(e); }
+    const vs = _v283Shuffle(Array.from(byV.values())); vs.sort(function (x, y) { return y.length - x.length; });
+    for (const v of vs) {
+      chosen.push.apply(chosen, v);
+      const nL = chosen.filter(function (e) { return e.L; }).length, nA = chosen.filter(function (e) { return e.A; }).length;
+      if (chosen.length >= share * 2 && ((nL >= wantL && nA >= share - wantL) || chosen.length >= share * 3)) break;   // a few villages, even if the mix cannot be met (noted)
+    }
+    if (chosen.length >= share) break;
+  }
+  // integrated first, then livelihood to its target, then advocacy; then fill from the other side
+  const pick = [], got = new Set();
+  const take = function (e) { if (pick.length < share && !got.has(e.b.id)) { got.add(e.b.id); pick.push(e); } };
+  const both = _v283Shuffle(chosen.filter(function (e) { return e.L && e.A; }));
+  const onlyL = _v283Shuffle(chosen.filter(function (e) { return e.L && !e.A; }));
+  const onlyA = _v283Shuffle(chosen.filter(function (e) { return e.A && !e.L; }));
+  let l = 0, a = 0;
+  for (const e of both) { if (pick.length >= share) break; take(e); if (l < wantL) l++; else a++; }
+  for (const e of onlyL) { if (l >= wantL) break; take(e); l++; }
+  for (const e of onlyA) { if (a >= share - wantL || pick.length >= share) break; take(e); a++; }
+  if (pick.length < share) {
+    const before = pick.length;
+    for (const e of onlyL.concat(onlyA)) take(e);
+    if (pick.length > before) notes.push('not enough ' + (l < wantL ? 'livelihood' : 'advocacy') + ' households - filled with ' + (l < wantL ? 'advocacy' : 'livelihood'));
+  }
+  if (pick.length < share) notes.push('only ' + pick.length + ' eligible households found (asked ' + share + ')');
+  return { pick: pick, notes: notes };
+}
+// the whole list: share per partner (remainder to the first partners), mix = livelihood percent
+function _v283MakeList(partners, n, mixL, skip) {
+  const el = _v283Eligible();
+  const by = new Map(); for (const p of partners) by.set(p, []);
+  for (const e of el.values()) { const p = e.b.ngo; if (by.has(p)) by.get(p).push(e); }
+  const out = [], notes = [];
+  partners.forEach(function (p, i) {
+    const share = Math.floor(n / partners.length) + (i < n % partners.length ? 1 : 0);
+    if (!share) return;
+    const wantL = Math.round(share * mixL / 100);
+    const r = _v283PickPartner(by.get(p) || [], share, wantL, skip || new Set());
+    r.pick.forEach(function (e) { out.push({ e: e, p: p }); });
+    r.notes.forEach(function (t) { notes.push(p + ': ' + t); });
+  });
+  return { items: out, notes: notes };
+}
+
+// ── the office: Admin -> Field Audit ──────────────────────────────────────────
+var _v283Draft = null, _v283Log = null, _v283LogBusy = false;
+function _v283Auditors() { try { return loadUsers().filter(function (u) { return u && u.role === 'auditor' && !u.inactive; }); } catch (_) { return []; } }
+function _v283Partners() { try { return (typeof _v271Partners === 'function' ? _v271Partners() : loadPartners()).map(function (p) { return p.name || p; }).filter(Boolean); } catch (_) { try { return loadPartners().map(function (p) { return p.name; }).filter(Boolean); } catch (__) { return []; } } }
+function _v283Remember(bids) {
+  try {
+    const k = 'krsf_v283_audited', s = new Set(JSON.parse(localStorage.getItem(k) || '[]'));
+    bids.forEach(function (b) { s.add(b); });
+    localStorage.setItem(k, JSON.stringify(Array.from(s).slice(-5000)));
+  } catch (_) {}
+}
+function _v283WasListed(bid) { try { return JSON.parse(localStorage.getItem('krsf_v283_audited') || '[]').indexOf(bid) >= 0; } catch (_) { return false; } }
+function renderFieldAudit() {
+  const el = document.getElementById('content'); if (!el) return;
+  const u = currentUser();
+  if (!u || u.role !== 'admin' || !_v283AudOn()) { el.innerHTML = '<div class="empty" style="padding:48px 0">Field Audit is for the office login.</div>'; return; }
+  const aud = _v283Auditors(), parts = _v283Partners();
+  let mix = 80; try { const m = parseInt(localStorage.getItem('krsf_v283_mix'), 10); if (m >= 0 && m <= 100) mix = m; } catch (_) {}
+  const card = 'background:#fff;border:1px solid var(--border,#E5E7EB);border-radius:12px;padding:16px 18px;margin-bottom:16px';
+  let h = '<div style="max-width:1000px">';
+  h += '<div style="' + card + '"><div style="font-size:15px;font-weight:700;margin-bottom:10px">Make a random list</div>';
+  if (!aud.length) h += '<div style="font-size:13px;color:#92400E;background:#FEF3C7;padding:8px 12px;border-radius:8px;margin-bottom:10px">No auditor login yet. Create one in Admin → Users (role "Auditor") - only after the new rules are published.</div>';
+  h += '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end">'
+    + '<label style="font-size:12px">Auditor<br><select id="v283-aud" style="min-width:200px">' + aud.map(function (a) { return '<option value="' + _v283E(a.id) + '">' + _v283E(a.fullName || a.username) + '</option>'; }).join('') + '</select></label>'
+    + '<label style="font-size:12px">Households<br><input id="v283-n" type="number" min="1" max="60" value="25" style="width:80px"></label>'
+    + '<label style="font-size:12px;min-width:260px">Mix: <b id="v283-mixv">' + mix + '% livelihood · ' + (100 - mix) + '% advocacy</b><br><input id="v283-mix" type="range" min="0" max="100" step="10" value="' + mix + '" style="width:100%" oninput="_v283MixShow(this.value)"></label>'
+    + '</div>';
+  h += '<div style="font-size:12px;margin:12px 0 6px;color:var(--gray2)">Partners to visit (tick 2-3)</div><div style="display:flex;flex-wrap:wrap;gap:6px 14px">'
+    + parts.map(function (p, i) { return '<label style="font-size:13px"><input type="checkbox" class="v283-p" value="' + _v283E(p) + '"> ' + _v283E(p) + '</label>'; }).join('') + '</div>';
+  h += '<div style="margin-top:14px;display:flex;gap:8px"><button class="btn btn-primary" onclick="_v283Make()">Make list</button></div>';
+  h += '<div id="v283-preview"></div></div>';
+  h += '<div style="' + card + '"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Audit log</div>'
+    + '<button class="btn" onclick="_v283LoadLog(true)">Refresh</button></div><div id="v283-log" style="margin-top:10px">' + (_v283Log ? _v283LogHtml() : '<div style="font-size:13px;color:var(--gray2)">Loading…</div>') + '</div></div>';
+  h += '</div>';
+  el.innerHTML = h;
+  if (!_v283Log) _v283LoadLog(false);
+  if (_v283Draft) _v283ShowDraft();
+}
+function _v283MixShow(v) { const e = document.getElementById('v283-mixv'); if (e) e.textContent = v + '% livelihood · ' + (100 - v) + '% advocacy'; }
+function _v283Make() {
+  const parts = Array.from(document.querySelectorAll('.v283-p')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+  const n = parseInt((document.getElementById('v283-n') || {}).value, 10);
+  const mix = parseInt((document.getElementById('v283-mix') || {}).value, 10);
+  const au = (document.getElementById('v283-aud') || {}).value;
+  const pv = document.getElementById('v283-preview');
+  const err = function (m) { if (pv) pv.innerHTML = '<div style="color:#991B1B;font-size:13px;margin-top:10px">' + _v283E(m) + '</div>'; };
+  if (!au) return err('Choose an auditor first.');
+  if (!parts.length) return err('Tick at least one partner.');
+  if (!(n >= 1 && n <= 60)) return err('Households must be between 1 and 60.');
+  if (!(FB && FB.benefReplayComplete && FB.advReplayComplete) || FB.benefCachePartial || FB.advCachePartial) return err('Wait until "All records loaded", then make the list.');
+  if (!_v283Log || !_v283Log.lists || _v283Log.err) return err('Still reading the lists already made - try again in a moment.');   // else a household on an open list could be picked twice
+  try { localStorage.setItem('krsf_v283_mix', String(mix)); } catch (_) {}
+  // households already on an open list are not picked again
+  const skip = new Set();
+  try { (_v283Log && _v283Log.lists || []).forEach(function (l) { if (!l.cancelled && l.exp > ((typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now())) Object.keys(l.bids || {}).forEach(function (b) { skip.add(b); }); }); } catch (_) {}
+  const r = _v283MakeList(parts, n, mix, skip);
+  const a = _v283Auditors().find(function (x) { return x.id === au; });
+  _v283Draft = { au: au, auName: a ? (a.fullName || a.username) : au, parts: parts, n: n, mix: mix, items: r.items, notes: r.notes };
+  _v283ShowDraft();
+}
+function _v283ShowDraft() {
+  const pv = document.getElementById('v283-preview'); const d = _v283Draft; if (!pv || !d) return;
+  const groups = new Map();
+  d.items.forEach(function (it) { const b = it.e.b, k = it.p + ' · ' + (b.taluka || '-') + ' · ' + (b.village || '-'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); });
+  const nL = d.items.filter(function (i) { return i.e.L && !i.e.A; }).length, nA = d.items.filter(function (i) { return i.e.A && !i.e.L; }).length, nB = d.items.filter(function (i) { return i.e.L && i.e.A; }).length;
+  let h = '<div style="margin-top:14px;border-top:1px solid #E5E7EB;padding-top:12px"><div style="font-size:13px;font-weight:600">' + d.items.length + ' households for ' + _v283E(d.auName)
+    + ' · ' + nL + ' livelihood · ' + nA + ' advocacy · ' + nB + ' both · ' + groups.size + ' villages</div>';
+  d.notes.forEach(function (t) { h += '<div style="font-size:12px;color:#92400E;background:#FEF3C7;padding:6px 10px;border-radius:6px;margin-top:6px">' + _v283E(t) + '</div>'; });
+  groups.forEach(function (its, k) {
+    h += '<div style="font-size:12px;font-weight:600;margin-top:10px">' + _v283E(k) + ' (' + its.length + ')</div>';
+    its.forEach(function (it) { const t = it.e.L && it.e.A ? 'B' : it.e.L ? 'L' : 'A';
+      h += '<div style="font-size:12px;padding:2px 0 2px 12px">' + _v283E(it.e.b.name) + ' · ' + _v283E(it.e.b.id) + ' · ' + _v283TypeName(t) + '</div>'; });
+  });
+  h += '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn-primary" id="v283-assign" onclick="_v283Assign()"' + (d.items.length ? '' : ' disabled') + '>Assign to ' + _v283E(d.auName) + '</button>'
+    + '<button class="btn" onclick="_v283Make()">Make again</button><button class="btn" onclick="_v283Draft=null;document.getElementById(\'v283-preview\').innerHTML=\'\'">Cancel</button></div></div>';
+  pv.innerHTML = h;
+}
+async function _v283Assign() {
+  const d = _v283Draft; if (!d || !d.items.length) return;
+  const btn = document.getElementById('v283-assign'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  const u = currentUser(), now = (typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now(), exp = now + _V283_DAYS * 86400000;   // the server's clock, as Cancel, the rules and the phone
+  const id = 'L' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+  // the lists again (small; the other office laptop may have made one meanwhile): no household on two open lists
+  let fresh = [];
+  try { const ls = await _v283Once(_v283Ref('lists'), 20000); ls.forEach(function (c) { const v = c.val(); if (v && v.id) fresh.push(v); }); }
+  catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Assign to ' + d.auName; } toast('Could not check the lists already made: ' + (e && e.message || e), 'error', 8000); return; }
+  const open = new Set(); fresh.forEach(function (l) { if (!l.cancelled && (l.exp || 0) > now) Object.keys(l.bids || {}).forEach(function (b) { open.add(b); }); });
+  const clash = d.items.filter(function (it) { return open.has(it.e.b.id); }).length;
+  if (clash) { if (btn) { btn.disabled = false; btn.textContent = 'Assign to ' + d.auName; } _v283Log = null; _v283LoadLog(true); toast(clash + ' of these households were just put on another open list (other office computer). Press Make again.', 'error', 9000); return; }
+  const bids = {}, upd = {};
+  // this auditor's assignments ended more than 30 days ago: removed (the phone forgets them; the visits stay)
+  const keep = new Set(); fresh.forEach(function (l) { if (l.au === d.au && (l.exp || 0) + 2592000000 >= now) Object.keys(l.bids || {}).forEach(function (b) { keep.add(b); }); });
+  fresh.forEach(function (l) { if (l.au === d.au && (l.exp || 0) + 2592000000 < now) Object.keys(l.bids || {}).forEach(function (b) { if (!keep.has(b)) upd['assign/' + d.au + '/' + b] = null; }); });
+  d.items.forEach(function (it) {
+    const b = it.e.b, t = it.e.L && it.e.A ? 'B' : it.e.L ? 'L' : 'A';
+    bids[b.id] = { t: t, p: _v283Txt(it.p, 120), v: _v283Txt(b.village, 120), tk: _v283Txt(b.taluka, 120) };
+    upd['assign/' + d.au + '/' + b.id] = { l: id, t: t, exp: exp };
+  });
+  upd['lists/' + id] = { id: id, au: d.au, auName: _v283Txt(d.auName, 120), by: u.userId, at: now, exp: exp,
+    partners: d.parts.map(function (p) { return _v283Txt(p, 120); }), n: d.items.length, mix: d.mix, notes: d.notes.map(function (t) { return _v283Txt(t, 300); }), bids: bids };
+  try {
+    await _v283Ref().update(upd);
+    _v283Remember(Object.keys(bids));
+    try { auditLog('create', 'fieldAudit', id, d.auName, 'Field audit list of ' + d.items.length + ' households for ' + d.auName, null); } catch (_) {}
+    toast('List assigned to ' + d.auName + ' (' + d.items.length + ' households)', 'success');
+    _v283Draft = null;
+    if (_v283Log && _v283Log.visits && !_v283Log.err) _v283Log = { lists: [upd['lists/' + id]].concat(fresh).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }), visits: _v283Log.visits }; else _v283Log = null;
+    renderFieldAudit();
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Assign to ' + d.auName; }
+    toast('Could not save the list: ' + (e && e.message || e), 'error', 8000);
+  }
+}
+async function _v283Cancel(id) {
+  const l = (_v283Log && _v283Log.lists || []).find(function (x) { return x.id === id; }); if (!l) return;
+  if (!(await showConfirmModal('Cancel this list? Households not yet visited disappear from the auditor phone. Visits already made - also ones still waiting on the phone - are kept and can still be sent.', { okLabel: 'Cancel the list', danger: true }))) return;
+  // the lists as they are now (the other office laptop may have cancelled or re-listed meanwhile)
+  let fresh = [];
+  try { const ls = await _v283Once(_v283Ref('lists'), 20000); ls.forEach(function (c) { const v = c.val(); if (v && v.id) fresh.push(v); }); }
+  catch (e) { toast('Could not check the lists: ' + (e && e.message || e), 'error', 8000); return; }
+  const lf = fresh.find(function (x) { return x.id === id; });
+  if (!lf || lf.cancelled) { toast('This list was already cancelled (other office computer).', 'error', 6000); _v283Log = null; _v283LoadLog(true); return; }
+  const now = (typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now(), upd = { ['lists/' + id + '/cancelled']: now };
+  // ended now, not deleted: a visit made before this and still waiting on the phone is accepted for 30 days (rules)
+  const newer = new Set(); fresh.forEach(function (x) { if (x.id !== id && x.au === l.au && !x.cancelled && (x.at || 0) > (l.at || 0)) Object.keys(x.bids || {}).forEach(function (b) { newer.add(b); }); });
+  Object.keys(l.bids || {}).forEach(function (b) { if (!newer.has(b) && (l.exp || 0) > now) upd['assign/' + l.au + '/' + b + '/exp'] = now; });
+  try {
+    await _v283Ref().update(upd); toast('List cancelled', 'success');
+    if (_v283Log && _v283Log.lists) { _v283Log.lists = fresh.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); const x = _v283Log.lists.find(function (q) { return q.id === id; }); if (x) x.cancelled = now; } else _v283Log = null;
+    renderFieldAudit();
+  }
+  catch (e) { toast('Could not cancel: ' + (e && e.message || e), 'error', 8000); }
+}
+async function _v283LoadLog(force) {
+  if (_v283LogBusy) return; _v283LogBusy = true;
+  try {
+    const [ls, vs] = await Promise.all([_v283Once(_v283Ref('lists')), _v283Once(_v283Ref('visits'))]);
+    const lists = []; ls.forEach(function (c) { const v = c.val(); if (v && v.id) lists.push(v); });
+    lists.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    const visits = []; vs.forEach(function (c) { c.forEach(function (x) { const v = x.val(); if (v && v.bid) visits.push(v); }); });
+    visits.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    _v283Log = { lists: lists, visits: visits };
+    const all = []; lists.forEach(function (l) { Object.keys(l.bids || {}).forEach(function (b) { all.push(b); }); }); _v283Remember(all);
+  } catch (e) { _v283Log = { lists: [], visits: [], err: (e && e.message) || String(e) }; }
+  _v283LogBusy = false;
+  const el = document.getElementById('v283-log'); if (el) el.innerHTML = _v283LogHtml();
+}
+var _v283Lf = '';
+function _v283LogHtml() {
+  const L = _v283Log; if (!L) return '';
+  if (L.err) return '<div style="color:#991B1B;font-size:13px">Could not read the audit log (' + _v283E(L.err) + '). If the new rules are not published yet, this is expected.</div>';
+  const td = 'padding:6px 8px;border-bottom:1px solid #F3F4F6;font-size:12px;text-align:left;vertical-align:top';
+  let h = '<div style="font-size:12px;font-weight:600;margin:4px 0 6px">Visits (' + L.visits.length + ')</div>';
+  if (!L.visits.length) h += '<div style="font-size:13px;color:var(--gray2)">No visits yet.</div>';
+  else {
+    h += '<table style="width:100%;border-collapse:collapse"><tr><th style="' + td + '">When</th><th style="' + td + '">Auditor</th><th style="' + td + '">Partner</th><th style="' + td + '">Household</th><th style="' + td + '">Type</th><th style="' + td + '">Rating</th><th style="' + td + '">Follow-up</th><th style="' + td + '"></th></tr>';
+    L.visits.forEach(function (v) {
+      h += '<tr><td style="' + td + '">' + _v283E(_v283Day(v.at)) + '</td><td style="' + td + '">' + _v283E(v.auName) + '</td><td style="' + td + '">' + _v283E(v.p) + '</td><td style="' + td + '">'
+        + _v283E(v.name) + '<br><span style="color:var(--gray2)">' + _v283E(v.bid) + ' · ' + _v283E(v.village) + '</span></td><td style="' + td + '">' + _v283TypeName(v.t) + '</td><td style="' + td + '">' + _v283Rating(v.rating)
+        + '</td><td style="' + td + '">' + _v283E(v.follow || '') + '</td><td style="' + td + '"><button class="btn" style="font-size:11px;padding:3px 8px" onclick="_v283Sheet(\'' + _v2610js(v.bid) + '\',\'' + _v2610js(v.id) + '\')">Sheet</button></td></tr>';
+    });
+    h += '</table>';
+  }
+  h += '<div style="font-size:12px;font-weight:600;margin:16px 0 6px">Lists (' + L.lists.length + ')</div>';
+  L.lists.forEach(function (l) {
+    const bids = Object.keys(l.bids || {}), done = bids.filter(function (b) { return L.visits.some(function (v) { return v.bid === b && v.list === l.id; }); }).length;
+    const state = l.cancelled ? 'cancelled' : (l.exp < Date.now() ? 'ended' : 'open until ' + _v283Day(l.exp).replace(/,.*/, ''));
+    h += '<div style="font-size:12px;padding:6px 0;border-bottom:1px solid #F3F4F6">' + _v283E(_v283Day(l.at)) + ' · ' + _v283E(l.auName) + ' · ' + _v283E((l.partners || []).join(', ')) + ' · ' + bids.length + ' households · ' + done + ' visited · ' + state
+      + (!l.cancelled && l.exp > Date.now() ? ' <button class="btn" style="font-size:11px;padding:2px 8px;margin-left:6px" onclick="_v283Cancel(\'' + _v2610js(l.id) + '\')">Cancel list</button>' : '') + '</div>';
+  });
+  return h;
+}
+// the household card (office): its visits, when it was ever on a list
+async function _v283DrawerVisits(bid) {
+  try {
+    const u = currentUser(); if (!u || u.role !== 'admin' || !_v283AudOn() || !_v283WasListed(bid)) return;
+    const body = document.getElementById('dr-body'); if (!body) return;
+    const s = await _v283Once(_v283Ref('visits/' + bid), 10000);
+    const vs = []; s.forEach(function (c) { const v = c.val(); if (v && v.bid === bid) vs.push(v); });
+    if (!vs.length) return;
+    vs.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    window._v283DrV = {}; vs.forEach(function (v) { window._v283DrV[v.bid + '/' + v.id] = v; });
+    // the card may have been closed or another household opened while this was read
+    const box = document.getElementById('dr-body'), sub = document.getElementById('dr-sub');
+    if (!box || !sub || String(sub.textContent || '').indexOf(bid + ' ') !== 0) return;
+    const wrap = document.createElement('div'); wrap.id = 'v283-dr';
+    wrap.innerHTML = vs.map(function (v, i) {
+      return '<details ' + (i === 0 ? 'open' : '') + ' style="border:1px solid #E5E7EB;border-radius:10px;margin-top:14px"><summary style="padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px">'
+        + '<span><b>Field visit</b> · ' + _v283E(_v283Day(v.at)) + ' · ' + _v283E(v.auName) + ' · office only</span>' + _v283Rating(v.rating) + '</summary>'
+        + '<div style="padding:4px 12px 12px">' + _v283SheetBody(v, true) + '<button class="btn" style="margin-top:10px" onclick="_v283Sheet(\'' + _v2610js(v.bid) + '\',\'' + _v2610js(v.id) + '\')">Observation sheet (PDF)</button></div></details>';
+    }).join('');
+    const old = document.getElementById('v283-dr'); if (old) old.remove();
+    box.appendChild(wrap);
+  } catch (e) { console.warn('[V28.3] card visits:', e && e.message); }
+}
+// the observation sheet - one page; both the card and the PDF use it
+function _v283SheetBody(v, compact) {
+  const r = function (k, x) { return '<tr><td style="color:#6B7280;padding:2px 10px 2px 0;width:42%">' + _v283E(k) + '</td><td style="padding:2px 0">' + (x == null || x === '' ? '—' : _v283E(x)) + '</td></tr>'; };
+  const sec = function (t) { return '<div style="font-size:12px;font-weight:700;margin:10px 0 4px;padding-bottom:2px;border-bottom:1px solid #D1D5DB">' + t + '</div>'; };
+  const p = function (k, x) { return '<div style="margin-top:4px"><span style="color:#6B7280">' + _v283E(k) + ': </span>' + (x ? _v283E(x) : '—') + '</div>'; };
+  let h = '<div style="font-size:12px;line-height:1.5">';
+  if (!compact) h += sec('1. Beneficiary') + '<table style="width:100%;border-collapse:collapse">' + r('Name', v.name) + r('ID', v.bid) + r('Village', [v.village, v.taluka].filter(Boolean).join(', ')) + r('Partner', v.p)
+    + r('Visited', _v283Day(v.at)) + r('Auditor', v.auName) + r('Met', v.met) + r('Chosen by', 'Random list (office)') + '</table>';
+  h += p('Visitor\'s remarks', v.remarks) + p('Biggest change, in their words', v.change) + p('Biggest problem now', v.problem);
+  if (v.t !== 'A') {
+    h += sec((compact ? '' : '2. ') + 'Support received') + '<table style="width:100%;border-collapse:collapse">';
+    (v.sup || []).filter(function (s) { return s && s.what; }).forEach(function (s) {
+      h += r(s.what + (s.qty ? ' × ' + s.qty : ''), s.got !== 'Yes' ? (s.got ? 'Not received' : '') : s.seen !== 'Yes' ? (s.seen ? 'Not seen today' : 'Received') : (s.cond || 'Seen'));
+    });
+    const m = _v283Sums(v);
+    h += '</table>' + sec((compact ? '' : '3. ') + 'Income') + '<table style="width:100%;border-collapse:collapse">';
+    (v.sales || []).filter(function (s) { return s && (s.what || s.amt); }).forEach(function (s) { h += r('Sold: ' + (s.what || '-') + (String(s.qty || '').trim() !== '' ? ' (' + s.qty + ' × ₹ ' + _v283N(_v283Num(s.amt)) + ')' : ''), '₹ ' + _v283N(_v283LineTotal(s))); });
+    h += r('Income before the project', '₹ ' + _v283N(m.bef)) + r('Total sales (A)', '₹ ' + _v283N(m.A)) + r('Costs (B)', '₹ ' + _v283N(m.B)) + r('Income now (A − B)', '₹ ' + _v283N(m.now)) + r('Extra income', '₹ ' + _v283N(m.ex));
+    if (v.cmp) h += r('In the app: before / latest', (v.appBase != null ? '₹ ' + _v283N(v.appBase) : '—') + ' / ' + (v.appNow != null ? '₹ ' + _v283N(v.appNow) : '—')) + r('Matches the app', v.match);
+    h += r('Income claim', v.claim) + '</table>';
+    h += sec((compact ? '' : '4. ') + 'Support from partner') + '<table style="width:100%;border-collapse:collapse">' + r('Training', v.train) + r('Staff visits', v.visits) + r('Still doing the activity', v.still) + r('Can continue alone', v.cont) + '</table>';
+  }
+  if (v.t !== 'L') {
+    h += sec((compact ? '' : '5. ') + 'Government schemes') + '<table style="width:100%;border-collapse:collapse">';
+    (v.sch || []).forEach(function (s) { h += r(s.s, (s.get ? (s.get === 'Yes' ? 'Getting it' + (s.amt ? ' · ₹ ' + _v283N(_v283Num(s.amt)) + ' a year' : '') : 'Not getting it') : '—') + (s.help ? ' · partner helped: ' + s.help : '')); });
+    h += '</table>';
+  }
+  h += sec((compact ? '' : '6. ') + 'Overall') + '<table style="width:100%;border-collapse:collapse">' + r('Rating', v.rating) + r('Follow-up needed', v.follow) + r('Photos', (v.photos || []).length ? (v.photos.length + ' attached') : '') + '</table>';
+  if ((v.photos || []).length) h += '<div style="display:flex;gap:6px;margin-top:6px">' + v.photos.map(function (p) { return '<img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' crossorigin="anonymous" style="width:110px;height:80px;object-fit:cover;border:1px solid #D1D5DB;border-radius:4px">'; }).join('') + '</div>';
+  return h + '</div>';
+}
+// ── photos with no signal: kept on the phone (IndexedDB, never localStorage - too small), uploaded before the visit is sent.
+// Cloudinary only, as every app photo: 0 Firebase.
+function _v283Idb() {
+  if (window._v283IdbP) return window._v283IdbP;
+  window._v283IdbP = new Promise(function (res, rej) {
+    let r; try { r = indexedDB.open('krsf_v283_photos', 1); } catch (e) { window._v283IdbP = null; rej(e); return; }
+    r.onupgradeneeded = function () { r.result.createObjectStore('p'); };
+    r.onsuccess = function () { res(r.result); }; r.onerror = function () { window._v283IdbP = null; rej(r.error || new Error('phone storage not available')); };
+  });
+  return window._v283IdbP;
+}
+async function _v283IdbDo(mode, fn) {
+  const db = await _v283Idb();
+  return new Promise(function (res, rej) { const t = db.transaction('p', mode); const st = t.objectStore('p'); let out; const q = fn(st);
+    if (q) q.onsuccess = function () { out = q.result; }; t.oncomplete = function () { res(out); }; t.onerror = t.onabort = function () { rej(t.error || new Error('phone storage')); }; });
+}
+async function _v283Upload(dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const form = new FormData(); form.append('file', blob, 'audit.jpg'); form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  // weak village signal can hang a request for minutes: given up after 45 s (tried again on the next send)
+  const ac = (typeof AbortController === 'function') ? new AbortController() : null; const tm = ac ? setTimeout(function () { ac.abort(); }, 45000) : 0;
+  let resp; try { resp = await fetch('https://api.cloudinary.com/v1_1/' + CLOUDINARY_CLOUD_NAME + '/image/upload', ac ? { method: 'POST', body: form, signal: ac.signal } : { method: 'POST', body: form }); }
+  finally { if (tm) clearTimeout(tm); }
+  if (!resp.ok) { const er = new Error('upload failed (HTTP ' + resp.status + ')'); er.status = resp.status; throw er; }
+  const j = await resp.json(); if (!j.public_id) throw new Error('no photo ID returned');
+  return String(j.public_id).slice(0, 200);
+}
+// every photo of a waiting visit that is still on the phone: uploaded; true when none is left
+async function _v283SendPhotos(vid) {
+  const out = _v283Get('out', {}), v = out[vid]; if (!v) return false;
+  for (const p of (v.photos || []).slice()) {
+    if (!/^local:/.test(p)) continue;
+    const data = await _v283IdbDo('readonly', function (st) { return st.get(p); });
+    let id = null;
+    if (data) {
+      try { id = await _v283Upload(data); }
+      catch (e) { if (!(e && (e.status === 400 || e.status === 413 || e.status === 415))) throw e; }   // only a bad file is final; anything else (no signal, service down, limits): kept and tried later
+    }
+    // the phone copy is gone (phone storage cleared) or the photo service refuses this file for good: the visit goes
+    // without that photo rather than never (its text is what matters); counted in 'lost'
+    if (!id) {
+      _v283Dropped.add(p);   // left out of the visit, but its phone copy is kept (never deleted below)
+      console.warn('[V28.3] photo dropped from visit', vid, data ? 'refused by the photo service' : 'not found on this phone');
+      const drop = function (a) { return (a || []).filter(function (x) { return x !== p; }); };
+      const o3 = _v283Get('out', {}); if (o3[vid] && (o3[vid].photos || []).indexOf(p) >= 0) { o3[vid].photos = drop(o3[vid].photos); o3[vid].lost = (+o3[vid].lost || 0) + 1; _v283Put('out', o3); }
+      const d3 = _v283Get('draft', {}); Object.keys(d3).forEach(function (b) { if (d3[b] && d3[b].f && Array.isArray(d3[b].f.photos)) d3[b].f.photos = drop(d3[b].f.photos); }); _v283Put('draft', d3);
+      if (_v283S && _v283S.f && Array.isArray(_v283S.f.photos)) _v283S.f.photos = drop(_v283S.f.photos);
+      if (_v283S) _v283S.msg = 'A photo of a waiting visit could not be sent and was left out. The visit itself is sent.';
+      continue;
+    }
+    // put the photo's ID in place of the phone copy, in the waiting visit and in an open draft of it
+    const o2 = _v283Get('out', {}); if (o2[vid]) { o2[vid].photos = (o2[vid].photos || []).map(function (x) { return x === p ? id : x; }); _v283Put('out', o2); }
+    const d = _v283Get('draft', {}); Object.keys(d).forEach(function (b) { if (d[b] && d[b].f && Array.isArray(d[b].f.photos)) d[b].f.photos = d[b].f.photos.map(function (x) { return x === p ? id : x; }); }); _v283Put('draft', d);
+    if (_v283S && _v283S.f && Array.isArray(_v283S.f.photos)) _v283S.f.photos = _v283S.f.photos.map(function (x) { return x === p ? id : x; });
+    // uploaded: its phone copy is freed now (a later failed send never leaves it behind), unless something still points at it
+    if ((JSON.stringify(_v283Get('out', {})) + JSON.stringify(_v283Get('draft', {}))).indexOf(p) < 0) { try { await _v283IdbDo('readwrite', function (st) { return st.delete(p); }); } catch (_) {} }
+  }
+  return !((_v283Get('out', {})[vid] || {}).photos || []).some(function (x) { return /^local:/.test(x); });
+}
+// a photo still on the phone: its picture is filled in from phone storage after drawing (survives a reload)
+function _v283Lp(p) { return /^local:/.test(String(p)) ? ' data-lp="' + _v283E(p) + '"' : ''; }
+function _v283FillLocal(root) {
+  try {
+    (root || document).querySelectorAll('img[data-lp]').forEach(function (im) {
+      const k = im.getAttribute('data-lp'), T = (window._v283Thumb = window._v283Thumb || {});
+      if (T[k]) { im.src = T[k]; return; }
+      _v283IdbDo('readonly', function (st) { return st.get(k); }).then(function (d) { if (d) { T[k] = d; im.src = d; } }).catch(function () {});
+    });
+  } catch (_) {}
+}
+function _v283Photo(pid) {
+  if (/^local:/.test(String(pid))) return (window._v283Thumb && window._v283Thumb[pid]) || 'data:image/gif;base64,R0lGODlhAQABAIAAAMzMzAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';   // kept on the phone, not sent yet
+  return 'https://res.cloudinary.com/' + CLOUDINARY_CLOUD_NAME + '/image/upload/w_400,q_auto:eco,f_webp/' + encodeURIComponent(String(pid)).replace(/%2F/g, '/'); }
+// one visit's sheet in a window, with Download PDF (the PDF maker is fetched only on this tap)
+async function _v283Sheet(bid, vid) {
+  let v = (window._v283DrV && window._v283DrV[bid + '/' + vid]) || null;   // the household card's own copy
+  if (!v && _v283Log) v = (_v283Log.visits || []).find(function (x) { return x.bid === bid && x.id === vid; });
+  if (!v) { try { const s = await _v283Once(_v283Ref('visits/' + bid + '/' + vid)); v = s.val(); } catch (_) {} }
+  if (!v) { toast('Visit not found', 'error'); return; }
+  let ov = document.getElementById('v283-sheet-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'v283-sheet-ov'; ov.className = 'overlay open'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;overflow:auto;padding:20px'; document.body.appendChild(ov); }
+  ov.style.display = 'block';
+  ov.innerHTML = '<div style="max-width:760px;margin:0 auto;background:#fff;border-radius:10px;padding:14px"><div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px">'
+    + '<button class="btn btn-primary" id="v283-pdf">Download PDF</button><button class="btn" onclick="document.getElementById(\'v283-sheet-ov\').remove()">Close</button></div>'
+    + '<div id="v283-sheet" style="background:#fff;color:#111;padding:18px 22px;width:700px;max-width:100%;box-sizing:border-box">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111;padding-bottom:8px"><div style="display:flex;gap:10px;align-items:center">'
+    + '<img src="' + _v283E(typeof _v283Logo === 'function' ? _v283Logo() : '') + '" crossorigin="anonymous" onerror="this.style.display=\'none\'" style="height:40px">'
+    + '<div><div style="font-size:16px;font-weight:700">Field audit observation sheet</div><div style="font-size:12px;color:#6B7280">Dr. K. R. Shroff Foundation</div></div></div>'
+    + '<div style="text-align:right">' + _v283Rating(v.rating) + '<div style="font-size:11px;color:#6B7280;margin-top:3px">Follow-up: ' + _v283E(v.follow || '—') + '</div></div></div>'
+    + _v283SheetBody(v, false)
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px"><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#6B7280">Auditor</div><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#6B7280">KRSF office</div></div>'
+    + '<div style="font-size:10px;color:#6B7280;margin-top:12px">Generated from the KRSF app on ' + _v283E(_v283Day(Date.now())) + ' · ' + _v283E(v.bid) + '</div></div></div>';
+  document.getElementById('v283-pdf').onclick = function () { _v283Pdf(v); };
+}
+function _v283LoadPdfLib() {
+  if (window.html2pdf) return Promise.resolve();
+  if (window._v283PdfP) return window._v283PdfP;
+  window._v283PdfP = new Promise(function (res, rej) {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';   // same library host as the app's other libraries
+    s.onload = function () { res(); }; s.onerror = function () { window._v283PdfP = null; rej(new Error('Could not load the PDF maker - check the internet connection.')); };
+    document.head.appendChild(s);
+  });
+  return window._v283PdfP;
+}
+async function _v283Pdf(v) {
+  const b = document.getElementById('v283-pdf'); if (b) { b.disabled = true; b.textContent = 'Making PDF…'; }
+  try {
+    await _v283LoadPdfLib();
+    const el = document.getElementById('v283-sheet');
+    await window.html2pdf().set({ margin: 8, filename: 'Field-audit-' + String(v.bid).replace(/[^A-Za-z0-9-]/g, '') + '-' + new Date(v.at || Date.now()).toISOString().slice(0, 10) + '.pdf',
+      image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['avoid-all'] } }).from(el).save();
+  } catch (e) { toast((e && e.message) || 'PDF failed', 'error', 8000); }
+  if (b) { b.disabled = false; b.textContent = 'Download PDF'; }
+}
+// Admin -> Users: an auditor only once the V28.3 rules are live (without them the role reads everything)
+async function _v283AudRulesLive() {
+  try { const u = currentUser(); await _v283Once(_v283Ref('assign/' + (u.userId || u.id)), 8000); return true; }
+  catch (e) { return false; }
+}
+
+// ── the auditor's phone ───────────────────────────────────────────────────────
+var _v283S = null;   // screen state
+// the server's clock on the phone, also with no signal after a restart (the last known difference is kept on the phone):
+// whether a list is still open is judged by the same clock the database judges a visit by
+var _v283OffSaved = null;
+function _v283Now() {
+  try {
+    if (typeof _v19ServerOffsetMs === 'number') {
+      if (_v283OffSaved !== _v19ServerOffsetMs) { _v283OffSaved = _v19ServerOffsetMs; try { localStorage.setItem('krsf_v283_off', String(_v19ServerOffsetMs)); } catch (_) {} }
+      return Date.now() + _v19ServerOffsetMs;
+    }
+    const o = Number(localStorage.getItem('krsf_v283_off')); return Date.now() + (isFinite(o) ? o : 0);
+  } catch (_) { return Date.now(); }
+}
+function _v283K(n) { const u = currentUser() || {}; return 'krsf_v283_' + n + '_' + (u.userId || u.id || 'x'); }
+function _v283Get(n, d) { try { const x = JSON.parse(localStorage.getItem(_v283K(n)) || 'null'); return x == null ? d : x; } catch (_) { return d; } }
+function _v283Put(n, v) { try { localStorage.setItem(_v283K(n), JSON.stringify(v)); return true; } catch (_) { return false; } }
+function _v283Online() { try { return navigator.onLine !== false && !!(FB && FB.db); } catch (_) { return false; } }
+// sign-out: the normal one, then a fresh page (the auditor screen hid the normal app; a reload brings it back clean).
+// Unsent visits stay on the phone (keys krsf_v283_out_<uid>, never wiped) and go after the next sign-in.
+async function _v283Logout() {
+  try {
+    const n = Object.keys(_v283Get('out', {})).length;
+    if (n && !(await showConfirmModal(n + ' visit' + (n === 1 ? ' has' : 's have') + ' not been sent yet. They stay on this phone and are sent after you sign in again on this phone. Sign out?', { okLabel: 'Sign out', title: 'Visits waiting to send' }))) return;
+    if (n) _v215Forcing = true;   // already asked above: doLogout asks nothing more (else its own 'Sign out now?')
+    await doLogout();
+  } catch (e) { console.warn('[V28.3] sign-out', e && e.message); }
+  finally { try { _v215Forcing = false; } catch (_) {} }
+  if (!currentUser()) { try { location.reload(); } catch (_) {} }
+}
+function _v283Logo() { try { const i = document.querySelector('img.logo-icon'); return (i && i.src) || ''; } catch (_) { return ''; } }
+function mountAuditorApp() {
+  document.body.dataset.shell = 'audit';
+  try {
+    const sb = document.getElementById('sidebar'); if (sb) sb.style.display = 'none';
+    const tb = document.querySelector('.topbar'); if (tb) tb.style.display = 'none';
+    const main = document.querySelector('main') || document.getElementById('content'); if (main && main.parentElement) main.parentElement.style.display = 'none';
+    document.querySelectorAll('.mob-bottom-nav,#enroll-btn-mobile,.mob-filter-row').forEach(function (e) { e.style.display = 'none'; });
+  } catch (_) {}
+  let root = document.getElementById('v283-aud-root');
+  if (!root) {
+    root = document.createElement('div'); root.id = 'v283-aud-root';
+    root.style.cssText = 'position:fixed;inset:0;background:#F9FAFB;z-index:9000;overflow-y:auto;font-family:var(--font,system-ui);-webkit-overflow-scrolling:touch';
+    document.body.appendChild(root);
+    root.addEventListener('click', _v283Click); root.addEventListener('input', _v283Input); root.addEventListener('change', _v283Change);
+  }
+  root.style.display = 'block';
+  _v283S = { scr: 'list', open: {}, flt: '', cur: null, step: 0, err: '', busy: false, msg: '' };
+  _v283Render();
+  _v283Refresh(false);
+  // the fleet version switch, as every other login has it (reads _minVersion only, ~20 B)
+  _v283Ready().then(function () { try { if (typeof _v343VersionCheck === 'function') _v343VersionCheck(); } catch (_) {} });
+  if (!window._v283PumpT) { window._v283PumpT = setInterval(_v283Pump, 30000); window.addEventListener('online', function () { setTimeout(_v283Pump, 2000); }); }
+  setTimeout(_v283Pump, 3000);
+}
+// the database and the restored sign-in, before any read or send (the opening mounts this screen before either)
+async function _v283Ready() {
+  for (let i = 0; i < 120 && !(typeof FB === 'object' && FB && FB.db); i++) await new Promise(function (r) { setTimeout(r, 250); });
+  try { if (FB && FB.authReady) await FB.authReady; } catch (_) {}
+  return !!(FB && FB.db);
+}
+// the auditor's list: own assignment, then each household + its scheme record once (kept on the phone), its visits
+async function _v283Refresh(manual) {
+  if (!_v283S || _v283S.busy) return;
+  _v283S.busy = true;   // taken before any wait: the opening's update and a Refresh tap never run side by side
+  const ready = await _v283Ready();
+  if (!ready && !manual) { _v283S.busy = false; setTimeout(function () { _v283Refresh(false); }, 15000); return; }
+  if (!_v283Online()) { _v283S.busy = false; if (manual) { _v283S.msg = 'No signal - showing the list saved on this phone.'; _v283Render(); } return; }
+  _v283S.msg = manual ? 'Updating…' : ''; _v283Render();
+  const u = currentUser();
+  try {
+    // its own account (~300 B): marked inactive or no longer an auditor -> signed out (the normal app's check needs the
+    // whole users list, which this screen never reads)
+    try {
+      const me = (await _v283Once(fbRef('users/' + u.userId), 20000)).val();
+      if (me && (me.inactive || me.role !== 'auditor')) {
+        window._v283Gone = true; _v283S.busy = false;
+        // unsent work wins (as the normal app's V21.5 rule): waiting visits go first, then the sign-out (_v283Pump)
+        if (Object.keys(_v283Get('out', {})).length) { _v283S.msg = 'This account is no longer an active auditor. The visits waiting on this phone are sent first, then it signs out.'; _v283Render(); _v283Pump(); return; }
+        _v283GoneOut();
+        return;
+      }
+    } catch (_) {}
+    const s = await _v283Once(_v283Ref('assign/' + u.userId), 20000);
+    const asg = s.val() || {};
+    Object.keys(asg).forEach(function (b) { if (asg[b] && asg[b].exp && asg[b].exp + 2592000000 < _v283Now()) delete asg[b]; });   // ended over 30 days ago: forgotten, never read again
+    _v283Put('asg', asg);   // kept at once; each household below is kept as soon as it is read (a closed app keeps what came)
+    const hh = _v283Get('hh', {});
+    const vis = _v283Get('vis', {});
+    for (const bid of Object.keys(asg)) {
+      if (!hh[bid] || hh[bid].l !== asg[bid].l) {   // read once per list: a household listed again is read again
+        if (asg[bid] && asg[bid].exp && asg[bid].exp < _v283Now()) continue;   // ended before it reached this phone: never shown
+        let b = null;
+        try { const bs = await _v283Once(fbRef('beneficiaries/' + bid), 20000); b = bs.val(); }
+        catch (e) { console.warn('[V28.3] household not read:', bid, e && e.message); continue; }   // one refusal never stops the rest
+        if (!b) continue;
+        let rows = [];
+        try {
+          const as = await _v283Once(fbRef('advocacy').orderByChild('bid').equalTo(bid), 20000);
+          const recs = []; as.forEach(function (c) { const a = c.val(); if (a && a.bid === bid) recs.push(a); });
+          // the app's one counting rule (_advLatestRowsAll: last entry per scheme wins) - the same "received" the office counted
+          _advLatestRowsAll(recs).forEach(function (r) { if (r && r.__bid === bid && r.scheme && _advNormStatus(r) === 'Benefits Received' && rows.indexOf(r.scheme) < 0) rows.push(r.scheme); });
+        } catch (e) { console.warn('[V28.3] scheme records not read:', bid, e && e.message); continue; }   // read again next Update
+        const log = Array.isArray(b.incomeLog) ? b.incomeLog.filter(function (x) { return x && typeof x.amount === 'number'; }) : [];
+        hh[bid] = { id: bid, name: _v283Txt(b.name, 120), village: _v283Txt(b.village, 120), taluka: _v283Txt(b.taluka, 120), district: _v283Txt(b.district, 120), ngo: _v283Txt(b.ngo, 120),
+          phone: _v283Txt(b.phone, 20), status: b.status || '', base: (typeof b.baseIncome === 'number') ? b.baseIncome : null,
+          now: (typeof b.endIncome === 'number') ? b.endIncome : (log.length ? log[log.length - 1].amount : null), schemes: rows, l: asg[bid].l };
+        _v283Put('hh', hh);
+      }
+      try {
+        const vs = await _v283Once(_v283Ref('visits/' + bid), 20000);
+        vs.forEach(function (c) { const v = c.val(); if (v && v.bid === bid && v.au === u.userId && v.list === asg[bid].l) { const o = vis[bid]; if (!o || o.list !== v.list || (v.ed || v.at || 0) >= (o.ed || o.at || 0)) vis[bid] = v; } });
+      } catch (_) {}
+    }
+    // forget households no longer assigned (their visits stay in the database)
+    Object.keys(hh).forEach(function (b) { if (!asg[b]) delete hh[b]; });
+    // a visit sent while this ran is newer than what was read at the start: keep it
+    const vis2 = _v283Get('vis', {});
+    Object.keys(vis2).forEach(function (b) { const n = vis2[b], o = vis[b]; if (n && asg[b] && n.list === asg[b].l && (!o || (n.ed || 0) > (o.ed || 0))) vis[b] = n; });
+    _v283Put('asg', asg); _v283Put('hh', hh); _v283Put('vis', vis); _v283Put('at', Date.now());
+    _v283S.msg = manual ? 'List updated.' : '';
+  } catch (e) {
+    _v283S.msg = 'Could not update the list (' + ((e && e.message) || e) + '). Showing the list saved on this phone.';
+  }
+  _v283S.busy = false; if (_v283S.scr !== 'visit') _v283Render();
+}
+function _v283Items() {
+  const asg = _v283Get('asg', {}), hh = _v283Get('hh', {}), vis = _v283Get('vis', {}), out = _v283Get('out', {}), now = _v283Now();
+  const items = [];
+  const seen = new Set();
+  Object.keys(asg).forEach(function (bid) {
+    const a = asg[bid], h = hh[bid]; if (!h) return;
+    const pend = Object.values(out).filter(function (v) { return v.bid === bid && v.list === a.l; }).sort(function (x, y) { return (y.at || 0) - (x.at || 0); })[0];
+    const v = pend || (vis[bid] && vis[bid].list === a.l ? vis[bid] : null);   // a visit of an earlier list is not this list's visit
+    if (!v && a.exp && a.exp < now) return;   // not visited within 15 days: drops off
+    if (!pend && a.exp && a.exp + 2592000000 < now) return;   // a visited one stays 30 days after the end
+    items.push({ bid: bid, a: a, h: h, v: v, wait: !!pend });
+    if (pend) seen.add(pend.id);
+  });
+  // a visit still waiting whose household is no longer on this list (cancelled, or listed again): shown, read only
+  Object.values(out).forEach(function (v) {
+    if (!v || !v.bid || seen.has(v.id)) return;
+    items.push({ bid: v.bid, a: { l: v.list, t: v.t, exp: 0 }, h: { id: v.bid, name: v.name, village: v.village, taluka: v.taluka, ngo: v.p, schemes: [] }, v: v, wait: true, old: true });
+  });
+  return items;
+}
+function _v283Blank(it) {
+  const h = it.h;
+  return { met: '', sup: [{ what: '', qty: '', got: '', seen: '', cond: '' }], before: '', sales: [{ what: '', qty: '', amt: '' }], costs: '', cmp: false, match: '', claim: '',
+    train: '', visits: '', still: '', cont: '', sch: (h.schemes || []).map(function (s) { return { s: s, get: '', help: '', amt: '' }; }), change: '', problem: '', remarks: '', photos: [], rating: '', follow: '' };
+}
+function _v283Steps(t) { return ['ben'].concat(t !== 'A' ? ['sup', 'inc', 'par'] : [], t !== 'L' ? ['sch'] : [], ['fnd']); }
+var _V283_SN = { ben: 'Beneficiary', sup: 'Support received', inc: 'Income', par: 'Support from partner', sch: 'Government schemes', fnd: 'What we found' };
+function _v283Btn(k, arr, f) {
+  const cur = _v283GetP(f, k);
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px">' + arr.map(function (x) {
+    const on = cur === x;
+    return '<button data-a="set" data-k="' + k + '" data-v="' + _v283E(x) + '" style="font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid ' + (on ? '#1D4ED8' : '#D1D5DB') + ';background:' + (on ? '#DBEAFE' : '#fff') + ';color:' + (on ? '#1E3A8A' : '#111') + '">' + _v283E(x) + '</button>';
+  }).join('') + '</div>';
+}
+function _v283In(k, f, ph, num) { return '<input data-k="' + k + '" ' + (num ? 'inputmode="numeric" ' : '') + 'value="' + _v283E(_v283GetP(f, k) == null ? '' : _v283GetP(f, k)) + '" placeholder="' + _v283E(ph) + '" maxlength="' + (num ? 12 : 120) + '" style="width:100%;box-sizing:border-box;font-size:15px;padding:9px 10px;border:1px solid #D1D5DB;border-radius:8px">'; }
+function _v283Ta(k, f, ph) { return '<textarea data-k="' + k + '" maxlength="' + _V283_TXT + '" placeholder="' + _v283E(ph) + '" style="width:100%;box-sizing:border-box;min-height:70px;font-size:15px;padding:9px 10px;border:1px solid #D1D5DB;border-radius:8px">' + _v283E(_v283GetP(f, k) || '') + '</textarea>'; }
+function _v283GetP(o, p) { return String(p).split('.').reduce(function (x, k) { return x == null ? x : x[k]; }, o); }
+function _v283SetP(o, p, val) { const k = String(p).split('.'); let x = o; for (let i = 0; i < k.length - 1; i++) { if (x[k[i]] == null) x[k[i]] = {}; x = x[k[i]]; } x[k[k.length - 1]] = val; }
+var _V283_LB = 'display:block;font-size:13px;font-weight:600;margin:14px 0 6px';
+function _v283Render() {
+  const root = document.getElementById('v283-aud-root'); if (!root || !_v283S) return;
+  const u = currentUser() || {};
+  let h = '<div style="background:var(--navy,#1E3A5F);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2">'
+    + '<div><div style="font-size:11px;opacity:.75">KRSF•MITRA · Field audit</div><div style="font-size:14px;font-weight:600">' + _v283E(u.fullName || u.username || '') + '</div></div>'
+    + '<div style="display:flex;gap:8px"><button data-a="refresh" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font-size:13px">' + (_v283S.busy ? 'Updating…' : 'Refresh') + '</button>'
+    + '<button data-a="logout" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font-size:13px">Sign out</button></div></div>';
+  const out = _v283Get('out', {}), nOut = Object.keys(out).length;
+  if (nOut) h += '<div style="background:#FEF3C7;color:#92400E;font-size:13px;padding:8px 16px">' + nOut + ' visit' + (nOut > 1 ? 's' : '') + ' waiting to send - ' + (navigator.onLine === false ? 'no signal' : 'sending…') + '</div>';
+  if (_v283S.msg) h += '<div style="background:#EFF6FF;color:#1E3A8A;font-size:13px;padding:8px 16px">' + _v283E(_v283S.msg) + '</div>';
+  h += '<div style="max-width:560px;margin:0 auto;padding:12px 14px 80px">';
+  if (_v283S.scr === 'list') h += _v283ListHtml();
+  else if (_v283S.scr === 'visit') h += _v283FormHtml();
+  else h += _v283CardHtml();
+  root.innerHTML = h + '</div>';
+  _v283FillLocal(root);
+}
+function _v283ListHtml() {
+  const items = _v283Items();
+  if (!items.length) return '<div style="text-align:center;color:#6B7280;padding:48px 12px;font-size:14px">' + (_v283Get('at', 0) ? 'No households on your list right now.' : 'Loading your list…') + '</div>';
+  const parts = Array.from(new Set(items.map(function (i) { return i.h.ngo; }))).sort();
+  const done = items.filter(function (i) { return i.v; }).length;
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px"><div style="font-size:17px;font-weight:700">My audit list</div><span style="font-size:12px;background:#E5E7EB;padding:3px 10px;border-radius:12px">' + done + ' of ' + items.length + ' visited</span></div>';
+  h += '<select data-a="flt" style="width:100%;font-size:15px;padding:9px;border:1px solid #D1D5DB;border-radius:8px;margin-bottom:12px"><option value="">All partners</option>' + parts.map(function (p) { return '<option' + (_v283S.flt === p ? ' selected' : '') + '>' + _v283E(p) + '</option>'; }).join('') + '</select>';
+  const byV = new Map();
+  items.filter(function (i) { return !_v283S.flt || i.h.ngo === _v283S.flt; }).forEach(function (i) { const k = (i.h.village || '-') + '\u0001' + (i.h.ngo || ''); if (!byV.has(k)) byV.set(k, []); byV.get(k).push(i); });
+  let first = true;
+  byV.forEach(function (its, k) {
+    const vk = k.split('\u0001'); if (_v283S.open[k] == null) _v283S.open[k] = first; first = false;
+    const o = _v283S.open[k];
+    h += '<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;margin-bottom:10px;overflow:hidden"><div data-a="tog" data-v="' + _v283E(k) + '" style="display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer">'
+      + '<span style="font-size:14px;width:14px">' + (o ? '▾' : '▸') + '</span><div style="flex:1"><div style="font-size:15px;font-weight:600">' + _v283E(vk[0]) + '</div><div style="font-size:12px;color:#6B7280">' + _v283E(vk[1]) + ' · ' + _v283E(its[0].h.taluka) + '</div></div>'
+      + '<span style="font-size:12px;background:#F3F4F6;padding:2px 9px;border-radius:10px">' + its.filter(function (i) { return i.v; }).length + '/' + its.length + '</span></div>';
+    if (o) its.forEach(function (i) {
+      h += '<div data-a="' + (i.v ? 'card' : 'visit') + '" data-v="' + _v283E(i.bid) + '"' + (i.old ? ' data-o="1"' : '') + ' style="border-top:1px solid #F3F4F6;padding:11px 12px;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><div style="font-size:15px">' + _v283E(i.h.name) + '</div>'
+        + '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:#EEF2FF;color:#3730A3">' + _v283TypeName(i.a.t) + '</span></div>'
+        + '<div style="font-size:12px;color:#6B7280;display:flex;justify-content:space-between;margin-top:2px"><span>' + _v283E(i.bid) + '</span><span>' + (i.v ? _v283Rating(i.v.rating) + ' Visited' + (i.wait ? ' · waiting to send' : '') : 'Not visited') + '</span></div>'
+        + (i.v && i.v.remarks ? '<div style="font-size:12px;color:#6B7280;margin-top:4px">' + _v283E(String(i.v.remarks).slice(0, 80)) + (String(i.v.remarks).length > 80 ? '…' : '') + '</div>' : '') + '</div>';
+    });
+    h += '</div>';
+  });
+  return h;
+}
+function _v283Head(it, sub) {
+  return '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><button data-a="back" aria-label="Back" style="font-size:16px;padding:6px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">←</button>'
+    + '<div style="flex:1"><div style="font-size:16px;font-weight:700">' + _v283E(it.h.name) + '</div><div style="font-size:12px;color:#6B7280">' + _v283E(it.bid) + ' · ' + _v283E(it.h.village) + '</div>' + (sub || '') + '</div>'
+    + '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:#EEF2FF;color:#3730A3">' + _v283TypeName(it.a.t) + '</span></div>';
+}
+// the open item: a household can show twice (this list + an old list's visit still waiting) - curOld tells which
+function _v283Cur() { return _v283Items().find(function (i) { return i.bid === _v283S.cur && !!i.old === !!_v283S.curOld; }) || null; }
+function _v283FormHtml() {
+  const it = _v283Cur(); if (!it) { _v283S.scr = 'list'; return _v283ListHtml(); }
+  const f = _v283S.f, st = _v283Steps(it.a.t), k = st[_v283S.step];
+  let h = _v283Head(it, '<div style="font-size:12px;color:#6B7280;margin-top:3px">' + (_v283S.step + 1) + ' of ' + st.length + ' · ' + _V283_SN[k] + '</div>');
+  h += '<div style="display:flex;gap:4px;margin:6px 0 4px">' + st.map(function (x, i) { return '<div style="flex:1;height:4px;border-radius:2px;background:' + (i <= _v283S.step ? '#1D4ED8' : '#E5E7EB') + '"></div>'; }).join('') + '</div>';
+  h += '<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:6px 14px 16px">';
+  if (k === 'ben') h += '<div style="font-size:13px;margin-top:10px">Partner: <b>' + _v283E(it.h.ngo) + '</b><br>Village: <b>' + _v283E(it.h.village) + '</b>, ' + _v283E(it.h.taluka) + (it.h.phone ? '<br>Phone: <b>' + _v283E(it.h.phone) + '</b>' : '') + '</div><span style="' + _V283_LB + '">Met the beneficiary? *</span>' + _v283Btn('met', ['Yes', 'Family member', 'Not available'], f);
+  if (k === 'sup') {
+    h += '<span style="' + _V283_LB + '">What support did you receive?</span><div style="font-size:12px;color:#6B7280;margin-bottom:8px">One line per item.</div>';
+    f.sup.forEach(function (s, i) {
+      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">'
+        + ['Seeds', 'Goats', 'Cows', 'Poultry', 'Fertilizer', 'Drip set', 'Training'].map(function (c) { const on = s.what === c; return '<button data-a="set" data-k="sup.' + i + '.what" data-v="' + c + '" style="font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid ' + (on ? '#1D4ED8' : '#D1D5DB') + ';background:' + (on ? '#DBEAFE' : '#fff') + '">' + c + '</button>'; }).join('')
+        + '</div><div style="display:flex;gap:6px"><div style="flex:2">' + _v283In('sup.' + i + '.what', f, 'Or type the item') + '</div><div style="flex:1">' + _v283In('sup.' + i + '.qty', f, 'How many', 1) + '</div></div>'
+        + '<span style="' + _V283_LB + '">Got it?</span>' + _v283Btn('sup.' + i + '.got', ['Yes', 'No'], f)
+        + (s.got === 'Yes' ? '<span style="' + _V283_LB + '">Seen today?</span>' + _v283Btn('sup.' + i + '.seen', ['Yes', 'No'], f) : '')
+        + (s.got === 'Yes' && s.seen === 'Yes' ? '<span style="' + _V283_LB + '">Condition</span>' + _v283Btn('sup.' + i + '.cond', ['Working', 'Partly', 'Not working'], f) : '')
+        + (f.sup.length > 1 ? '<div style="margin-top:8px"><a data-a="del" data-k="sup" data-v="' + i + '" style="font-size:12px;color:#B91C1C;cursor:pointer">Remove</a></div>' : '') + '</div>';
+    });
+    if (f.sup.length < 10) h += '<button data-a="add" data-k="sup" style="font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">+ Add another item</button>';
+  }
+  if (k === 'inc') {
+    h += '<span style="' + _V283_LB + '">Income from this before the project (₹ a year)</span><div style="font-size:12px;color:#6B7280;margin-bottom:6px">Ask this first. The beneficiary\'s own number.</div>' + _v283In('before', f, '10000', 1);
+    h += '<span style="' + _V283_LB + ';margin-top:18px">What was sold in the last 12 months?</span><div style="font-size:12px;color:#6B7280;margin-bottom:8px">Quantity is optional. If they only know the total, type the amount alone.</div>';
+    f.sales.forEach(function (s, i) {
+      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-bottom:10px"><div style="display:flex;gap:6px"><div style="flex:2">' + _v283In('sales.' + i + '.what', f, 'What') + '</div><div style="flex:1.2">' + _v283In('sales.' + i + '.qty', f, 'Qty', 1) + '</div><div style="flex:1.6">' + _v283In('sales.' + i + '.amt', f, '₹', 1) + '</div></div>'
+        + '<div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span>' + (f.sales.length > 1 ? '<a data-a="del" data-k="sales" data-v="' + i + '" style="color:#B91C1C;cursor:pointer">Remove</a>' : '') + '</span><b id="v283-lt' + i + '">' + _v283LineTxt(s) + '</b></div></div>';
+    });
+    if (f.sales.length < 10) h += '<button data-a="add" data-k="sales" style="font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">+ Add another sale</button>';
+    h += '<span style="' + _V283_LB + '">Costs: feed, seed, labour, transport (₹)</span>' + _v283In('costs', f, '14000', 1);
+    h += '<div id="v283-sum" style="background:#F3F4F6;border-radius:8px;padding:10px 12px;margin-top:14px">' + _v283SumHtml(f) + '</div>';
+    h += f.cmp ? '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-top:12px;font-size:13px">In the app: before <b>' + (it.h.base != null ? '₹ ' + _v283N(it.h.base) : '—') + '</b> · latest <b>' + (it.h.now != null ? '₹ ' + _v283N(it.h.now) : '—') + '</b><span style="' + _V283_LB + '">Does it match?</span>' + _v283Btn('match', ['Matches', 'Nearly', 'Does not match'], f) + '</div>'
+      : '<button data-a="cmp" style="margin-top:12px;font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">Compare with the app\'s figure</button>';
+    h += '<span style="' + _V283_LB + '">Income claim</span>' + _v283Btn('claim', ['Proof seen', 'Believable', 'Doubtful'], f);
+  }
+  if (k === 'par') h += '<span style="' + _V283_LB + '">Got training?</span>' + _v283Btn('train', ['Yes', 'No'], f) + '<span style="' + _V283_LB + '">Partner staff visits</span>' + _v283Btn('visits', ['Every week', 'Every month', 'Rarely', 'Never'], f)
+    + '<span style="' + _V283_LB + '">Still doing the activity?</span>' + _v283Btn('still', ['Yes', 'Partly', 'No'], f) + '<span style="' + _V283_LB + '">Can continue without the partner?</span>' + _v283Btn('cont', ['Yes', 'Not sure', 'No'], f);
+  if (k === 'sch') {
+    if (!f.sch.length) h += '<div style="font-size:13px;color:#6B7280;margin-top:12px">No scheme recorded as received for this household.</div>';
+    f.sch.forEach(function (s, i) {
+      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-top:10px"><div style="font-size:14px;font-weight:600">' + _v283E(s.s) + '</div><span style="' + _V283_LB + '">Getting it?</span>' + _v283Btn('sch.' + i + '.get', ['Yes', 'No'], f)
+        + '<span style="' + _V283_LB + '">Partner helped?</span>' + _v283Btn('sch.' + i + '.help', ['Yes', 'No'], f) + '<span style="' + _V283_LB + '">Amount in a year (₹)</span>' + _v283In('sch.' + i + '.amt', f, '6000', 1) + '</div>';
+    });
+  }
+  if (k === 'fnd') {
+    h += '<span style="' + _V283_LB + '">Biggest change, in their words</span>' + _v283Ta('change', f, 'What changed for the family') + '<span style="' + _V283_LB + '">Biggest problem now</span>' + _v283Ta('problem', f, 'What is holding them back')
+      + '<span style="' + _V283_LB + '">Visitor\'s remarks *</span>' + _v283Ta('remarks', f, 'What you saw on the ground')
+      + '<span style="' + _V283_LB + '">Photos (' + f.photos.length + ' of 3)</span>' + (f.photos.length ? '<div style="display:flex;gap:6px;margin-bottom:6px">' + f.photos.map(function (p, i) { return '<div style="position:relative"><img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' style="width:80px;height:60px;object-fit:cover;border-radius:6px"><a data-a="delph" data-v="' + i + '" style="position:absolute;top:-6px;right:-6px;background:#fff;border:1px solid #D1D5DB;border-radius:50%;width:20px;height:20px;text-align:center;font-size:12px;cursor:pointer">×</a></div>'; }).join('') + '</div>' : '')
+      + (f.photos.length < 3 ? '<label style="display:inline-block;font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">' + (_v283S.photoBusy ? 'Uploading…' : '+ Add photo') + '<input type="file" accept="image/*" capture="environment" data-a="photo" style="display:none"></label><div style="font-size:12px;color:#6B7280;margin-top:4px">With no signal the photo is kept on this phone and sent with the visit.</div>' : '')
+      + '<span style="' + _V283_LB + '">Overall *</span>' + _v283Btn('rating', ['Green', 'Yellow', 'Red'], f) + '<span style="' + _V283_LB + '">Follow-up needed?</span>' + _v283Btn('follow', ['Yes', 'No'], f);
+  }
+  h += '</div>';
+  if (_v283S.err) h += '<div style="color:#B91C1C;font-size:13px;margin-top:10px">' + _v283E(_v283S.err) + '</div>';
+  h += '<div style="display:flex;gap:8px;margin-top:14px">' + (_v283S.step > 0 ? '<button data-a="prev" style="flex:1;font-size:15px;padding:11px;border:1px solid #D1D5DB;border-radius:10px;background:#fff">Back</button>' : '')
+    + '<button data-a="next" style="flex:2;font-size:15px;padding:11px;border:0;border-radius:10px;background:var(--navy,#1E3A5F);color:#fff">' + (_v283S.step === st.length - 1 ? 'Save visit' : 'Next') + '</button></div>';
+  return h;
+}
+function _v283LineTxt(s) { return String(s.qty || '').trim() === '' ? 'Total ₹ ' + _v283N(_v283Num(s.amt)) : _v283N(_v283Num(s.qty)) + ' × ₹ ' + _v283N(_v283Num(s.amt)) + ' = ₹ ' + _v283N(_v283LineTotal(s)); }
+function _v283SumHtml(f) {
+  const m = _v283Sums(f), row = function (a, b, bold, col) { return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0' + (bold ? ';font-weight:700' : '') + '"><span>' + a + '</span><span' + (col ? ' style="color:' + col + '"' : '') + '>₹ ' + _v283N(b) + '</span></div>'; };
+  return row('Income before', m.bef) + row('Total sales (A)', m.A) + row('Costs (B)', m.B) + row('Income now (A − B)', m.now, true) + row('Extra income', m.ex, true, m.ex < 0 ? '#B91C1C' : '#166534');
+}
+function _v283CardHtml() {
+  const it = _v283Cur(); if (!it || !it.v) { _v283S.scr = 'list'; return _v283ListHtml(); }
+  return _v283Head(it) + '<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Field visit</b>' + _v283Rating(it.v.rating) + '</div>'
+    + '<div style="font-size:12px;color:#6B7280">' + _v283E(_v283Day(it.v.at)) + ' · met: ' + _v283E(it.v.met) + (it.wait ? ' · waiting to send' : '') + '</div>' + _v283SheetBody(it.v, true) + '</div>'
+    + (it.old ? '<div style="font-size:13px;color:#92400E;margin-top:12px">This household is no longer on your list. The visit stays on this phone; tell the office.</div>'
+      : (it.a.exp && it.a.exp + 2592000000 < _v283Now()) ? '<div style="font-size:13px;color:#6B7280;margin-top:12px">This list ended more than 30 days ago - the visit can no longer be changed.</div>' : '<button data-a="edit" style="width:100%;margin-top:14px;font-size:15px;padding:11px;border:1px solid #D1D5DB;border-radius:10px;background:#fff">Edit visit</button>');
+}
+// the open form is kept on the phone after every change, so closing the app loses nothing
+function _v283SaveDraft() { if (_v283S && _v283S.cur && _v283S.f) { const it = _v283Cur(); const d = _v283Get('draft', {}); d[_v283S.cur] = { f: _v283S.f, step: _v283S.step, vid: _v283S.vid || null, list: it ? it.a.l : (_v283S.curList || '') }; _v283Put('draft', d); } }
+function _v283DropDraft(bid) { const d = _v283Get('draft', {}); delete d[bid]; _v283Put('draft', d); }
+function _v283Open(bid, edit) {
+  const it = _v283Items().find(function (i) { return i.bid === bid && !i.old; }); if (!it) return;
+  const d = _v283Get('draft', {})[bid];
+  _v283S.cur = bid; _v283S.curOld = false; _v283S.curList = it.a.l; _v283S.err = '';
+  // a draft of an earlier list of this household is not this list's
+  if (d && d.f && d.list === it.a.l) { _v283S.f = d.f; _v283S.step = d.step || 0; _v283S.vid = d.vid || null; }
+  else if (edit && it.v) { _v283S.f = JSON.parse(JSON.stringify(it.v)); ['sup', 'sales', 'sch', 'photos'].forEach(function (k) { if (!Array.isArray(_v283S.f[k])) _v283S.f[k] = []; }); if (!_v283S.f.sup.length) _v283S.f.sup.push({ what: '', qty: '', got: '', seen: '', cond: '' }); if (!_v283S.f.sales.length) _v283S.f.sales.push({ what: '', qty: '', amt: '' }); _v283S.step = 0; _v283S.vid = it.v.id; }
+  else { _v283S.f = _v283Blank(it); _v283S.step = 0; _v283S.vid = null; }
+  _v283S.scr = 'visit';
+}
+function _v283Click(e) {
+  const t = e.target.closest('[data-a]'); if (!t || t.tagName === 'SELECT' || t.tagName === 'INPUT') return;
+  const a = t.dataset.a, v = t.dataset.v, k = t.dataset.k; const S = _v283S; if (!S) return;
+  S.err = '';
+  if (a === 'refresh') { _v283Refused = {}; _v283Refresh(true); _v283Pump(); return; }
+  if (a === 'logout') { _v283Logout(); return; }
+  if (a === 'tog') S.open[v] = !S.open[v];
+  else if (a === 'visit') _v283Open(v, false);
+  else if (a === 'card') { S.cur = v; S.curOld = t.dataset.o === '1'; S.scr = 'card'; }
+  else if (a === 'edit') _v283Open(S.cur, true);
+  else if (a === 'back') { if (S.scr === 'visit') _v283SaveDraft(); S.scr = 'list'; }
+  else if (a === 'set') { _v283SetP(S.f, k, _v283GetP(S.f, k) === v ? '' : v); _v283SaveDraft(); }
+  else if (a === 'add') { S.f[k].push(k === 'sup' ? { what: '', qty: '', got: '', seen: '', cond: '' } : { what: '', qty: '', amt: '' }); _v283SaveDraft(); }
+  else if (a === 'del') { S.f[k].splice(+v, 1); _v283SaveDraft(); }
+  else if (a === 'delph') {
+    const gone = S.f.photos.splice(+v, 1)[0]; _v283SaveDraft();
+    // a removed phone copy: freed, unless a waiting visit still uses it
+    if (/^local:/.test(String(gone)) && JSON.stringify(_v283Get('out', {})).indexOf(gone) < 0 && JSON.stringify(_v283Get('draft', {})).indexOf(gone) < 0) _v283IdbDo('readwrite', function (st) { return st.delete(gone); }).catch(function () {});
+  }
+  else if (a === 'cmp') { S.f.cmp = true; _v283SaveDraft(); }
+  else if (a === 'prev') { S.step--; _v283SaveDraft(); }
+  else if (a === 'next') {
+    const it = _v283Cur(); if (!it) { S.scr = 'list'; S.msg = 'The list of this household has ended or was cancelled - that visit can no longer be sent.'; _v283Render(); return; }
+    const st = _v283Steps(it.a.t), kk = st[S.step];
+    if (kk === 'ben' && !S.f.met) S.err = 'Choose who you met first.';
+    else if (kk === 'fnd' && !String(S.f.remarks || '').trim()) S.err = 'Write the visitor\'s remarks first.';
+    else if (kk === 'fnd' && !S.f.rating) S.err = 'Choose green, yellow or red.';
+    else if (S.step === st.length - 1) { _v283SaveVisit(it); return; }
+    else { S.step++; _v283SaveDraft(); }
+  }
+  _v283Render();
+  if (a === 'next' || a === 'prev' || a === 'visit' || a === 'card' || a === 'edit' || a === 'back') { try { document.getElementById('v283-aud-root').scrollTop = 0; } catch (_) {} }
+}
+function _v283Input(e) {
+  const k = e.target.dataset && e.target.dataset.k; if (!k || !_v283S || !_v283S.f) return;
+  _v283SetP(_v283S.f, k, String(e.target.value).slice(0, e.target.tagName === 'TEXTAREA' ? _V283_TXT : 120));
+  _v283SaveDraft();
+  (_v283S.f.sales || []).forEach(function (s, i) { const x = document.getElementById('v283-lt' + i); if (x) x.textContent = _v283LineTxt(s); });
+  const sb = document.getElementById('v283-sum'); if (sb) sb.innerHTML = _v283SumHtml(_v283S.f);
+}
+function _v283Change(e) {
+  const t = e.target;
+  if (t.dataset && t.dataset.a === 'flt') { _v283S.flt = t.value; _v283Render(); }
+  if (t.dataset && t.dataset.a === 'photo') _v283AddPhoto(t);
+}
+async function _v283AddPhoto(input) {
+  const file = input.files && input.files[0]; if (!file || !_v283S || !_v283S.f) return;
+  if (_v283S.f.photos.length >= 3) return;
+  // the form this photo belongs to, fixed now: the auditor may save or open another household while it is stored
+  const f = _v283S.f, bid = _v283S.cur;
+  _v283S.photoBusy = true; _v283Render();
+  try {
+    const raw = await new Promise(function (res, rej) { const r = new FileReader(); r.onload = function (ev) { res(ev.target.result); }; r.onerror = function () { rej(new Error('Could not read the photo')); }; r.readAsDataURL(file); });
+    const small = await _compressPhotoDataUrl(raw);
+    // always kept on the phone first (quick, works with no signal); uploaded just before the visit is sent
+    let id = 'local:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try { await _v283IdbDo('readwrite', function (st) { return st.put(small, id); }); (window._v283Thumb = window._v283Thumb || {})[id] = small; }
+    catch (e) {   // this phone cannot keep it (private mode): straight to the photo service, needs signal
+      console.warn('[V28.3] phone storage not available, uploading now:', e && e.message);
+      id = await _v283Upload(small);
+    }
+    if (_v283S && _v283S.f === f) { if (f.photos.length < 3) { f.photos.push(id); _v283SaveDraft(); } }
+    else {   // the form was closed meanwhile: added to its kept draft, never to another household's visit
+      const d = _v283Get('draft', {});
+      if (d[bid] && d[bid].f && Array.isArray(d[bid].f.photos) && d[bid].f.photos.length < 3) { d[bid].f.photos.push(id); _v283Put('draft', d); }
+      else toast('Photo not added - the visit was closed. Open it with Edit visit and add it again.', 'error', 7000);
+    }
+  } catch (e) { toast('Photo not added: ' + ((e && e.message) || e), 'error', 7000); }
+  if (_v283S) { _v283S.photoBusy = false; if (_v283S.f === f) _v283Render(); }
+}
+// a saved visit: kept on the phone first (the waiting line), then sent - one visit at a time, same key every try
+function _v283SaveVisit(it) {
+  // the server's clock (as the database's own 'now'): a wrong phone clock never puts a visit outside its list's days
+  const u = currentUser(), f = _v283S.f, now = _v283Now();
+  if (it.a.exp && it.a.exp + 2592000000 < now) { _v283S.err = 'This list ended more than 30 days ago - the visit can no longer be changed.'; _v283Render(); return; }
+  if (!(_v283S.vid && it.v && it.v.id === _v283S.vid) && it.a.exp && now > it.a.exp) { _v283S.err = 'The 15 days of this list have ended - a new visit can no longer be sent. Tell the office.'; _v283Render(); return; }
+  // the same visit id only when changing that very visit (never an earlier list's visit of this household)
+  const vid = (_v283S.vid && it.v && it.v.id === _v283S.vid) ? _v283S.vid : ('v' + now.toString(36) + Math.random().toString(36).slice(2, 6));
+  const clean = function (s) { return _v283Txt(s, 120); };
+  const v = {
+    id: vid, bid: it.bid, list: clean(it.a.l), t: it.a.t === 'B' ? 'B' : it.a.t === 'A' ? 'A' : 'L', au: u.userId, auName: clean(u.fullName || u.username),
+    name: clean(it.h.name), village: clean(it.h.village), taluka: clean(it.h.taluka), p: clean(it.h.ngo), at: (_v283S.vid && it.v && it.v.id === vid && it.v.at) ? it.v.at : now, ed: now,
+    met: clean(f.met), rating: clean(f.rating), follow: clean(f.follow), remarks: _v283Txt(f.remarks), change: _v283Txt(f.change), problem: _v283Txt(f.problem),
+    photos: (f.photos || []).slice(0, 3).map(function (p) { return String(p).slice(0, 200); }), app: (typeof APP_VERSION === 'string' ? APP_VERSION : '')
+  };
+  if (v.t !== 'A') {
+    v.sup = (f.sup || []).filter(function (s) { return s && String(s.what || '').trim(); }).slice(0, 10).map(function (s) { return { what: clean(s.what), qty: clean(s.qty), got: clean(s.got), seen: s.got === 'Yes' ? clean(s.seen) : '', cond: s.got === 'Yes' && s.seen === 'Yes' ? clean(s.cond) : '' }; });
+    v.sales = (f.sales || []).filter(function (s) { return s && (String(s.what || '').trim() || String(s.amt || '').trim()); }).slice(0, 10).map(function (s) { return { what: clean(s.what), qty: clean(s.qty), amt: clean(s.amt) }; });
+    v.before = clean(f.before); v.costs = clean(f.costs); v.claim = clean(f.claim); v.match = f.cmp ? clean(f.match) : ''; v.cmp = !!f.cmp;
+    if (f.cmp) { v.appBase = (typeof it.h.base === 'number' && isFinite(it.h.base)) ? it.h.base : null; v.appNow = (typeof it.h.now === 'number' && isFinite(it.h.now)) ? it.h.now : null; if (v.appBase == null) delete v.appBase; if (v.appNow == null) delete v.appNow; }
+    v.train = clean(f.train); v.visits = clean(f.visits); v.still = clean(f.still); v.cont = clean(f.cont);
+  }
+  if (v.t !== 'L') v.sch = (f.sch || []).slice(0, 30).map(function (s) { return { s: clean(s.s), get: clean(s.get), help: clean(s.help), amt: clean(s.amt) }; });
+  const out = _v283Get('out', {}); out[vid] = v;
+  if (!_v283Put('out', out)) { _v283S.err = 'This phone is out of space - the visit could not be kept. Free some space and press Save again.'; _v283Render(); return; }
+  _v283DropDraft(it.bid);
+  _v283S.scr = 'card'; _v283S.f = null; _v283S.vid = null;
+  _v283Render();
+  toast(navigator.onLine === false ? 'Visit saved on this phone - it will be sent when there is signal.' : 'Visit saved', 'success', 4000);
+  _v283Pump();
+}
+function _v283GoneOut() {
+  toast('This account is no longer an active auditor - signing out.', 'error', 6000);
+  setTimeout(function () { _v215Forcing = true; doLogout().then(function () { if (!currentUser()) location.reload(); }); }, 1500);
+}
+var _v283Pumping = false, _v283Refused = {}, _v283Dropped = new Set();
+async function _v283Pump() {
+  if (_v283Pumping || !_v283IsAud()) return;
+  const out = _v283Get('out', {}); const ids = Object.keys(out); if (!ids.length) return;
+  _v283Pumping = true;
+  if (!(await _v283Ready()) || !_v283Online()) { _v283Pumping = false; return; }   // sends only after the sign-in is back
+  for (const vid of ids) {
+    const v = out[vid]; if (!v || !v.bid) continue;
+    if (_v283Refused[vid] && Date.now() - _v283Refused[vid] < 1800000) continue;   // refused: tried again after 30 min, not every 30 s
+    try {
+      if ((v.photos || []).some(function (x) { return /^local:/.test(x); })) {
+        // a photo that will not go yet (weak signal, photo service down) holds back only its own visit, never the others
+        let okp = false; try { okp = await _v283SendPhotos(vid); } catch (pe) { console.warn('[V28.3] photos of', vid, 'not uploaded yet:', pe && pe.message); }
+        if (!okp) continue;
+      }
+      const v2 = _v283Get('out', {})[vid] || v;
+      if ((v2.photos || []).some(function (x) { return /^local:/.test(x); })) throw new Error('photos not uploaded yet');
+      const body = Object.assign({}, v2, { sat: firebase.database.ServerValue.TIMESTAMP });
+      await Promise.race([_v283Ref('visits/' + v.bid + '/' + vid).set(body), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 20000); })]);
+      const now = _v283Get('out', {}); if (now[vid] && now[vid].ed === v2.ed) delete now[vid]; _v283Put('out', now);
+      const vis = _v283Get('vis', {}); if (!vis[v.bid] || vis[v.bid].list === v2.list || (vis[v.bid].at || 0) <= (v2.at || 0)) vis[v.bid] = v2; _v283Put('vis', vis);   // an old list's late visit never hides the current list's
+      // phone copies of its photos: removed only now (sent), and only if nothing else still points at them
+      const loc = (v.photos || []).filter(function (x) { return /^local:/.test(x); });
+      if (loc.length) {
+        const still = JSON.stringify(_v283Get('out', {})) + JSON.stringify(_v283Get('draft', {}));
+        for (const k of loc) if (still.indexOf(k) < 0 && !_v283Dropped.has(k)) { try { await _v283IdbDo('readwrite', function (st) { return st.delete(k); }); } catch (_) {} }
+      }
+    } catch (e) {
+      console.warn('[V28.3] visit not sent yet:', vid, e && e.message);
+      if (e && /permission/i.test(e.message || '')) {   // refused: kept on the phone, the others still go
+        _v283Refused[vid] = Date.now();
+        if (_v283S) { _v283S.msg = 'A visit could not be sent (not allowed - the list may have been cancelled). It stays on this phone; tell the office.'; }
+        continue;
+      }
+      break;   // no signal / slow: try again later, in the same order
+    }
+  }
+  _v283Pumping = false;
+  // switched off: signed out once nothing is left that can still go (refused visits stay on the phone, under its own key)
+  if (window._v283Gone && Object.keys(_v283Get('out', {})).every(function (k) { return _v283Refused[k]; })) { window._v283Gone = false; _v283GoneOut(); return; }
+  if (_v283S && _v283S.scr !== 'visit') _v283Render();
+}
+// the household card: the office's field visits appear under it (read only when the household was ever on a list)
+try {
+  if (typeof openDrawer === 'function' && !openDrawer._v283) {
+    const _v283OpenDrawer0 = openDrawer;
+    openDrawer = function (id) { const r = _v283OpenDrawer0.apply(this, arguments); try { _v283DrawerVisits(id); } catch (_) {} return r; };
+    openDrawer._v283 = true; window.openDrawer = openDrawer;
+  }
+} catch (_) {}
+// ═══ end V28.3 FIELD AUDIT ═══
 function _v400Yield() { return new Promise(function(r){ setTimeout(r, 0); }); }
 
 async function _v400ComputeAllSummaries(records, advRecords) {
