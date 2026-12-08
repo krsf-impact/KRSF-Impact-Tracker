@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V28.3-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.4-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,38 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.4-LIVE (2026-12-08 - the Field Audit FORM only: numbered questions,
+  the intervention at the top, an income table of estimated annual income,
+  and the observation sheet on one A4 page).
+
+    + RELEASE: upload index.html only. No rules change (the V28.3 rules accept
+      the new visit). sw.js and manifest unchanged. Open the office login on
+      V28.4 before auditors send V28.4 visits (a V28.3 office screen would show
+      the new income table as Rs 0).
+    + FORM (owner, 8 Dec): every question numbered Q1-Q21. Top of each screen:
+      name, ID, village + tags for the intervention(s), its stage, Advocacy.
+      Q2 support = free text ("Seeds, Vermi bed"), Q3 how many (optional),
+      Q6 Working / Not working. Q7 = "Estimated annual income of the family":
+      rows = the household's intervention(s) (highlighted), its recorded
+      income sources, "Other (labour, job, shop)", + "Add another source";
+      columns Before the project / After the project started (a year); a
+      "home use" tick per row; total row. A blinking i explains: a FULL YEAR
+      estimate, home use at quantity x market price. Q8 "How did you check?"
+      = Book or receipt seen / Only spoken. Old sales / costs / monthly /
+      compare questions removed.
+    + Saved as plain fields (i0k name, i0b before, i0a after, i0h home use;
+      ver 2). A visit or half-filled form from V28.3 keeps its income answers
+      exactly as typed (shown read-only; an edit never wipes them) and is
+      shown the old way on the sheet. App figures (baseline / now = the app's
+      own rule, baseline + income entries) always kept with the visit.
+    + Observation sheet: sections numbered with no gap, the income table +
+      the app's figures; the PDF is always ONE A4 page (V28.3 could add an
+      empty second page).
+    + Firebase: other roles 0. Each auditor phone reads each household on its
+      lists once more (household + its scheme records, about 1 KB each) to
+      learn the intervention and income sources; never again after that.
+    + Tests: 117 files. The V28.4 checks are in _specs/v284.
+
   V28.3-LIVE (2026-12-08 - the office's last ~4 s opening freeze is cut into
   short pieces; new FIELD AUDIT with its own Auditor login, works offline).
 
@@ -637,36 +669,6 @@
       (7 Oct, 26 Sep, 1-3 Oct, and a 7-day gap 19-25 Sep): V26.5 52.0 MB,
       V26.6 11.6 MB, every record the same.
     + Tests: 117 files. The V26.6 checks are in _specs/v266.
-
-  V26.5-LIVE (2026-10-29 - phones stop downloading their lists for nothing).
-
-    + A coordinator's phone downloaded both its lists again on many days when
-      nothing of theirs had changed (28 Oct export: 947 MB of the 1,270 MB
-      coordinators used in a month). One partner save told every coordinator
-      in that partner to download again, one office save told all of them,
-      and a coordinator's own save told their own phone. Now a save tells
-      only the coordinators whose households it changed, and the phone that
-      made the save stays up to date. Repair tools tell only the owners of
-      what they wrote. (V26.4, team leaders who may edit, stays parked.)
-    + Measured on a copy of the real data: a partner edit sent 56 phones to
-      download again, now 1; an office edit 550, now 1. One coordinator's
-      phone over 10 days of its own work: 0.10 MB downloaded, was 1.44 MB.
-    + Gaps the extra downloads used to hide, now fixed: a household enrolled
-      with no signal, and a scheme change made with no signal, show on the
-      phone the next day; a scheme change made on one phone, or by the
-      partner or office, reaches the coordinator's other phone.
-    + Nothing new is downloaded on opening. A save reads one ~50-byte marker
-      per coordinator it changed. Once, after the update, each coordinator's
-      phone fetches its list one more time. Saves measured against V26.3:
-      no difference beyond normal swing.
-    + Reports (owner's screenshots, 29 Oct): every big figure in the six
-      boxes is one size, and keeps that size when the date chip changes; a
-      Livelihood box shows "households" under its figure and its All-time
-      line in the same place as an Advocacy box. The boxes of Enrollment
-      Trends and Livelihood Impact use the same figure size. The TODAY BY
-      PARTNER table is no longer in Reports (it stays on the Dashboard).
-      Look only, 0 Firebase.
-    + Tests: 117 files. The V26.5 checks are in _specs/v265.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4925,7 +4927,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V28.3-LIVE';
+const APP_VERSION = 'V28.4-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -46538,34 +46540,49 @@ async function _v283DrawerVisits(bid) {
     box.appendChild(wrap);
   } catch (e) { console.warn('[V28.3] card visits:', e && e.message); }
 }
-// the observation sheet - one page; both the card and the PDF use it
+// the observation sheet - one page; both the card and the PDF use it. V28.4: sections numbered one after another
+// (V28.3 skipped "5" for a livelihood-only household); the V28.4 income table; V28.3 visits still shown as they were.
 function _v283SheetBody(v, compact) {
   const r = function (k, x) { return '<tr><td style="color:#6B7280;padding:2px 10px 2px 0;width:42%">' + _v283E(k) + '</td><td style="padding:2px 0">' + (x == null || x === '' ? '—' : _v283E(x)) + '</td></tr>'; };
-  const sec = function (t) { return '<div style="font-size:12px;font-weight:700;margin:10px 0 4px;padding-bottom:2px;border-bottom:1px solid #D1D5DB">' + t + '</div>'; };
+  let sn = 0;
+  const sec = function (t) { return '<div style="font-size:12px;font-weight:700;margin:10px 0 4px;padding-bottom:2px;border-bottom:1px solid #D1D5DB">' + (compact ? '' : (++sn) + '. ') + t + '</div>'; };
   const p = function (k, x) { return '<div style="margin-top:4px"><span style="color:#6B7280">' + _v283E(k) + ': </span>' + (x ? _v283E(x) : '—') + '</div>'; };
   let h = '<div style="font-size:12px;line-height:1.5">';
-  if (!compact) h += sec('1. Beneficiary') + '<table style="width:100%;border-collapse:collapse">' + r('Name', v.name) + r('ID', v.bid) + r('Village', [v.village, v.taluka].filter(Boolean).join(', ')) + r('Partner', v.p)
-    + r('Visited', _v283Day(v.at)) + r('Auditor', v.auName) + r('Met', v.met) + r('Chosen by', 'Random list (office)') + '</table>';
+  if (!compact) h += sec('Beneficiary') + '<table style="width:100%;border-collapse:collapse">' + r('Name', v.name) + r('ID', v.bid) + r('Village', [v.village, v.taluka].filter(Boolean).join(', ')) + r('Partner', v.p)
+    + (v.iv ? r('Intervention', v.iv) : '') + r('Visited', _v283Day(v.at)) + r('Auditor', v.auName) + r('Met', v.met) + r('Chosen by', 'Random list (office)') + '</table>';
   h += p('Visitor\'s remarks', v.remarks) + p('Biggest change, in their words', v.change) + p('Biggest problem now', v.problem);
   if (v.t !== 'A') {
-    h += sec((compact ? '' : '2. ') + 'Support received') + '<table style="width:100%;border-collapse:collapse">';
+    h += sec('Support received') + '<table style="width:100%;border-collapse:collapse">';
     (v.sup || []).filter(function (s) { return s && s.what; }).forEach(function (s) {
-      h += r(s.what + (s.qty ? ' × ' + s.qty : ''), s.got !== 'Yes' ? (s.got ? 'Not received' : '') : s.seen !== 'Yes' ? (s.seen ? 'Not seen today' : 'Received') : (s.cond || 'Seen'));
+      h += r(s.what + (s.qty ? ' · ' + s.qty : ''), s.got !== 'Yes' ? (s.got ? 'Not received' : '') : s.seen !== 'Yes' ? (s.seen ? 'Not seen today' : 'Received') : (s.cond || 'Seen'));
     });
-    const m = _v283Sums(v);
-    h += '</table>' + sec((compact ? '' : '3. ') + 'Income') + '<table style="width:100%;border-collapse:collapse">';
-    (v.sales || []).filter(function (s) { return s && (s.what || s.amt); }).forEach(function (s) { h += r('Sold: ' + (s.what || '-') + (String(s.qty || '').trim() !== '' ? ' (' + s.qty + ' × ₹ ' + _v283N(_v283Num(s.amt)) + ')' : ''), '₹ ' + _v283N(_v283LineTotal(s))); });
-    h += r('Income before the project', '₹ ' + _v283N(m.bef)) + r('Total sales (A)', '₹ ' + _v283N(m.A)) + r('Costs (B)', '₹ ' + _v283N(m.B)) + r('Income now (A − B)', '₹ ' + _v283N(m.now)) + r('Extra income', '₹ ' + _v283N(m.ex));
-    if (v.cmp) h += r('In the app: before / latest', (v.appBase != null ? '₹ ' + _v283N(v.appBase) : '—') + ' / ' + (v.appNow != null ? '₹ ' + _v283N(v.appNow) : '—')) + r('Matches the app', v.match);
-    h += r('Income claim', v.claim) + '</table>';
-    h += sec((compact ? '' : '4. ') + 'Support from partner') + '<table style="width:100%;border-collapse:collapse">' + r('Training', v.train) + r('Staff visits', v.visits) + r('Still doing the activity', v.still) + r('Can continue alone', v.cont) + '</table>';
+    h += '</table>' + sec('Income');
+    const inc = _v284IncOf(v);
+    if (inc.length) {
+      const td = 'padding:2px 6px;border-bottom:1px solid #F3F4F6;text-align:left', tdr = td + ';text-align:right';
+      const t = _v284IncTot(inc), num = function (x) { return '₹ ' + _v283N(_v283Num(x)); };
+      h += '<table style="width:100%;border-collapse:collapse"><tr style="color:#6B7280"><td style="' + td + '">Estimated annual income, from</td><td style="' + tdr + '">Before the project</td><td style="' + tdr + '">After the project started</td></tr>';
+      inc.forEach(function (x) { h += '<tr><td style="' + td + '">' + _v283E(x.k) + (x.h ? ' <span style="color:#6B7280">(incl. home use)</span>' : '') + '</td><td style="' + tdr + '">' + (String(x.b).trim() === '' ? '—' : num(x.b)) + '</td><td style="' + tdr + '">' + (String(x.a).trim() === '' ? '—' : num(x.a)) + '</td></tr>'; });
+      h += '<tr style="font-weight:700"><td style="' + td + '">Total a year (audit)</td><td style="' + tdr + '">₹ ' + _v283N(t.b) + '</td><td style="' + tdr + '">₹ ' + _v283N(t.a) + '</td></tr>';
+      h += '<tr><td style="' + td + '">In the app</td><td style="' + tdr + '">' + (typeof v.appBase === 'number' ? '₹ ' + _v283N(v.appBase) : '—') + '</td><td style="' + tdr + '">' + (typeof v.appNow === 'number' ? '₹ ' + _v283N(v.appNow) : '—') + '</td></tr>';
+      h += '</table><table style="width:100%;border-collapse:collapse;margin-top:4px">' + r('Extra income a year (audit)', '₹ ' + _v283N(t.a - t.b))
+        + r('Extra income a year (app)', (typeof v.appBase === 'number' && typeof v.appNow === 'number') ? '₹ ' + _v283N(v.appNow - v.appBase) : '') + r('How checked', v.chk) + '</table>';
+    } else {   // a V28.3 visit: shown exactly as before
+      const m = _v283Sums(v);
+      h += '<table style="width:100%;border-collapse:collapse">';
+      (v.sales || []).filter(function (s) { return s && (s.what || s.amt); }).forEach(function (s) { h += r('Sold: ' + (s.what || '-') + (String(s.qty || '').trim() !== '' ? ' (' + s.qty + ' × ₹ ' + _v283N(_v283Num(s.amt)) + ')' : ''), '₹ ' + _v283N(_v283LineTotal(s))); });
+      h += r('Income before the project', '₹ ' + _v283N(m.bef)) + r('Total sales (A)', '₹ ' + _v283N(m.A)) + r('Costs (B)', '₹ ' + _v283N(m.B)) + r('Income now (A − B)', '₹ ' + _v283N(m.now)) + r('Extra income', '₹ ' + _v283N(m.ex));
+      if (v.cmp) h += r('In the app: before / latest', (v.appBase != null ? '₹ ' + _v283N(v.appBase) : '—') + ' / ' + (v.appNow != null ? '₹ ' + _v283N(v.appNow) : '—')) + r('Matches the app', v.match);
+      h += r('Income claim', v.claim) + (v.chk ? r('How checked', v.chk) : '') + '</table>';
+    }
+    h += sec('Support from partner') + '<table style="width:100%;border-collapse:collapse">' + r('Training', v.train) + r('Staff visits', v.visits) + r('Still doing the activity', v.still) + r('Can continue alone', v.cont) + '</table>';
   }
   if (v.t !== 'L') {
-    h += sec((compact ? '' : '5. ') + 'Government schemes') + '<table style="width:100%;border-collapse:collapse">';
+    h += sec('Government schemes') + '<table style="width:100%;border-collapse:collapse">';
     (v.sch || []).forEach(function (s) { h += r(s.s, (s.get ? (s.get === 'Yes' ? 'Getting it' + (s.amt ? ' · ₹ ' + _v283N(_v283Num(s.amt)) + ' a year' : '') : 'Not getting it') : '—') + (s.help ? ' · partner helped: ' + s.help : '')); });
     h += '</table>';
   }
-  h += sec((compact ? '' : '6. ') + 'Overall') + '<table style="width:100%;border-collapse:collapse">' + r('Rating', v.rating) + r('Follow-up needed', v.follow) + r('Photos', (v.photos || []).length ? (v.photos.length + ' attached') : '') + '</table>';
+  h += sec('Overall') + '<table style="width:100%;border-collapse:collapse">' + r('Rating', v.rating) + r('Follow-up needed', v.follow) + r('Photos', (v.photos || []).length ? (v.photos.length + ' attached') : '') + '</table>';
   if ((v.photos || []).length) h += '<div style="display:flex;gap:6px;margin-top:6px">' + v.photos.map(function (p) { return '<img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' crossorigin="anonymous" style="width:110px;height:80px;object-fit:cover;border:1px solid #D1D5DB;border-radius:4px">'; }).join('') + '</div>';
   return h + '</div>';
 }
@@ -46679,8 +46696,18 @@ async function _v283Pdf(v) {
   try {
     await _v283LoadPdfLib();
     const el = document.getElementById('v283-sheet');
-    await window.html2pdf().set({ margin: 8, filename: 'Field-audit-' + String(v.bid).replace(/[^A-Za-z0-9-]/g, '') + '-' + new Date(v.at || Date.now()).toISOString().slice(0, 10) + '.pdf',
-      image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['avoid-all'] } }).from(el).save();
+    const name = 'Field-audit-' + String(v.bid).replace(/[^A-Za-z0-9-]/g, '') + '-' + new Date(v.at || Date.now()).toISOString().slice(0, 10) + '.pdf';
+    const wk = window.html2pdf().set({ margin: 8, filename: name, image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el).toPdf();
+    const pdf = await wk.get('pdf'), cv = await wk.get('canvas');
+    // V28.4: always ONE A4 page. V28.3 let the library cut the picture into pages (a second, empty page on 8 Dec). The
+    // whole sheet is now put on a fresh page, made smaller only if it is taller than the page.
+    pdf.addPage('a4', 'portrait');
+    for (let n = pdf.internal.getNumberOfPages() - 1; n >= 1; n--) pdf.deletePage(n);
+    pdf.setPage(1);
+    const W = 194, HM = 281; let w = W, hh = cv.height * W / cv.width;
+    if (hh > HM) { hh = HM; w = cv.width * HM / cv.height; }
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 8 + (W - w) / 2, 8, w, hh);
+    pdf.save(name);
   } catch (e) { toast((e && e.message) || 'PDF failed', 'error', 8000); }
   if (b) { b.disabled = false; b.textContent = 'Download PDF'; }
 }
@@ -46780,12 +46807,15 @@ async function _v283Refresh(manual) {
     const hh = _v283Get('hh', {});
     const vis = _v283Get('vis', {});
     for (const bid of Object.keys(asg)) {
-      if (!hh[bid] || hh[bid].l !== asg[bid].l) {   // read once per list: a household listed again is read again
+      if (!hh[bid] || hh[bid].l !== asg[bid].l || (!hh[bid].v4 && !_v284Rd[bid] && !(asg[bid] && asg[bid].exp && asg[bid].exp < _v283Now()))) {   // V28.4: a V28.3 copy is read once more (intervention + income sources)
+        if (hh[bid] && hh[bid].l === asg[bid].l) _v284Rd[bid] = 1;   // read once per list: a household listed again is read again
         if (asg[bid] && asg[bid].exp && asg[bid].exp < _v283Now()) continue;   // ended before it reached this phone: never shown
         let b = null;
         try { const bs = await _v283Once(fbRef('beneficiaries/' + bid), 20000); b = bs.val(); }
         catch (e) { console.warn('[V28.3] household not read:', bid, e && e.message); continue; }   // one refusal never stops the rest
-        if (!b) continue;
+        if (!b && hh[bid] && hh[bid].l === asg[bid].l) { hh[bid].v4 = 1; _v283Put('hh', hh); }   // V28.4: gone since - the V28.3 copy is kept, not read again
+        else if (!b) continue;
+        else {
         let rows = [];
         try {
           const as = await _v283Once(fbRef('advocacy').orderByChild('bid').equalTo(bid), 20000);
@@ -46796,8 +46826,12 @@ async function _v283Refresh(manual) {
         const log = Array.isArray(b.incomeLog) ? b.incomeLog.filter(function (x) { return x && typeof x.amount === 'number'; }) : [];
         hh[bid] = { id: bid, name: _v283Txt(b.name, 120), village: _v283Txt(b.village, 120), taluka: _v283Txt(b.taluka, 120), district: _v283Txt(b.district, 120), ngo: _v283Txt(b.ngo, 120),
           phone: _v283Txt(b.phone, 20), status: b.status || '', base: (typeof b.baseIncome === 'number') ? b.baseIncome : null,
-          now: (typeof b.endIncome === 'number') ? b.endIncome : (log.length ? log[log.length - 1].amount : null), schemes: rows, l: asg[bid].l };
+          now: (typeof b.endIncome === 'number') ? b.endIncome : (log.length ? (typeof _incomeLogGrandTotal === 'function' ? _incomeLogGrandTotal(b) : null) : null),   // V28.4: the app's own rule
+          schemes: rows, l: asg[bid].l,
+          iv: (Array.isArray(b.interventions) ? b.interventions : []).filter(function (x) { return typeof x === 'string' && x && x !== 'Advocacy (Govt. Schemes)'; }).slice(0, 5).map(function (x) { return _v283Txt(x, 60); }),
+          src: (Array.isArray(b.sources) ? b.sources : []).filter(function (x) { return typeof x === 'string' && x; }).slice(0, 8).map(function (x) { return _v283Txt(x, 60); }), v4: 1 };
         _v283Put('hh', hh);
+        }
       }
       try {
         const vs = await _v283Once(_v283Ref('visits/' + bid), 20000);
@@ -46836,9 +46870,43 @@ function _v283Items() {
   });
   return items;
 }
+// V28.4 (owner, 8 Dec): the income screen is one table - each income source of the family, before the project and after it
+// started, an ESTIMATE FOR A FULL YEAR (home use counted at market price, ticked). Rows: the household's intervention(s)
+// first, then the income sources the coordinator recorded, then "Other"; the auditor may add more.
+var _V284_OTHER = 'Other (labour, job, shop)';
+function _v284IncRows(h) {
+  const seen = new Set(), rows = [];
+  const add = function (k, hi) { k = _v283Txt(k, 60).trim(); const n = _v283Norm(k); if (!k || seen.has(n)) return; seen.add(n); rows.push({ k: k, b: '', a: '', h: false, hi: hi ? 1 : 0 }); };
+  ((h && h.iv) || []).forEach(function (x) { add(x, true); });
+  ((h && h.src) || []).forEach(function (x) { add(x, false); });
+  add(_V284_OTHER, false);
+  return rows;
+}
+// a saved visit's income rows (kept as plain fields i0k, i0b, i0a, i0h, i0x ... - the rules accept those with no rules change)
+var _V284_MAX = 15;   // 5 interventions + 8 recorded sources + Other fit; the same cap on screen, in the draft and in the save
+var _v284Rd = {};     // households read again in this opening (a phone with no space left never re-reads on every Update)
+// a visit or draft from V28.3 with income typed on the OLD form: kept exactly as it was (never wiped by an edit)
+function _v284OldInc(f) {
+  if (!f || Array.isArray(f.inc) || f['i0k'] != null) return false;
+  const t = function (x) { return String(x == null ? '' : x).trim() !== ''; };
+  return t(f.before) || t(f.costs) || t(f.claim) || t(f.match) || (Array.isArray(f.sales) && f.sales.some(function (s) { return s && (t(s.what) || t(s.qty) || t(s.amt)); }));
+}
+function _v284IncOf(v) {
+  const rows = [];
+  for (let i = 0; i < _V284_MAX; i++) {
+    if (!v || v['i' + i + 'k'] == null) break;
+    rows.push({ k: String(v['i' + i + 'k']), b: v['i' + i + 'b'] == null ? '' : String(v['i' + i + 'b']), a: v['i' + i + 'a'] == null ? '' : String(v['i' + i + 'a']), h: v['i' + i + 'h'] === true, hi: v['i' + i + 'x'] === true ? 1 : 0, x: v['i' + i + 'n'] === true ? 1 : 0 });
+  }
+  return rows;
+}
+function _v284IncTot(rows) {
+  return (rows || []).reduce(function (t, r) { t.b += _v283Num(r && r.b); t.a += _v283Num(r && r.a); return t; }, { b: 0, a: 0 });
+}
+// the intervention(s) of a household, for the screen ("Poultry / Duckery"); falls back to the list's type
+function _v284Iv(h) { return (h && Array.isArray(h.iv) && h.iv.length) ? h.iv.join(', ') : ''; }
 function _v283Blank(it) {
   const h = it.h;
-  return { met: '', sup: [{ what: '', qty: '', got: '', seen: '', cond: '' }], before: '', sales: [{ what: '', qty: '', amt: '' }], costs: '', cmp: false, match: '', claim: '',
+  return { met: '', sup: [{ what: '', qty: '', got: '', seen: '', cond: '' }], inc: _v284IncRows(h), chk: '',
     train: '', visits: '', still: '', cont: '', sch: (h.schemes || []).map(function (s) { return { s: s, get: '', help: '', amt: '' }; }), change: '', problem: '', remarks: '', photos: [], rating: '', follow: '' };
 }
 function _v283Steps(t) { return ['ben'].concat(t !== 'A' ? ['sup', 'inc', 'par'] : [], t !== 'L' ? ['sch'] : [], ['fnd']); }
@@ -46899,61 +46967,84 @@ function _v283ListHtml() {
   return h;
 }
 function _v283Head(it, sub) {
+  // V28.4: the intervention type, its stage and Advocacy shown at the top of every screen
+  const tg = [].concat((it.h && it.h.iv) || [], (it.a.t !== 'A' && it.h && it.h.status) ? [it.h.status] : [], it.a.t !== 'L' ? ['Advocacy'] : []);
   return '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><button data-a="back" aria-label="Back" style="font-size:16px;padding:6px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">←</button>'
-    + '<div style="flex:1"><div style="font-size:16px;font-weight:700">' + _v283E(it.h.name) + '</div><div style="font-size:12px;color:#6B7280">' + _v283E(it.bid) + ' · ' + _v283E(it.h.village) + '</div>' + (sub || '') + '</div>'
+    + '<div style="flex:1"><div style="font-size:16px;font-weight:700">' + _v283E(it.h.name) + '</div><div style="font-size:12px;color:#6B7280">' + _v283E(it.bid) + ' · ' + _v283E(it.h.village) + '</div>'
+    + (tg.length ? '<div style="margin-top:3px">' + tg.map(function (x) { return '<span style="display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:#DBEAFE;color:#1E3A8A;margin:2px 4px 0 0">' + _v283E(x) + '</span>'; }).join('') + '</div>' : '')
+    + (sub || '') + '</div>'
     + '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:#EEF2FF;color:#3730A3">' + _v283TypeName(it.a.t) + '</span></div>';
 }
 // the open item: a household can show twice (this list + an old list's visit still waiting) - curOld tells which
 function _v283Cur() { return _v283Items().find(function (i) { return i.bid === _v283S.cur && !!i.old === !!_v283S.curOld; }) || null; }
+// V28.4: every question numbered (Q1-Q21) so the office can name one
+function _v284Q(n, t, req, extra) { return '<span style="' + _V283_LB + (extra || '') + '"><span style="color:#1D4ED8;margin-right:5px">Q' + n + '</span>' + t + (req ? ' *' : '') + '</span>'; }
+function _v284TotHtml(f) { const t = _v284IncTot(f.inc); return '<div>Estimated annual income</div><div>₹ ' + _v283N(t.b) + '</div><div>₹ ' + _v283N(t.a) + '</div>'; }
 function _v283FormHtml() {
   const it = _v283Cur(); if (!it) { _v283S.scr = 'list'; return _v283ListHtml(); }
   const f = _v283S.f, st = _v283Steps(it.a.t), k = st[_v283S.step];
+  if (!Array.isArray(f.inc)) f.inc = _v284IncRows(it.h);
+  const nm = _v284Iv(it.h) || 'the activity';
   let h = _v283Head(it, '<div style="font-size:12px;color:#6B7280;margin-top:3px">' + (_v283S.step + 1) + ' of ' + st.length + ' · ' + _V283_SN[k] + '</div>');
   h += '<div style="display:flex;gap:4px;margin:6px 0 4px">' + st.map(function (x, i) { return '<div style="flex:1;height:4px;border-radius:2px;background:' + (i <= _v283S.step ? '#1D4ED8' : '#E5E7EB') + '"></div>'; }).join('') + '</div>';
   h += '<div style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:6px 14px 16px">';
-  if (k === 'ben') h += '<div style="font-size:13px;margin-top:10px">Partner: <b>' + _v283E(it.h.ngo) + '</b><br>Village: <b>' + _v283E(it.h.village) + '</b>, ' + _v283E(it.h.taluka) + (it.h.phone ? '<br>Phone: <b>' + _v283E(it.h.phone) + '</b>' : '') + '</div><span style="' + _V283_LB + '">Met the beneficiary? *</span>' + _v283Btn('met', ['Yes', 'Family member', 'Not available'], f);
+  if (k === 'ben') h += '<div style="font-size:13px;margin-top:10px">Partner: <b>' + _v283E(it.h.ngo) + '</b><br>Village: <b>' + _v283E(it.h.village) + '</b>, ' + _v283E(it.h.taluka) + (it.h.phone ? '<br>Phone: <b>' + _v283E(it.h.phone) + '</b>' : '') + '</div>' + _v284Q(1, 'Met the beneficiary?', true) + _v283Btn('met', ['Yes', 'Family member', 'Not available'], f);
   if (k === 'sup') {
-    h += '<span style="' + _V283_LB + '">What support did you receive?</span><div style="font-size:12px;color:#6B7280;margin-bottom:8px">One line per item.</div>';
     f.sup.forEach(function (s, i) {
-      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">'
-        + ['Seeds', 'Goats', 'Cows', 'Poultry', 'Fertilizer', 'Drip set', 'Training'].map(function (c) { const on = s.what === c; return '<button data-a="set" data-k="sup.' + i + '.what" data-v="' + c + '" style="font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid ' + (on ? '#1D4ED8' : '#D1D5DB') + ';background:' + (on ? '#DBEAFE' : '#fff') + '">' + c + '</button>'; }).join('')
-        + '</div><div style="display:flex;gap:6px"><div style="flex:2">' + _v283In('sup.' + i + '.what', f, 'Or type the item') + '</div><div style="flex:1">' + _v283In('sup.' + i + '.qty', f, 'How many', 1) + '</div></div>'
-        + '<span style="' + _V283_LB + '">Got it?</span>' + _v283Btn('sup.' + i + '.got', ['Yes', 'No'], f)
-        + (s.got === 'Yes' ? '<span style="' + _V283_LB + '">Seen today?</span>' + _v283Btn('sup.' + i + '.seen', ['Yes', 'No'], f) : '')
-        + (s.got === 'Yes' && s.seen === 'Yes' ? '<span style="' + _V283_LB + '">Condition</span>' + _v283Btn('sup.' + i + '.cond', ['Working', 'Partly', 'Not working'], f) : '')
+      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:2px 10px 10px;margin:10px 0">'
+        + _v284Q(2, 'What support was received?') + _v283In('sup.' + i + '.what', f, 'Seeds, Vermi bed')
+        + _v284Q(3, 'How many / how much?') + '<div style="font-size:12px;color:#6B7280;margin:-2px 0 6px">Optional</div>' + _v283In('sup.' + i + '.qty', f, '2 kg Seeds, 1 Vermi-bed')
+        + _v284Q(4, 'Got it?') + _v283Btn('sup.' + i + '.got', ['Yes', 'No'], f)
+        + (s.got === 'Yes' ? _v284Q(5, 'Seen today?') + _v283Btn('sup.' + i + '.seen', ['Yes', 'No'], f) : '')
+        + (s.got === 'Yes' && s.seen === 'Yes' ? _v284Q(6, 'Condition') + _v283Btn('sup.' + i + '.cond', ['Working', 'Not working'], f) : '')
         + (f.sup.length > 1 ? '<div style="margin-top:8px"><a data-a="del" data-k="sup" data-v="' + i + '" style="font-size:12px;color:#B91C1C;cursor:pointer">Remove</a></div>' : '') + '</div>';
     });
     if (f.sup.length < 10) h += '<button data-a="add" data-k="sup" style="font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">+ Add another item</button>';
   }
   if (k === 'inc') {
-    h += '<span style="' + _V283_LB + '">Income from this before the project (₹ a year)</span><div style="font-size:12px;color:#6B7280;margin-bottom:6px">Ask this first. The beneficiary\'s own number.</div>' + _v283In('before', f, '10000', 1);
-    h += '<span style="' + _V283_LB + ';margin-top:18px">What was sold in the last 12 months?</span><div style="font-size:12px;color:#6B7280;margin-bottom:8px">Quantity is optional. If they only know the total, type the amount alone.</div>';
-    f.sales.forEach(function (s, i) {
-      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-bottom:10px"><div style="display:flex;gap:6px"><div style="flex:2">' + _v283In('sales.' + i + '.what', f, 'What') + '</div><div style="flex:1.2">' + _v283In('sales.' + i + '.qty', f, 'Qty', 1) + '</div><div style="flex:1.6">' + _v283In('sales.' + i + '.amt', f, '₹', 1) + '</div></div>'
-        + '<div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span>' + (f.sales.length > 1 ? '<a data-a="del" data-k="sales" data-v="' + i + '" style="color:#B91C1C;cursor:pointer">Remove</a>' : '') + '</span><b id="v283-lt' + i + '">' + _v283LineTxt(s) + '</b></div></div>';
+    h += '<style>@keyframes v284bl{0%,100%{opacity:1}50%{opacity:.3}}</style>';
+    h += '<div style="display:flex;align-items:center;gap:8px">' + _v284Q(7, 'Estimated annual income of the family', false, ';flex:1')
+      + '<span data-a="info" role="button" aria-label="How to count" style="flex:none;width:26px;height:26px;margin-top:8px;border-radius:50%;background:#1D4ED8;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;font-style:italic;cursor:pointer;animation:v284bl 1.2s ease-in-out infinite">i</span></div>';
+    if (_v283S.info) h += '<div style="background:#FEF3C7;color:#92400E;border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.55;margin:4px 0 8px"><b>How to count</b><br>'
+      + '• Write the income for a FULL YEAR - an estimate. If the project started only 2 months ago, ask what they expect in a full year, not just the 2 months.<br>'
+      + '• Count what they sold, and what they used at home: quantity × market price.<br>Example: 300 eggs eaten at home × ₹ 6 = ₹ 1,800, added to what they sold.<br>'
+      + '• Tick "home use" when part of the amount was used at home.</div>';
+    if (f.old3) {   // typed on the V28.3 form: shown and kept as it was
+      const m = _v283Sums(f);
+      h += '<div style="background:#F3F4F6;border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.6;margin:6px 0">This visit\'s income was written on the earlier form. It is kept exactly as it was:<br>'
+        + (f.sales || []).filter(function (s) { return s && (s.what || s.amt); }).map(function (s) { return 'Sold: ' + _v283E(s.what || '-') + ' - ₹ ' + _v283N(_v283LineTotal(s)); }).join('<br>') + ((f.sales || []).some(function (s) { return s && (s.what || s.amt); }) ? '<br>' : '')
+        + 'Income before the project: ₹ ' + _v283N(m.bef) + '<br>Costs: ₹ ' + _v283N(m.B) + (String(f.claim || '').trim() ? '<br>Income claim: ' + _v283E(f.claim) : '') + '</div>';
+      h += _v284Q(8, 'How did you check?') + _v283Btn('chk', ['Book or receipt seen', 'Only spoken'], f);
+    } else {
+    const g = 'display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;align-items:center;margin:5px 0';
+    h += '<div style="' + g + ';font-size:11px;color:#6B7280"><div>From</div><div>Before the project (a year)</div><div>After the project started (a year)</div></div>';
+    f.inc.forEach(function (r, i) {
+      h += '<div style="' + g + '"><div><div style="font-size:13px;' + (r.hi ? 'color:#1D4ED8;font-weight:600' : '') + '">' + _v283E(r.k) + '</div>'
+        + '<label style="font-size:11px;color:#6B7280;display:flex;align-items:center;gap:4px;margin-top:2px"><input type="checkbox" data-a="home" data-v="' + i + '"' + (r.h ? ' checked' : '') + ' style="margin:0">home use</label>'
+        + (r.x ? '<a data-a="del" data-k="inc" data-v="' + i + '" style="font-size:11px;color:#B91C1C;cursor:pointer">Remove</a>' : '') + '</div>'
+        + _v283In('inc.' + i + '.b', f, '₹ a year', 1) + _v283In('inc.' + i + '.a', f, '₹ a year', 1) + '</div>';
     });
-    if (f.sales.length < 10) h += '<button data-a="add" data-k="sales" style="font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">+ Add another sale</button>';
-    h += '<span style="' + _V283_LB + '">Costs: feed, seed, labour, transport (₹)</span>' + _v283In('costs', f, '14000', 1);
-    h += '<div id="v283-sum" style="background:#F3F4F6;border-radius:8px;padding:10px 12px;margin-top:14px">' + _v283SumHtml(f) + '</div>';
-    h += f.cmp ? '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-top:12px;font-size:13px">In the app: before <b>' + (it.h.base != null ? '₹ ' + _v283N(it.h.base) : '—') + '</b> · latest <b>' + (it.h.now != null ? '₹ ' + _v283N(it.h.now) : '—') + '</b><span style="' + _V283_LB + '">Does it match?</span>' + _v283Btn('match', ['Matches', 'Nearly', 'Does not match'], f) + '</div>'
-      : '<button data-a="cmp" style="margin-top:12px;font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">Compare with the app\'s figure</button>';
-    h += '<span style="' + _V283_LB + '">Income claim</span>' + _v283Btn('claim', ['Proof seen', 'Believable', 'Doubtful'], f);
+    if (f.inc.length < _V284_MAX) h += '<div style="display:flex;gap:6px;margin:8px 0"><input id="v284-src" maxlength="60" placeholder="Another source, e.g. Tailoring" style="flex:1;font-size:14px;padding:8px 10px;border:1px solid #D1D5DB;border-radius:8px"><button data-a="addsrc" style="font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">Add</button></div>';
+    h += '<div id="v284-tot" style="' + g + ';font-weight:700;border-top:1px solid #D1D5DB;padding-top:8px;font-size:13px">' + _v284TotHtml(f) + '</div>';
+    h += _v284Q(8, 'How did you check?') + _v283Btn('chk', ['Book or receipt seen', 'Only spoken'], f);
+    }
   }
-  if (k === 'par') h += '<span style="' + _V283_LB + '">Got training?</span>' + _v283Btn('train', ['Yes', 'No'], f) + '<span style="' + _V283_LB + '">Partner staff visits</span>' + _v283Btn('visits', ['Every week', 'Every month', 'Rarely', 'Never'], f)
-    + '<span style="' + _V283_LB + '">Still doing the activity?</span>' + _v283Btn('still', ['Yes', 'Partly', 'No'], f) + '<span style="' + _V283_LB + '">Can continue without the partner?</span>' + _v283Btn('cont', ['Yes', 'Not sure', 'No'], f);
+  if (k === 'par') h += _v284Q(9, 'Got training?') + _v283Btn('train', ['Yes', 'No'], f) + _v284Q(10, 'Partner staff visits') + _v283Btn('visits', ['Every week', 'Every month', 'Rarely', 'Never'], f)
+    + _v284Q(11, 'Still doing ' + _v283E(nm) + '?') + _v283Btn('still', ['Yes', 'Partly', 'No'], f) + _v284Q(12, 'Can continue without the partner?') + _v283Btn('cont', ['Yes', 'Not sure', 'No'], f);
   if (k === 'sch') {
     if (!f.sch.length) h += '<div style="font-size:13px;color:#6B7280;margin-top:12px">No scheme recorded as received for this household.</div>';
     f.sch.forEach(function (s, i) {
-      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-top:10px"><div style="font-size:14px;font-weight:600">' + _v283E(s.s) + '</div><span style="' + _V283_LB + '">Getting it?</span>' + _v283Btn('sch.' + i + '.get', ['Yes', 'No'], f)
-        + '<span style="' + _V283_LB + '">Partner helped?</span>' + _v283Btn('sch.' + i + '.help', ['Yes', 'No'], f) + '<span style="' + _V283_LB + '">Amount in a year (₹)</span>' + _v283In('sch.' + i + '.amt', f, '6000', 1) + '</div>';
+      h += '<div style="border:1px solid #E5E7EB;border-radius:10px;padding:10px;margin-top:10px"><div style="font-size:14px;font-weight:600">' + _v283E(s.s) + '</div><div style="font-size:12px;color:#6B7280">In the app: received</div>'
+        + _v284Q(13, 'Getting it?') + _v283Btn('sch.' + i + '.get', ['Yes', 'No'], f)
+        + _v284Q(14, 'Partner helped?') + _v283Btn('sch.' + i + '.help', ['Yes', 'No'], f) + _v284Q(15, 'Amount in a year (₹)') + _v283In('sch.' + i + '.amt', f, '6000', 1) + '</div>';
     });
   }
   if (k === 'fnd') {
-    h += '<span style="' + _V283_LB + '">Biggest change, in their words</span>' + _v283Ta('change', f, 'What changed for the family') + '<span style="' + _V283_LB + '">Biggest problem now</span>' + _v283Ta('problem', f, 'What is holding them back')
-      + '<span style="' + _V283_LB + '">Visitor\'s remarks *</span>' + _v283Ta('remarks', f, 'What you saw on the ground')
-      + '<span style="' + _V283_LB + '">Photos (' + f.photos.length + ' of 3)</span>' + (f.photos.length ? '<div style="display:flex;gap:6px;margin-bottom:6px">' + f.photos.map(function (p, i) { return '<div style="position:relative"><img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' style="width:80px;height:60px;object-fit:cover;border-radius:6px"><a data-a="delph" data-v="' + i + '" style="position:absolute;top:-6px;right:-6px;background:#fff;border:1px solid #D1D5DB;border-radius:50%;width:20px;height:20px;text-align:center;font-size:12px;cursor:pointer">×</a></div>'; }).join('') + '</div>' : '')
+    h += _v284Q(16, 'Biggest change, in their words') + _v283Ta('change', f, 'What changed for the family') + _v284Q(17, 'Biggest problem now') + _v283Ta('problem', f, 'What is holding them back')
+      + _v284Q(18, 'Visitor\'s remarks', true) + _v283Ta('remarks', f, 'What you saw on the ground')
+      + _v284Q(19, 'Photos (' + f.photos.length + ' of 3)') + (f.photos.length ? '<div style="display:flex;gap:6px;margin-bottom:6px">' + f.photos.map(function (p, i) { return '<div style="position:relative"><img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' style="width:80px;height:60px;object-fit:cover;border-radius:6px"><a data-a="delph" data-v="' + i + '" style="position:absolute;top:-6px;right:-6px;background:#fff;border:1px solid #D1D5DB;border-radius:50%;width:20px;height:20px;text-align:center;font-size:12px;cursor:pointer">×</a></div>'; }).join('') + '</div>' : '')
       + (f.photos.length < 3 ? '<label style="display:inline-block;font-size:14px;padding:8px 12px;border:1px solid #D1D5DB;border-radius:8px;background:#fff">' + (_v283S.photoBusy ? 'Uploading…' : '+ Add photo') + '<input type="file" accept="image/*" capture="environment" data-a="photo" style="display:none"></label><div style="font-size:12px;color:#6B7280;margin-top:4px">With no signal the photo is kept on this phone and sent with the visit.</div>' : '')
-      + '<span style="' + _V283_LB + '">Overall *</span>' + _v283Btn('rating', ['Green', 'Yellow', 'Red'], f) + '<span style="' + _V283_LB + '">Follow-up needed?</span>' + _v283Btn('follow', ['Yes', 'No'], f);
+      + _v284Q(20, 'Overall', true) + _v283Btn('rating', ['Green', 'Yellow', 'Red'], f) + _v284Q(21, 'Follow-up needed?') + _v283Btn('follow', ['Yes', 'No'], f);
   }
   h += '</div>';
   if (_v283S.err) h += '<div style="color:#B91C1C;font-size:13px;margin-top:10px">' + _v283E(_v283S.err) + '</div>';
@@ -46984,6 +47075,9 @@ function _v283Open(bid, edit) {
   if (d && d.f && d.list === it.a.l) { _v283S.f = d.f; _v283S.step = d.step || 0; _v283S.vid = d.vid || null; }
   else if (edit && it.v) { _v283S.f = JSON.parse(JSON.stringify(it.v)); ['sup', 'sales', 'sch', 'photos'].forEach(function (k) { if (!Array.isArray(_v283S.f[k])) _v283S.f[k] = []; }); if (!_v283S.f.sup.length) _v283S.f.sup.push({ what: '', qty: '', got: '', seen: '', cond: '' }); if (!_v283S.f.sales.length) _v283S.f.sales.push({ what: '', qty: '', amt: '' }); _v283S.step = 0; _v283S.vid = it.v.id; }
   else { _v283S.f = _v283Blank(it); _v283S.step = 0; _v283S.vid = null; }
+  if (!Array.isArray(_v283S.f.inc)) { if (_v284OldInc(_v283S.f)) _v283S.f.old3 = 1; const ir = _v284IncOf(_v283S.f); _v283S.f.inc = ir.length ? ir : _v284IncRows(it.h); }   // V28.4 (old3: income typed on the V28.3 form, kept as it was)
+  if (_v283S.f.chk == null) _v283S.f.chk = '';
+  _v283S.info = false;
   _v283S.scr = 'visit';
 }
 function _v283Click(e) {
@@ -47006,6 +47100,14 @@ function _v283Click(e) {
     if (/^local:/.test(String(gone)) && JSON.stringify(_v283Get('out', {})).indexOf(gone) < 0 && JSON.stringify(_v283Get('draft', {})).indexOf(gone) < 0) _v283IdbDo('readwrite', function (st) { return st.delete(gone); }).catch(function () {});
   }
   else if (a === 'cmp') { S.f.cmp = true; _v283SaveDraft(); }
+  else if (a === 'info') S.info = !S.info;   // V28.4: how to count the income
+  else if (a === 'addsrc') {   // V28.4: an income source the app does not list
+    const el = document.getElementById('v284-src'), nm = _v283Txt(el ? el.value : '', 60).trim();
+    if (nm && Array.isArray(S.f.inc) && S.f.inc.length < _V284_MAX && !S.f.inc.some(function (r) { return _v283Norm(r.k) === _v283Norm(nm); })) {
+      const oi = S.f.inc.findIndex(function (r) { return r.k === _V284_OTHER; });
+      S.f.inc.splice(oi < 0 ? S.f.inc.length : oi, 0, { k: nm, b: '', a: '', h: false, hi: 0, x: 1 }); _v283SaveDraft();
+    }
+  }
   else if (a === 'prev') { S.step--; _v283SaveDraft(); }
   else if (a === 'next') {
     const it = _v283Cur(); if (!it) { S.scr = 'list'; S.msg = 'The list of this household has ended or was cancelled - that visit can no longer be sent.'; _v283Render(); return; }
@@ -47025,11 +47127,13 @@ function _v283Input(e) {
   _v283SaveDraft();
   (_v283S.f.sales || []).forEach(function (s, i) { const x = document.getElementById('v283-lt' + i); if (x) x.textContent = _v283LineTxt(s); });
   const sb = document.getElementById('v283-sum'); if (sb) sb.innerHTML = _v283SumHtml(_v283S.f);
+  const tb = document.getElementById('v284-tot'); if (tb && Array.isArray(_v283S.f.inc)) tb.innerHTML = _v284TotHtml(_v283S.f);   // V28.4
 }
 function _v283Change(e) {
   const t = e.target;
   if (t.dataset && t.dataset.a === 'flt') { _v283S.flt = t.value; _v283Render(); }
   if (t.dataset && t.dataset.a === 'photo') _v283AddPhoto(t);
+  if (t.dataset && t.dataset.a === 'home' && _v283S && _v283S.f && Array.isArray(_v283S.f.inc) && _v283S.f.inc[+t.dataset.v]) { _v283S.f.inc[+t.dataset.v].h = !!t.checked; _v283SaveDraft(); }   // V28.4
 }
 async function _v283AddPhoto(input) {
   const file = input.files && input.files[0]; if (!file || !_v283S || !_v283S.f) return;
@@ -47073,9 +47177,20 @@ function _v283SaveVisit(it) {
   };
   if (v.t !== 'A') {
     v.sup = (f.sup || []).filter(function (s) { return s && String(s.what || '').trim(); }).slice(0, 10).map(function (s) { return { what: clean(s.what), qty: clean(s.qty), got: clean(s.got), seen: s.got === 'Yes' ? clean(s.seen) : '', cond: s.got === 'Yes' && s.seen === 'Yes' ? clean(s.cond) : '' }; });
+    if (f.old3) {   // V28.4: income typed on the V28.3 form - kept exactly as V28.3 saved it (an edit never wipes it)
     v.sales = (f.sales || []).filter(function (s) { return s && (String(s.what || '').trim() || String(s.amt || '').trim()); }).slice(0, 10).map(function (s) { return { what: clean(s.what), qty: clean(s.qty), amt: clean(s.amt) }; });
-    v.before = clean(f.before); v.costs = clean(f.costs); v.claim = clean(f.claim); v.match = f.cmp ? clean(f.match) : ''; v.cmp = !!f.cmp;
-    if (f.cmp) { v.appBase = (typeof it.h.base === 'number' && isFinite(it.h.base)) ? it.h.base : null; v.appNow = (typeof it.h.now === 'number' && isFinite(it.h.now)) ? it.h.now : null; if (v.appBase == null) delete v.appBase; if (v.appNow == null) delete v.appNow; }
+    v.before = clean(f.before); v.costs = clean(f.costs); v.claim = clean(f.claim); v.match = f.cmp ? clean(f.match) : ''; v.cmp = !!f.cmp; v.chk = clean(f.chk);
+    if (f.cmp) { const ok = function (x) { return typeof x === 'number' && isFinite(x); }; v.appBase = ok(f.appBase) ? f.appBase : ok(it.h.base) ? it.h.base : null; v.appNow = ok(f.appNow) ? f.appNow : ok(it.h.now) ? it.h.now : null; if (v.appBase == null) delete v.appBase; if (v.appNow == null) delete v.appNow; }   // the figures it was compared with
+    } else {
+    // V28.4: the income table (estimated annual income per source, before / after the project started)
+    v.ver = 2; v.iv = _v283Txt(_v284Iv(it.h), 200); v.chk = clean(f.chk);
+    (f.inc || []).filter(function (r) { return r && String(r.k || '').trim(); }).slice(0, _V284_MAX).forEach(function (r, i) {
+      v['i' + i + 'k'] = _v283Txt(r.k, 60); v['i' + i + 'b'] = _v283Txt(r.b, 12); v['i' + i + 'a'] = _v283Txt(r.a, 12); v['i' + i + 'h'] = !!r.h;
+      if (r.hi) v['i' + i + 'x'] = true; if (r.x) v['i' + i + 'n'] = true;
+    });
+    if (typeof it.h.base === 'number' && isFinite(it.h.base)) v.appBase = it.h.base;
+    if (typeof it.h.now === 'number' && isFinite(it.h.now)) v.appNow = it.h.now;
+    }
     v.train = clean(f.train); v.visits = clean(f.visits); v.still = clean(f.still); v.cont = clean(f.cont);
   }
   if (v.t !== 'L') v.sch = (f.sch || []).slice(0, 30).map(function (s) { return { s: clean(s.s), get: clean(s.get), help: clean(s.help), amt: clean(s.amt) }; });
