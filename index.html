@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V28.5-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.6-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,48 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.6-LIVE (2026-12-09 - Field Audit: the random list goes to the villages
+  that hold the kind of households asked for, a list can be made for chosen
+  coordinators, the office page in two tabs, and twelve small changes on the
+  auditor's form asked for by the owner on 9 Dec).
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Undo = re-upload index-V28.5-LIVE.html (nothing is lost).
+    + VILLAGE CHOICE (owner, 8 Dec: 100% livelihood asked, 3 livelihood and
+      15 advocacy given). Before, a partner's share came from its biggest
+      village first, whatever was in it. Now the taluka and the villages
+      that hold the asked kind come first: the taluka whose few villages
+      (at most 5) give most of the asked mix, then village by village the
+      one that fills most of what is still missing. Still one taluka, still
+      a random pick inside it. Switch back on one laptop: localStorage
+      _v286Off = '1'.
+    + COORDINATORS (owner, 9 Dec; partners such as SeSTA sign in per block).
+      Setup -> after ticking a partner its coordinators are listed with how
+      many households each has to audit. "All coordinators" (as before) or
+      tick one or more: that partner's share is then picked at random only
+      from the households those coordinators enrolled. The count beside a
+      coordinator leaves out households already on an open list. The names
+      are noted on the laptop that made the list ("coordinators: ..." under
+      Lists made; localStorage krsf_v286_fcs) - nothing more in Firebase.
+    + OFFICE PAGE in two tabs: Setup (make a list, the lists made, Cancel)
+      and Report (the audit results of V28.5, unchanged).
+    + AUDITOR FORM: the icons at the top can be tapped to open any section
+      (who was met, the remarks and the rating are still asked for at Save);
+      "program" instead of "project"; "per year"; the note speaks of 6
+      months; "Write the estimate for a full year. Also count what the
+      family used at home."; our program in a light-blue box and the
+      family's other income in a grey box; schemes ask "Got it?"; a saved
+      visit has "Back to list"; on the list Livelihood is green, Advocacy
+      purple, Both blue. Nothing saved changes shape (still ver 2).
+    + Firebase: 0 added reads for every login. The coordinator box and the
+      tabs use what the page already holds; Assign is the same one write
+      as V28.5, byte for byte.
+    + ALSO (found in review, V28.3-V28.5 too): a photo that finished
+      storing after the auditor had left the form and opened another
+      household's card could file the first form under the second
+      household. It now goes to its own household's kept form.
+    + Tests: 117 files. The V28.6 checks are in _specs/v286.
+
   V28.5-LIVE (2026-12-09 - Field Audit: the auditor's screens redrawn (larger,
   cleaner, gentle motion), simpler income rows with two totals, and a new
   "Audit results" page for the office with filters, insight boxes, partner
@@ -632,48 +674,6 @@
     + Needs the new rules (/pins) and the new sign-in functions published
       BEFORE this file is uploaded.
     + Tests: 117 files. The V26.9 checks are in _specs/v269.
-
-  V26.8-LIVE (2026-11-02 - the Enroll button no longer covers "Next").
-
-    + Owner's phone screenshot: on a coordinator's Home list the green
-      "+ Enroll" button sat right on top of "Next ->", so the next page
-      could not be reached. The button floats 78-122 px above the bottom of
-      the screen; the list left only 84 px under its last row, so the page
-      buttons ended at 88-124 px - under it, on every phone, however far
-      you scrolled.
-    + Now the Home list has 64 px more room at the bottom: scrolled to the
-      end, Prev and Next (or the last card) sit clear above Enroll (and
-      above "Install app" on the left, same height). Nothing else moves.
-    + The page row reads "1,098 total" with the Indian comma, the same as
-      "Showing 10 of 1,098" just above it. On a 375 px phone, from page
-      100 on, that longer line puts Next on a second line (small phones
-      already did this) - still clear of Enroll.
-    + Display only: 0 Firebase bytes, no reads, no writes, no logic.
-    + Tests: 117 files. The V26.8 checks are in _specs/v268.
-
-  V26.7-LIVE (2026-11-02 - Recent Updates shows each deletion once).
-
-    + Owner: "I deleted 5 beneficiaries. But why so many items come on recent
-      updates?" The card showed 12 red rows. A deletion is written to the
-      audit log twice - by the Delete button ("Bulk-deleted from X", with the
-      name) and by the save underneath ("Removed via sync-path diff", V371's
-      trail, so nothing can vanish without a trace) - and the advocacy record
-      removed with a household gets a sync-path line of its own, shown as
-      "—". Nothing extra had been deleted.
-    + Now the card folds a sync-path line into the Delete button's line for
-      the same household, by the same person, written from 10 minutes
-      before it to 2 minutes after: 5 deletions = 5 rows, "... - with its
-      advocacy record" where it had one (on the
-      real data a household has one, holding all its schemes). The 15 rows
-      are counted after folding, so real activity is not pushed off.
-    + ⛔ Display only. The stored audit log is unchanged; the Audit Log screen
-      still lists every line. 0 Firebase bytes, no reads, no writes.
-    + ⛔ A sync-path line with no Delete-button line still shows - a removal
-      nobody asked for is what V371 exists to show. An advocacy record
-      removed on its own now names its household instead of "—", and the
-      office's partner, state and coordinator filters place it there. Who
-      else sees such a line is unchanged.
-    + Tests: 117 files. The V26.7 checks are in _specs/v267.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4932,7 +4932,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V28.5-LIVE';
+const APP_VERSION = 'V28.6-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -46292,6 +46292,8 @@ function _v283Eligible() {
   }
   return out;
 }
+var _V286_MAXV = 5;   // V28.6: at most this many villages of one taluka when the asked mix is still not met
+function _v286Off() { try { return localStorage.getItem('_v286Off') === '1'; } catch (_) { return false; } }
 function _v283Shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 // one partner's share: one taluka (more only if it cannot fill the share), as few villages as needed
 function _v283PickPartner(cands, share, wantL, skip) {
@@ -46299,19 +46301,58 @@ function _v283PickPartner(cands, share, wantL, skip) {
   const pool = cands.filter(function (e) { return !skip.has(e.b.id) && _v283Norm(e.b.village); });
   const byTk = new Map();
   for (const e of pool) { const k = _v283Norm(e.b.district) + '|' + _v283Norm(e.b.taluka); if (!byTk.has(k)) byTk.set(k, []); byTk.get(k).push(e); }
-  // talukas that can fill the share first, in random order; then the biggest
+  // V28.6 (owner, 8-9 Dec 2026): the talukas and villages that hold the KIND of households asked for come first.
+  // Before: the biggest village first, whatever was in it - "100% livelihood" for a partner whose biggest village was
+  // nearly all advocacy gave 3 livelihood + 15 advocacy while two villages next to it held 118 livelihood households.
+  // Still one taluka (more only if it cannot fill the share) and a few villages (_V286_MAXV). Kill switch _v286Off.
+  const wantA = share - wantL, v286 = !_v286Off();
+  const cnt = function (a) { let L = 0, A = 0; for (const e of a) { if (e.L) L++; if (e.A) A++; } return { L: L, A: A }; };
   const tks = _v283Shuffle(Array.from(byTk.entries()));
-  tks.sort(function (x, y) { const fx = x[1].length >= share ? 1 : 0, fy = y[1].length >= share ? 1 : 0; return fy - fx || (fx ? 0 : y[1].length - x[1].length); });
+  const met = new Map();   // how much of the asked mix a taluka can give from a few (_V286_MAXV) of its villages
+  const few = function (a) {
+    const m = new Map(); for (const e of a) { const k = _v283Norm(e.b.village); let c = m.get(k); if (!c) { c = { L: 0, A: 0 }; m.set(k, c); } if (e.L) c.L++; if (e.A) c.A++; }
+    const left = Array.from(m.values()); let L = 0, A = 0;
+    for (let n = 0; n < _V286_MAXV && left.length; n++) {
+      const needL = Math.max(0, wantL - L), needA = Math.max(0, wantA - A); if (!needL && !needA) break;
+      let bi = 0, bg = -1; for (let i = 0; i < left.length; i++) { const g = Math.min(left[i].L, needL) + Math.min(left[i].A, needA); if (g > bg) { bg = g; bi = i; } }
+      const x = left.splice(bi, 1)[0]; L += x.L; A += x.A;
+    }
+    return Math.min(L, wantL) + Math.min(A, wantA);
+  };
+  if (v286) for (const t of tks) met.set(t[0], Math.min(share, t[1].length, few(t[1])));
+  tks.sort(function (x, y) {
+    const fx = x[1].length >= share ? 1 : 0, fy = y[1].length >= share ? 1 : 0;
+    return (v286 ? met.get(y[0]) - met.get(x[0]) : 0) || fy - fx || (fx ? 0 : y[1].length - x[1].length);
+  });
   const chosen = [];
   for (const t of tks) {
-    // villages of this taluka, biggest first (random among equals), until there are enough of each kind
     const byV = new Map();
     for (const e of t[1]) { const k = _v283Norm(e.b.village); if (!byV.has(k)) byV.set(k, []); byV.get(k).push(e); }
     const vs = _v283Shuffle(Array.from(byV.values())); vs.sort(function (x, y) { return y.length - x.length; });
-    for (const v of vs) {
-      chosen.push.apply(chosen, v);
-      const nL = chosen.filter(function (e) { return e.L; }).length, nA = chosen.filter(function (e) { return e.A; }).length;
-      if (chosen.length >= share * 2 && ((nL >= wantL && nA >= share - wantL) || chosen.length >= share * 3)) break;   // a few villages, even if the mix cannot be met (noted)
+    if (!v286) {
+      // V28.3: villages of this taluka, biggest first (random among equals), until there are enough of each kind
+      for (const v of vs) {
+        chosen.push.apply(chosen, v);
+        const nL = chosen.filter(function (e) { return e.L; }).length, nA = chosen.filter(function (e) { return e.A; }).length;
+        if (chosen.length >= share * 2 && ((nL >= wantL && nA >= share - wantL) || chosen.length >= share * 3)) break;   // a few villages, even if the mix cannot be met (noted)
+      }
+    } else {
+      // the village that fills most of what is still missing; equal -> the bigger one (vs is biggest first, random among equals)
+      const left = vs.map(function (v) { return { v: v, c: cnt(v) }; });
+      let have = cnt(chosen), used = 0;
+      while (left.length) {
+        const needL = Math.max(0, wantL - have.L), needA = Math.max(0, wantA - have.A);
+        if (!needL && !needA && chosen.length >= share * 2) break;          // the mix is there, with room for a random pick
+        if (used >= _V286_MAXV && chosen.length >= share) break;            // a few villages, even if the mix cannot be met (noted)
+        let bi = 0;
+        if (needL || needA) {
+          let bg = -1;
+          for (let i = 0; i < left.length; i++) { const g = Math.min(left[i].c.L, needL) + Math.min(left[i].c.A, needA); if (g > bg) { bg = g; bi = i; } }
+          if (bg === 0 && chosen.length >= share * 2) break;                // no village left has the missing kind
+        }
+        const x = left.splice(bi, 1)[0];
+        chosen.push.apply(chosen, x.v); have = { L: have.L + x.c.L, A: have.A + x.c.A }; used++;
+      }
     }
     if (chosen.length >= share) break;
   }
@@ -46334,7 +46375,7 @@ function _v283PickPartner(cands, share, wantL, skip) {
   return { pick: pick, notes: notes };
 }
 // the whole list: share per partner (remainder to the first partners), mix = livelihood percent
-function _v283MakeList(partners, n, mixL, skip) {
+function _v283MakeList(partners, n, mixL, skip, fc) {
   const el = _v283Eligible();
   const by = new Map(); for (const p of partners) by.set(p, []);
   for (const e of el.values()) { const p = e.b.ngo; if (by.has(p)) by.get(p).push(e); }
@@ -46343,7 +46384,10 @@ function _v283MakeList(partners, n, mixL, skip) {
     const share = Math.floor(n / partners.length) + (i < n % partners.length ? 1 : 0);
     if (!share) return;
     const wantL = Math.round(share * mixL / 100);
-    const r = _v283PickPartner(by.get(p) || [], share, wantL, skip || new Set());
+    let cands = by.get(p) || [];
+    const fs = fc && fc[p];   // V28.6: only the coordinators ticked for this partner
+    if (fs && fs.size) cands = cands.filter(function (e) { return fs.has(_v286FcOf(e)); });
+    const r = _v283PickPartner(cands, share, wantL, skip || new Set());
     r.pick.forEach(function (e) { out.push({ e: e, p: p }); });
     r.notes.forEach(function (t) { notes.push(p + ': ' + t); });
   });
@@ -46370,9 +46414,12 @@ function renderFieldAudit() {
   let mix = 80; try { const m = parseInt(localStorage.getItem('krsf_v283_mix'), 10); if (m >= 0 && m <= 100) mix = m; } catch (_) {}
   const card = 'background:#fff;border:1px solid var(--border,#E5E7EB);border-radius:12px;padding:16px 18px;margin-bottom:16px';
   let h = '<div style="max-width:1200px">';
-  // V28.5: the audit results first
-  h += '<div style="' + card + '"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Audit results</div>'
-    + '<button class="btn" onclick="_v283LoadLog(true)">Refresh</button></div><div id="v283-log" style="margin-top:10px">' + (_v283Log ? _v283LogHtml() : '<div style="font-size:13px;color:var(--gray2)">Loading…</div>') + '</div></div>';
+  // V28.6 (owner, 9 Dec): two tabs - Setup (make and assign a list; the lists made) and Report (the audit results).
+  // Both are drawn; a tab only shows or hides, so nothing typed in Setup is lost and nothing is read again.
+  _v286Fc = {};
+  const tb = function (k, t) { return '<button id="v286-tb-' + k + '" onclick="_v286TabSet(\'' + k + '\')" style="' + _v286TabCss(_v286Tab === k) + '">' + t + '</button>'; };
+  h += '<div id="v286-tabs" style="display:flex;border-bottom:2px solid #E5E7EB;margin-bottom:16px">' + tb('setup', 'Setup') + tb('report', 'Report') + '</div>';
+  h += '<div id="v286-setup"' + (_v286Tab === 'setup' ? '' : ' style="display:none"') + '>';
   h += '<div style="' + card + '"><div style="font-size:15px;font-weight:700;margin-bottom:10px">Make a random list</div>';
   if (!aud.length) h += '<div style="font-size:13px;color:#92400E;background:#FEF3C7;padding:8px 12px;border-radius:8px;margin-bottom:10px">No auditor login yet. Create one in Admin → Users (role "Auditor") - only after the new rules are published.</div>';
   h += '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end">'
@@ -46381,9 +46428,16 @@ function renderFieldAudit() {
     + '<label style="font-size:12px;min-width:260px">Mix: <b id="v283-mixv">' + mix + '% livelihood · ' + (100 - mix) + '% advocacy</b><br><input id="v283-mix" type="range" min="0" max="100" step="10" value="' + mix + '" style="width:100%" oninput="_v283MixShow(this.value)"></label>'
     + '</div>';
   h += '<div style="font-size:12px;margin:12px 0 6px;color:var(--gray2)">Partners to visit (tick 2-3)</div><div style="display:flex;flex-wrap:wrap;gap:6px 14px">'
-    + parts.map(function (p, i) { return '<label style="font-size:13px"><input type="checkbox" class="v283-p" value="' + _v283E(p) + '"> ' + _v283E(p) + '</label>'; }).join('') + '</div>';
+    + parts.map(function (p, i) { return '<label style="font-size:13px"><input type="checkbox" class="v283-p" value="' + _v283E(p) + '" onchange="_v286FcDraw()"> ' + _v283E(p) + '</label>'; }).join('') + '</div>';
+  h += '<div id="v286-fc"></div>';
   h += '<div style="margin-top:14px;display:flex;gap:8px"><button class="btn btn-primary" onclick="_v283Make()">Make list</button></div>';
   h += '<div id="v283-preview"></div></div>';
+  h += '<div style="' + card + '"><div id="v286-lists">' + (_v283Log ? _v286ListsHtml() : '<div style="font-size:13px;color:var(--gray2)">Loading…</div>') + '</div></div>';
+  h += '</div>';
+  h += '<div id="v286-report"' + (_v286Tab === 'report' ? '' : ' style="display:none"') + '>';
+  h += '<div style="' + card + '"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Audit results</div>'
+    + '<button class="btn" onclick="_v283LoadLog(true)">Refresh</button></div><div id="v283-log" style="margin-top:10px">' + (_v283Log ? _v283LogHtml() : '<div style="font-size:13px;color:var(--gray2)">Loading…</div>') + '</div></div>';
+  h += '</div>';
   h += '</div>';
   el.innerHTML = h;
   if (!_v283Log) _v283LoadLog(false);
@@ -46406,9 +46460,10 @@ function _v283Make() {
   // households already on an open list are not picked again
   const skip = new Set();
   try { (_v283Log && _v283Log.lists || []).forEach(function (l) { if (!l.cancelled && l.exp > ((typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now())) Object.keys(l.bids || {}).forEach(function (b) { skip.add(b); }); }); } catch (_) {}
-  const r = _v283MakeList(parts, n, mix, skip);
+  const fc = {}; Object.keys(_v286Fc).forEach(function (p) { if (parts.indexOf(p) >= 0 && _v286Fc[p] && _v286Fc[p].size) fc[p] = new Set(_v286Fc[p]); });   // V28.6
+  const r = _v283MakeList(parts, n, mix, skip, fc);
   const a = _v283Auditors().find(function (x) { return x.id === au; });
-  _v283Draft = { au: au, auName: a ? (a.fullName || a.username) : au, parts: parts, n: n, mix: mix, items: r.items, notes: r.notes };
+  _v283Draft = { au: au, auName: a ? (a.fullName || a.username) : au, parts: parts, n: n, mix: mix, items: r.items, notes: r.notes, fcs: _v286FcTexts(fc) };
   _v283ShowDraft();
 }
 function _v283ShowDraft() {
@@ -46418,6 +46473,7 @@ function _v283ShowDraft() {
   const nL = d.items.filter(function (i) { return i.e.L && !i.e.A; }).length, nA = d.items.filter(function (i) { return i.e.A && !i.e.L; }).length, nB = d.items.filter(function (i) { return i.e.L && i.e.A; }).length;
   let h = '<div style="margin-top:14px;border-top:1px solid #E5E7EB;padding-top:12px"><div style="font-size:13px;font-weight:600">' + d.items.length + ' households for ' + _v283E(d.auName)
     + ' · ' + nL + ' livelihood · ' + nA + ' advocacy · ' + nB + ' both · ' + groups.size + ' villages</div>';
+  _v285A(d.fcs).forEach(function (t) { h += '<div style="font-size:12px;color:#1E3A8A;background:#EFF6FF;padding:6px 10px;border-radius:6px;margin-top:6px">Only coordinators - ' + _v283E(t) + '</div>'; });
   d.notes.forEach(function (t) { h += '<div style="font-size:12px;color:#92400E;background:#FEF3C7;padding:6px 10px;border-radius:6px;margin-top:6px">' + _v283E(t) + '</div>'; });
   groups.forEach(function (its, k) {
     h += '<div style="font-size:12px;font-weight:600;margin-top:10px">' + _v283E(k) + ' (' + its.length + ')</div>';
@@ -46453,6 +46509,7 @@ async function _v283Assign() {
     partners: d.parts.map(function (p) { return _v283Txt(p, 120); }), n: d.items.length, mix: d.mix, notes: d.notes.map(function (t) { return _v283Txt(t, 300); }), bids: bids };
   try {
     await _v283Ref().update(upd);
+    _v286FcsKeep(id, d.fcs);   // V28.6: the coordinators the list was made for - kept on this laptop only, nothing more in Firebase
     _v283Remember(Object.keys(bids));
     try { auditLog('create', 'fieldAudit', id, d.auName, 'Field audit list of ' + d.items.length + ' households for ' + d.auName, null); } catch (_) {}
     toast('List assigned to ' + d.auName + ' (' + d.items.length + ' households)', 'success');
@@ -46496,8 +46553,130 @@ async function _v283LoadLog(force) {
     const all = []; lists.forEach(function (l) { Object.keys(l.bids || {}).forEach(function (b) { all.push(b); }); }); _v283Remember(all);
   } catch (e) { _v283Log = { lists: [], visits: [], err: (e && e.message) || String(e) }; }
   _v283LogBusy = false;
-  const el = document.getElementById('v283-log'); if (el) el.innerHTML = _v283LogHtml();
+  _v286Paint();
 }
+// ── V28.6 (owner, 9 Dec 2026): the office page in two tabs; a list can be made for chosen coordinators ─────────
+var _v286Tab = 'setup';
+function _v286TabCss(on) { return 'background:none;border:0;border-bottom:3px solid ' + (on ? 'var(--navy,#1E3A5F)' : 'transparent') + ';margin-bottom:-2px;padding:10px 24px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;color:' + (on ? 'var(--navy,#1E3A5F)' : '#6B7280'); }
+function _v286TabSet(k) {
+  _v286Tab = k === 'report' ? 'report' : 'setup';
+  ['setup', 'report'].forEach(function (x) {
+    const d = document.getElementById('v286-' + x), b = document.getElementById('v286-tb-' + x);
+    if (d) d.style.display = _v286Tab === x ? '' : 'none';
+    if (b) b.style.cssText = _v286TabCss(_v286Tab === x);
+  });
+}
+// the results and the lists are two pieces of the page now; both come from the one read (_v283Log)
+function _v286Paint() {
+  const el = document.getElementById('v283-log'); if (el) el.innerHTML = _v283LogHtml();
+  const ls = document.getElementById('v286-lists'); if (ls) ls.innerHTML = _v286ListsHtml();
+  try { _v286FcDraw(); } catch (_) {}   // the counts leave out households on an open list
+}
+// coordinators: {partner name: Set of the coordinators' user ids}; a partner not in it = all its coordinators.
+// Counted from the records this laptop already holds (the same households "Make list" picks from): 0 Firebase.
+var _v286Fc = {};
+function _v286Ready() { try { return !!(FB && FB.benefReplayComplete && FB.advReplayComplete) && !FB.benefCachePartial && !FB.advCachePartial; } catch (_) { return false; } }
+function _v286FcNames() { const m = new Map(); try { loadUsers().forEach(function (u) { if (u && u.id) m.set(String(u.id), String(u.fullName || u.username || u.id)); }); } catch (_) {} return m; }
+function _v286FcOf(e) { return String((e && e.b && e.b.createdBy) || ''); }
+// households already on an open list are not picked again (the same set "Make list" builds)
+function _v286Skip() {
+  const skip = new Set();
+  try { (_v283Log && _v283Log.lists || []).forEach(function (l) { if (!l.cancelled && l.exp > ((typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now())) Object.keys(l.bids || {}).forEach(function (b) { skip.add(b); }); }); } catch (_) {}
+  return skip;
+}
+// partner -> (coordinator id -> households "Make list" could pick). Counted once while the records and the open lists are the same.
+var _v286FcMemo = null;
+function _v286FcCount() {
+  const skip = _v286Skip();
+  let key = null; try { key = _v274Epoch() + '|' + skip.size + '|' + ((_v283Log && _v283Log.lists) ? _v283Log.lists.length : 0); } catch (_) { key = null; }
+  if (key && _v286FcMemo && _v286FcMemo.k === key) return _v286FcMemo.m;
+  const m = new Map();
+  _v283Eligible().forEach(function (e) {
+    if (skip.has(e.b.id) || !_v283Norm(e.b.village)) return;
+    const p = e.b.ngo; let c = m.get(p); if (!c) { c = new Map(); m.set(p, c); }
+    const k = _v286FcOf(e); c.set(k, (c.get(k) || 0) + 1);
+  });
+  _v286FcMemo = key ? { k: key, m: m } : null;
+  return m;
+}
+function _v286FcDraw() {
+  const box = document.getElementById('v286-fc'); if (!box) return;
+  const parts = Array.from(document.querySelectorAll('.v283-p')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+  Object.keys(_v286Fc).forEach(function (p) { if (parts.indexOf(p) < 0) delete _v286Fc[p]; });
+  if (!parts.length) { box.innerHTML = ''; return; }
+  if (!_v286Ready()) { _v286Fc = {}; box.innerHTML = '<div style="font-size:12px;color:var(--gray2,#6B7280);margin-top:10px">Coordinators can be chosen when all records are loaded.</div>'; return; }
+  let all; try { all = _v286FcCount(); } catch (_) { box.innerHTML = ''; return; }
+  const names = _v286FcNames(), by = new Map(); parts.forEach(function (p) { by.set(p, all.get(p) || new Map()); });
+  const sc = {}; box.querySelectorAll('.v286-fcb').forEach(function (d) { sc[d.dataset.p] = d.scrollTop; });
+  let h = '<div style="font-size:12px;margin:12px 0 6px;color:var(--gray2,#6B7280)">Coordinators (leave "All coordinators" ticked for any household of the partner)</div><div style="display:flex;flex-wrap:wrap;gap:10px">';
+  parts.forEach(function (p) {
+    const m = by.get(p), sel = _v286Fc[p];
+    // a coordinator ticked earlier who has nothing to audit any more is dropped
+    if (sel) { Array.from(sel).forEach(function (u) { if (!m.has(u)) sel.delete(u); }); if (!sel.size) delete _v286Fc[p]; }
+    const cur = _v286Fc[p], tot = Array.from(m.values()).reduce(function (a, b) { return a + b; }, 0);
+    const fcs = Array.from(m.keys()).map(function (u) { return { u: u, n: m.get(u), nm: u ? (names.get(u) || u) : 'No coordinator recorded' }; }).sort(function (a, b) { return a.nm.localeCompare(b.nm); });
+    h += '<div class="v286-fcb" data-p="' + _v283E(p) + '" style="border:1px solid var(--border,#E5E7EB);border-radius:10px;padding:10px 12px;min-width:250px;max-width:360px;max-height:230px;overflow:auto">'
+      + '<div style="font-size:12px;font-weight:700;margin-bottom:4px">' + _v283E(p) + '</div>'
+      + '<label style="display:block;font-size:13px;padding:2px 0"><input type="checkbox" class="v286-all" data-p="' + _v283E(p) + '"' + (cur ? '' : ' checked') + ' onchange="_v286FcTick(this)"> All coordinators <span style="color:var(--gray2,#6B7280)">· ' + _v283N(tot) + ' can be audited</span></label>'
+      + fcs.map(function (c) { return '<label style="display:block;font-size:13px;padding:2px 0"><input type="checkbox" class="v286-fc" data-p="' + _v283E(p) + '" value="' + _v283E(c.u) + '"' + (cur && cur.has(c.u) ? ' checked' : '') + ' onchange="_v286FcTick(this)"> ' + _v283E(c.nm) + ' <span style="color:var(--gray2,#6B7280)">· ' + _v283N(c.n) + '</span></label>'; }).join('')
+      + '</div>';
+  });
+  box.innerHTML = h + '</div>';
+  box.querySelectorAll('.v286-fcb').forEach(function (d) { if (sc[d.dataset.p]) d.scrollTop = sc[d.dataset.p]; });
+}
+function _v286FcTick(t) {
+  const p = t.dataset.p; if (p == null) return;
+  if (t.className === 'v286-all') delete _v286Fc[p];           // "All" ticked = no narrowing; it cannot be unticked by itself
+  else { const s = _v286Fc[p] || (_v286Fc[p] = new Set()); if (t.checked) s.add(t.value); else s.delete(t.value); if (!s.size) delete _v286Fc[p]; }
+  _v286FcDraw();
+}
+// the words kept with a list: "Partner: coordinator, coordinator"
+function _v286FcTexts(fc) {
+  const names = _v286FcNames(), out = [];
+  Object.keys(fc || {}).forEach(function (p) { const s = fc[p]; if (!s || !s.size) return;
+    const nm = Array.from(s).map(function (u) { return u ? (names.get(u) || u) : 'No coordinator recorded'; }).sort();
+    let t = p + ': ', i = 0;
+    for (; i < nm.length; i++) { const add = (i ? ', ' : '') + nm[i]; if (i && (t + add).length > 270) break; t += add; }
+    if (i < nm.length) t += ' … +' + (nm.length - i) + ' more';
+    out.push(_v283Txt(t, 300));
+  });
+  return out;
+}
+// which coordinators a list was made for: this laptop's own note (localStorage krsf_v286_fcs, newest 150 lists)
+function _v286FcsAll() { try { const o = JSON.parse(localStorage.getItem('krsf_v286_fcs') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (_) { return {}; } }
+function _v286FcsKeep(id, texts) {
+  try {
+    const t = _v285A(texts).filter(function (x) { return typeof x === 'string' && x; }).slice(0, 10).map(function (x) { return _v283Txt(x, 300); });
+    if (!id || !t.length) return;
+    const o = _v286FcsAll(); o[id] = t;
+    const ks = Object.keys(o); if (ks.length > 150) ks.slice(0, ks.length - 150).forEach(function (k) { delete o[k]; });
+    localStorage.setItem('krsf_v286_fcs', JSON.stringify(o));
+  } catch (_) {}
+}
+function _v286ListsHtml() {
+  const L = _v283Log; if (!L) return '';
+  if (L.err) return '<div style="color:#991B1B;font-size:13px">Could not read the lists (' + _v283E(L.err) + ').</div>';
+  let h = '<div style="font-size:15px;font-weight:700;margin:0 0 6px">Lists made (' + L.lists.length + ')</div>';
+  if (!L.lists.length) h += '<div style="font-size:13px;color:var(--gray2,#6B7280)">No list yet.</div>';
+  if (!L._dn || L._dnV !== L.visits) { L._dn = new Set(L.visits.map(function (v) { return v.list + '|' + v.bid; })); L._dnV = L.visits; }   // once per read, not on every tap
+  const dn = L._dn, loc = _v286FcsAll();
+  L.lists.forEach(function (l) {
+    const bids = Object.keys(l.bids || {}), done = bids.filter(function (b) { return dn.has(l.id + '|' + b); }).length;
+    const state = l.cancelled ? 'cancelled' : (l.exp < Date.now() ? 'ended' : 'open until ' + _v283Day(l.exp).replace(/,.*/, ''));
+    const fcs = _v285A(loc[l.id]).filter(function (x) { return typeof x === 'string' && x; });
+    h += '<div style="font-size:12px;padding:6px 0;border-bottom:1px solid #F3F4F6">' + _v283E(_v283Day(l.at)) + ' · ' + _v283E(l.auName) + ' · ' + _v283E(_v285A(l.partners).join(', ')) + ' · ' + bids.length + ' households · ' + done + ' visited · ' + state
+      + (fcs.length ? ' · coordinators: ' + _v283E(fcs.join('; ')) : '')
+      + (!l.cancelled && l.exp > Date.now() ? ' <button class="btn" style="font-size:11px;padding:2px 8px;margin-left:6px" onclick="_v283Cancel(\'' + _v2610js(l.id) + '\')">Cancel list</button>' : '') + '</div>';
+  });
+  return h;
+}
+// the kind of household as a coloured pill: Livelihood green, Advocacy purple, Both blue
+function _v286Pill(t) {
+  const c = t === 'B' ? ['#DBEAFE', '#1E40AF'] : t === 'A' ? ['#EDE9FE', '#5B21B6'] : ['#DCFCE7', '#166534'];
+  return '<span class="v6p" data-t="' + (t === 'B' ? 'B' : t === 'A' ? 'A' : 'L') + '" style="background:' + c[0] + ';color:' + c[1] + '">' + _v283TypeName(t) + '</span>';
+}
+var _V286_CSS = '.v6g{border-radius:16px;padding:10px 8px 2px;margin:0 0 12px}.v6g.a{background:#E6F1FB;border:1.5px solid #85B7EB}.v6g.b{background:#EEF0F3;border:1.5px solid #CBD0D8}'
+  + '.v6p{display:inline-block;font-size:11px;font-weight:600;padding:1px 9px;border-radius:999px;vertical-align:middle;margin-left:2px}.v5s[data-a]{cursor:pointer}';
 var _v283Lf = '';
 // ── V28.5 (owner, 8 Dec): the office's audit results - filters, insight boxes, partner comparison, what needs
 // attention, photos that open large. Everything is counted from the ONE read this page already makes (_v283Log):
@@ -46600,9 +46779,9 @@ function _v283LogHtml() {
       + box('n', _v283N(S.n), 'Visits done', _v283N(S.hh) + ' household' + (S.hh === 1 ? '' : 's'))
       + box('g', _v285Pc(S.g, S.n), 'Rated green', S.g + ' green · ' + S.y + ' yellow · ' + S.r + ' red', '#166534')
       + box('nw', _v283N(S.nw), 'Not working or stopped', 'of ' + _v283N(S.liv) + ' livelihood visit' + (S.liv === 1 ? '' : 's'), S.nw ? '#991B1B' : '')
-      + box('inc', S.pair ? '₹ ' + _v283N(S.aud / S.pair) : '—', 'Extra income a year, by audit', S.pair ? 'App says ₹ ' + _v283N(S.app / S.pair) + (S.app > 0 ? ' · audit is ' + _v285Pc(S.aud, S.app) : '') + ' · ' + S.pair + ' visit' + (S.pair === 1 ? '' : 's') : 'No visit with both figures yet', S.low ? '#991B1B' : '')
+      + box('inc', S.pair ? '₹ ' + _v283N(S.aud / S.pair) : '—', 'Extra income per year, by audit', S.pair ? 'App says ₹ ' + _v283N(S.app / S.pair) + (S.app > 0 ? ' · audit is ' + _v285Pc(S.aud, S.app) : '') + ' · ' + S.pair + ' visit' + (S.pair === 1 ? '' : 's') : 'No visit with both figures yet', S.low ? '#991B1B' : '')
       + box('fu', _v283N(S.fu), 'Follow-up needed', _v285Pc(S.fu, S.n) + ' of the visits', S.fu ? '#1E3A8A' : '') + '</div>';
-    if (S.pn) h += '<div style="font-size:12px;color:var(--gray2,#6B7280);margin-top:6px">Of the extra income, ₹ ' + _v283N(S.proj / S.pn) + ' a year per household comes from our project (' + S.pn + ' visit' + (S.pn === 1 ? '' : 's') + ' with an amount in a project row). Averages are per visit.</div>';
+    if (S.pn) h += '<div style="font-size:12px;color:var(--gray2,#6B7280);margin-top:6px">Of the extra income, ₹ ' + _v283N(S.proj / S.pn) + ' per year per household comes from our program (' + S.pn + ' visit' + (S.pn === 1 ? '' : 's') + ' with an amount in a program row). Averages are per visit.</div>';
     // partner comparison (every partner, the other filters applied)
     const by = new Map(); _v285Vis(true).forEach(function (v) { const k = v.p || '-'; if (!by.has(k)) by.set(k, []); by.get(k).push(v); });
     const rows = Array.from(by.keys()).sort().map(function (k) { return [k, _v285Stats(by.get(k))]; });
@@ -46644,15 +46823,6 @@ function _v283LogHtml() {
       if (V.length > F.n) h += '<button class="btn" style="margin-top:10px" onclick="_v285Set(\'n\',' + (F.n + 50) + ')">Show 50 more (' + (V.length - F.n) + ' left)</button>';
     }
   }
-  h += '<div style="font-size:13px;font-weight:700;margin:20px 0 6px">Lists (' + L.lists.length + ')</div>';
-  if (!L._dn || L._dnV !== L.visits) { L._dn = new Set(L.visits.map(function (v) { return v.list + '|' + v.bid; })); L._dnV = L.visits; }   // once per read, not on every tap
-  const dn = L._dn;
-  L.lists.forEach(function (l) {
-    const bids = Object.keys(l.bids || {}), done = bids.filter(function (b) { return dn.has(l.id + '|' + b); }).length;
-    const state = l.cancelled ? 'cancelled' : (l.exp < Date.now() ? 'ended' : 'open until ' + _v283Day(l.exp).replace(/,.*/, ''));
-    h += '<div style="font-size:12px;padding:6px 0;border-bottom:1px solid #F3F4F6">' + _v283E(_v283Day(l.at)) + ' · ' + _v283E(l.auName) + ' · ' + _v283E((l.partners || []).join(', ')) + ' · ' + bids.length + ' households · ' + done + ' visited · ' + state
-      + (!l.cancelled && l.exp > Date.now() ? ' <button class="btn" style="font-size:11px;padding:2px 8px;margin-left:6px" onclick="_v283Cancel(\'' + _v2610js(l.id) + '\')">Cancel list</button>' : '') + '</div>';
-  });
   return h;
 }
 // a photo opened large (office table, the sheet, the household card, the auditor's own screens). Cloudinary only: 0 Firebase.
@@ -46730,19 +46900,19 @@ function _v283SheetBody(v, compact) {
     if (inc.length) {
       const td = 'padding:2px 6px;border-bottom:1px solid #F3F4F6;text-align:left', tdr = td + ';text-align:right';
       const t = _v284IncTot(inc), num = function (x) { return '₹ ' + _v283N(_v283Num(x)); };
-      h += '<table style="width:100%;border-collapse:collapse"><tr style="color:#6B7280"><td style="' + td + '">Estimated annual income, from</td><td style="' + tdr + '">Before the project</td><td style="' + tdr + '">After the project started</td></tr>';
+      h += '<table style="width:100%;border-collapse:collapse"><tr style="color:#6B7280"><td style="' + td + '">Estimated annual income, from</td><td style="' + tdr + '">Before the program</td><td style="' + tdr + '">After the program started</td></tr>';
       inc.forEach(function (x) { h += '<tr><td style="' + td + '">' + _v283E(x.k) + (x.h ? ' <span style="color:#6B7280">(incl. home use)</span>' : '') + '</td><td style="' + tdr + '">' + (String(x.b).trim() === '' ? '—' : num(x.b)) + '</td><td style="' + tdr + '">' + (String(x.a).trim() === '' ? '—' : num(x.a)) + '</td></tr>'; });
-      h += '<tr style="font-weight:700"><td style="' + td + '">Total a year (audit)</td><td style="' + tdr + '">₹ ' + _v283N(t.b) + '</td><td style="' + tdr + '">₹ ' + _v283N(t.a) + '</td></tr>';
+      h += '<tr style="font-weight:700"><td style="' + td + '">Total per year (audit)</td><td style="' + tdr + '">₹ ' + _v283N(t.b) + '</td><td style="' + tdr + '">₹ ' + _v283N(t.a) + '</td></tr>';
       const pj = inc.some(function (x) { return x.hi; }) ? _v285Proj(inc) : null;   // V28.5
-      if (pj) h += '<tr><td style="' + td + '">Of which from our project</td><td style="' + tdr + '">₹ ' + _v283N(pj.b) + '</td><td style="' + tdr + '">₹ ' + _v283N(pj.a) + '</td></tr>';
+      if (pj) h += '<tr><td style="' + td + '">Of which from our program</td><td style="' + tdr + '">₹ ' + _v283N(pj.b) + '</td><td style="' + tdr + '">₹ ' + _v283N(pj.a) + '</td></tr>';
       h += '<tr><td style="' + td + '">In the app</td><td style="' + tdr + '">' + (typeof v.appBase === 'number' ? '₹ ' + _v283N(v.appBase) : '—') + '</td><td style="' + tdr + '">' + (typeof v.appNow === 'number' ? '₹ ' + _v283N(v.appNow) : '—') + '</td></tr>';
-      h += '</table><table style="width:100%;border-collapse:collapse;margin-top:4px">' + r('Extra income a year (audit)', '₹ ' + _v283N(t.a - t.b)) + (pj ? r('Of which from our project', '₹ ' + _v283N(pj.a - pj.b)) : '')
-        + r('Extra income a year (app)', (typeof v.appBase === 'number' && typeof v.appNow === 'number') ? '₹ ' + _v283N(v.appNow - v.appBase) : '') + r('How checked', v.chk) + '</table>';
+      h += '</table><table style="width:100%;border-collapse:collapse;margin-top:4px">' + r('Extra income per year (audit)', '₹ ' + _v283N(t.a - t.b)) + (pj ? r('Of which from our program', '₹ ' + _v283N(pj.a - pj.b)) : '')
+        + r('Extra income per year (app)', (typeof v.appBase === 'number' && typeof v.appNow === 'number') ? '₹ ' + _v283N(v.appNow - v.appBase) : '') + r('How checked', v.chk) + '</table>';
     } else {   // a V28.3 visit: shown exactly as before
       const m = _v283Sums(v);
       h += '<table style="width:100%;border-collapse:collapse">';
       (v.sales || []).filter(function (s) { return s && (s.what || s.amt); }).forEach(function (s) { h += r('Sold: ' + (s.what || '-') + (String(s.qty || '').trim() !== '' ? ' (' + s.qty + ' × ₹ ' + _v283N(_v283Num(s.amt)) + ')' : ''), '₹ ' + _v283N(_v283LineTotal(s))); });
-      h += r('Income before the project', '₹ ' + _v283N(m.bef)) + r('Total sales (A)', '₹ ' + _v283N(m.A)) + r('Costs (B)', '₹ ' + _v283N(m.B)) + r('Income now (A − B)', '₹ ' + _v283N(m.now)) + r('Extra income', '₹ ' + _v283N(m.ex));
+      h += r('Income before the program', '₹ ' + _v283N(m.bef)) + r('Total sales (A)', '₹ ' + _v283N(m.A)) + r('Costs (B)', '₹ ' + _v283N(m.B)) + r('Income now (A − B)', '₹ ' + _v283N(m.now)) + r('Extra income', '₹ ' + _v283N(m.ex));
       if (v.cmp) h += r('In the app: before / latest', (v.appBase != null ? '₹ ' + _v283N(v.appBase) : '—') + ' / ' + (v.appNow != null ? '₹ ' + _v283N(v.appNow) : '—')) + r('Matches the app', v.match);
       h += r('Income claim', v.claim) + (v.chk ? r('How checked', v.chk) : '') + '</table>';
     }
@@ -46750,7 +46920,7 @@ function _v283SheetBody(v, compact) {
   }
   if (v.t !== 'L') {
     h += sec('Government schemes') + '<table style="width:100%;border-collapse:collapse">';
-    (v.sch || []).forEach(function (s) { h += r(s.s, (s.get ? (s.get === 'Yes' ? 'Getting it' + (s.amt ? ' · ₹ ' + _v283N(_v283Num(s.amt)) + ' a year' : '') : 'Not getting it') : '—') + (s.help ? ' · partner helped: ' + s.help : '')); });
+    (v.sch || []).forEach(function (s) { h += r(s.s, (s.get ? (s.get === 'Yes' ? 'Got it: Yes' + (s.amt ? ' · ₹ ' + _v283N(_v283Num(s.amt)) + ' per year' : '') : 'Got it: No') : '—') + (s.help ? ' · partner helped: ' + s.help : '')); });
     h += '</table>';
   }
   h += sec('Overall') + '<table style="width:100%;border-collapse:collapse">' + r('Rating', v.rating) + r('Follow-up needed', v.follow) + r('Photos', (v.photos || []).length ? (v.photos.length + ' attached') : '') + '</table>';
@@ -47045,7 +47215,7 @@ function _v283Items() {
 // V28.4 (owner, 8 Dec): the income screen is one table - each income source of the family, before the project and after it
 // started, an ESTIMATE FOR A FULL YEAR (home use counted at market price, ticked). Rows: the household's intervention(s)
 // first, then the income sources the coordinator recorded, then "Other"; the auditor may add more.
-// V28.5 (owner, 8 Dec 2026): the income rows. Group A = the household's own intervention(s) ("From our project").
+// V28.5 (owner, 8 Dec 2026): the income rows. Group A = the household's own intervention(s) ("From our program").
 // Group B = the same list for everyone - the family's other activities; a B row that is already an intervention is
 // not repeated. The coordinator's enrolment sources are no longer rows (they repeated the interventions under another
 // name: Agriculture / Farming, Dairy / Animal Husbandry). No government scheme money here (asked under schemes).
@@ -47128,7 +47298,7 @@ var _V285_CSS = '#v283-aud-root{background:#F4F6FA !important;color:#1B1F24}'
   + '@media (prefers-reduced-motion:no-preference){#v283-aud-root[data-m="n"] .v5c,#v283-aud-root[data-m="n"] .v5r{animation:v5in .32s ease backwards}'
   + '#v283-aud-root[data-m="n"] .v5r:nth-child(2),#v283-aud-root[data-m="n"] .v5c:nth-child(2){animation-delay:.05s}#v283-aud-root[data-m="n"] .v5r:nth-child(3),#v283-aud-root[data-m="n"] .v5c:nth-child(3){animation-delay:.1s}#v283-aud-root[data-m="n"] .v5r:nth-child(n+4),#v283-aud-root[data-m="n"] .v5c:nth-child(n+4){animation-delay:.15s}'
   + '#v283-aud-root[data-m="r"] .v5f{animation:v5r .26s ease backwards}#v283-aud-root[data-m="l"] .v5f{animation:v5l .26s ease backwards}.v5o,.v5b,.v5r{transition:transform .08s ease}}';
-function _v285Css() { try { if (document.getElementById('v285-css')) return; const s = document.createElement('style'); s.id = 'v285-css'; s.textContent = _V285_CSS; document.head.appendChild(s); } catch (_) {} }
+function _v285Css() { try { if (document.getElementById('v285-css')) return; const s = document.createElement('style'); s.id = 'v285-css'; s.textContent = _V285_CSS + _V286_CSS; document.head.appendChild(s); } catch (_) {} }
 var _V285_IC = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>', box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',
   rupee: '<path d="M7 5h10M7 9h10M7 5h3a4 4 0 0 1 0 8H7l8 7"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M18 14.5c2.500 0 4 1.500 4 4.500"/>',
@@ -47206,7 +47376,7 @@ function _v283ListHtml() {
       h += '<div class="v5r" data-a="' + (i.v ? 'card' : 'visit') + '" data-v="' + _v283E(i.bid) + '"' + (i.old ? ' data-o="1"' : '') + '>'
         + '<div class="v5a' + (i.v ? (i.wait ? ' w' : ' g') : '') + '">' + (i.v ? _v285I(i.wait ? 'clock' : 'check', 20) : _v283E(_v285Ini(i.h.name))) + '</div>'
         + '<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">' + _v283E(i.h.name) + '</div>'
-        + '<div style="font-size:12px;color:#5B6470">' + _v283E(i.bid) + ' · ' + _v283TypeName(i.a.t) + '</div>'
+        + '<div style="font-size:12px;color:#5B6470">' + _v283E(i.bid) + ' ' + _v286Pill(i.a.t) + '</div>'
         + '<div style="font-size:12px;color:' + (i.v ? (i.wait ? '#92400E' : '#166534') : '#5B6470') + '">' + sub + '</div>'
         + (i.v && i.v.remarks ? '<div style="font-size:12px;color:#5B6470;margin-top:2px">' + _v283E(String(i.v.remarks).slice(0, 80)) + (String(i.v.remarks).length > 80 ? '…' : '') + '</div>' : '') + '</div>'
         + (i.v ? _v283Rating(i.v.rating) : '<span style="color:#8A929D">' + _v285I('chev', 20) + '</span>') + '</div>';
@@ -47229,8 +47399,8 @@ function _v283Cur() { return _v283Items().find(function (i) { return i.bid === _
 function _v284Q(n, t, req, extra) { return '<div class="v5q"' + (extra ? ' style="' + extra + '"' : '') + '><span class="v5n">Q' + n + '</span>' + t + (req ? ' *' : '') + '</div>'; }
 function _v284TotHtml(f) {
   const t = _v284IncTot(f.inc), p = _v285Proj(f.inc), ar = ' <span style="color:#8A929D">→</span> ';
-  return (!(f.inc || []).some(function (r) { return r && r.hi; }) ? '' : '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px;color:#1E3A8A;font-weight:600"><span>From our project</span><span style="white-space:nowrap">₹ ' + _v283N(p.b) + ar + '₹ ' + _v283N(p.a) + '</span></div>')
-    + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:15px;font-weight:600;margin-top:4px"><span>Whole family, a year</span><span style="white-space:nowrap">₹ ' + _v283N(t.b) + ar + '₹ ' + _v283N(t.a) + '</span></div>';
+  return (!(f.inc || []).some(function (r) { return r && r.hi; }) ? '' : '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px;color:#1E3A8A;font-weight:600"><span>From our program</span><span style="white-space:nowrap">₹ ' + _v283N(p.b) + ar + '₹ ' + _v283N(p.a) + '</span></div>')
+    + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:15px;font-weight:600;margin-top:4px"><span>Whole family, per year</span><span style="white-space:nowrap">₹ ' + _v283N(t.b) + ar + '₹ ' + _v283N(t.a) + '</span></div>';
 }
 function _v283FormHtml() {
   const it = _v283Cur(); if (!it) { _v283S.scr = 'list'; return _v283ListHtml(); }
@@ -47240,7 +47410,7 @@ function _v283FormHtml() {
   const C = function (x) { return '<div class="v5c">' + x + '</div>'; };
   let h = _v283Head(it, '<div style="font-size:12px;opacity:.8;margin-top:6px">' + (_v283S.step + 1) + ' of ' + st.length + ' · ' + _V283_SN[k] + '</div>');
   h += '<div style="display:flex;padding:4px 2px 12px">' + st.map(function (x, i) {
-    return (i ? '<div class="v5l' + (i <= _v283S.step ? ' dn' : '') + '"></div>' : '') + '<div class="v5s' + (i < _v283S.step ? ' dn' : i === _v283S.step ? ' cu' : '') + '"><i>' + _v285I(_V285_SI[x][0], 18) + '</i>' + _V285_SI[x][1] + '</div>';
+    return (i ? '<div class="v5l' + (i <= _v283S.step ? ' dn' : '') + '"></div>' : '') + '<div data-a="step" data-v="' + i + '" role="button" class="v5s' + (i < _v283S.step ? ' dn' : i === _v283S.step ? ' cu' : '') + '"><i>' + _v285I(_V285_SI[x][0], 18) + '</i>' + _V285_SI[x][1] + '</div>';
   }).join('') + '</div>';
   h += '<div class="v5f">';
   if (k === 'ben') h += C('<div style="font-size:14px;line-height:1.7">Partner: <b>' + _v283E(it.h.ngo) + '</b><br>Village: <b>' + _v283E(it.h.village) + '</b>, ' + _v283E(it.h.taluka) + (it.h.phone ? '<br>Phone: <b>' + _v283E(it.h.phone) + '</b>' : '') + '</div>')
@@ -47260,9 +47430,9 @@ function _v283FormHtml() {
     h += '<style>@keyframes v284bl{0%,100%{opacity:1}50%{opacity:.35}}</style>';
     h += '<div style="display:flex;align-items:flex-start;gap:8px;padding:0 2px">' + _v284Q(7, 'Estimated annual income of the family', false, 'flex:1;margin-bottom:2px')
       + '<span data-a="info" role="button" aria-label="How to count" style="flex:none;width:32px;height:32px;border-radius:50%;background:#1D4ED8;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;font-style:italic;cursor:pointer;animation:v284bl 1.2s ease-in-out infinite">i</span></div>';
-    h += '<div class="v5hint" style="margin:0 2px 10px">For a full year. Include what was used at home.</div>';
+    h += '<div class="v5hint" style="margin:0 2px 10px">Write the estimate for a full year. Also count what the family used at home.</div>';
     if (_v283S.info) h += '<div style="background:#FEF3C7;color:#92400E;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin:0 0 10px"><b>How to count</b><br>'
-      + '• Write the income for a FULL YEAR - an estimate. If the project started only 2 months ago, ask what they expect in a full year, not just the 2 months.<br>'
+      + '• Write the income for a FULL YEAR - an estimate. If the program started only 6 months ago, ask what they expect in a full year, not just the 6 months.<br>'
       + '• Count what they sold, and what they used at home: quantity × market price.<br>Example: 300 eggs eaten at home × ₹ 6 = ₹ 1,800, added to what they sold.<br>'
       + '• Tap "Home use" when part of the amount was used at home.<br>'
       + '• An activity is written once: if the family had cows and we gave more, all the dairy income goes in the one Dairy row.<br>'
@@ -47271,21 +47441,26 @@ function _v283FormHtml() {
       const m = _v283Sums(f);
       h += C('<div style="font-size:13px;line-height:1.6">This visit\'s income was written on the earlier form. It is kept exactly as it was:<br>'
         + (f.sales || []).filter(function (s) { return s && (s.what || s.amt); }).map(function (s) { return 'Sold: ' + _v283E(s.what || '-') + ' - ₹ ' + _v283N(_v283LineTotal(s)); }).join('<br>') + ((f.sales || []).some(function (s) { return s && (s.what || s.amt); }) ? '<br>' : '')
-        + 'Income before the project: ₹ ' + _v283N(m.bef) + '<br>Costs: ₹ ' + _v283N(m.B) + (String(f.claim || '').trim() ? '<br>Income claim: ' + _v283E(f.claim) : '') + '</div>');
+        + 'Income before the program: ₹ ' + _v283N(m.bef) + '<br>Costs: ₹ ' + _v283N(m.B) + (String(f.claim || '').trim() ? '<br>Income claim: ' + _v283E(f.claim) : '') + '</div>');
     } else {
-      const G = function (t, s) { return '<div style="margin:6px 2px 8px"><div style="font-size:13px;font-weight:600;color:' + (t === 'From our project' ? '#1E3A8A' : '#1B1F24') + '">' + t + '</div><div style="font-size:12px;color:#5B6470">' + s + '</div></div>'; };
+      // V28.6: each group in its own coloured box (our program light blue, the family's other income light grey)
+      const G = function (t, s, a) { return '<div style="margin:2px 2px 8px"><div style="font-size:14px;font-weight:700;color:' + (a ? '#1E3A8A' : '#374151') + '">' + t + '</div><div style="font-size:12px;color:#5B6470">' + s + '</div></div>'; };
       const nA = f.inc.filter(function (r) { return r.hi; }).length;
       let grp = '';
       f.inc.forEach(function (r, i) {
         const g = r.hi ? 'a' : 'b';
-        if (g !== grp) { grp = g; h += g === 'a' ? G('From our project', 'The activity we supported') : G('Family\'s other income', nA ? 'Activities not listed above' : 'Everything the family earns'); }
+        if (g !== grp) { h += (grp ? '</div>' : '') + '<div class="v6g ' + g + '">'; grp = g; h += g === 'a' ? G('From our program', 'The activity we supported', true) : G('Family\'s other income', nA ? 'Activities not listed above' : 'Everything the family earns', false); }
         h += C('<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div class="v5ic' + (r.hi ? ' a' : '') + '">' + _v285I(_v285SrcIcon(r.k), 21) + '</div>'
           + '<div style="font-size:15px;font-weight:600;flex:1;min-width:0;' + (r.hi ? 'color:#1E3A8A' : '') + '">' + _v283E(r.k) + '</div>'
           + (_v285Home(r) || r.h || r.x ? '<label class="v5h"><input type="checkbox" data-a="home" data-v="' + i + '"' + (r.h ? ' checked' : '') + '><span>' + _v285I('home', 14) + 'Home use</span></label>' : '') + '</div>'
-          + '<div class="v5g"><div><div class="v5lab">Before the project</div>' + _v283In('inc.' + i + '.b', f, '₹ a year', 1) + '</div><div><div class="v5lab">After it started</div>' + _v283In('inc.' + i + '.a', f, '₹ a year', 1) + '</div></div>'
+          + '<div class="v5g"><div><div class="v5lab">Before the program</div>' + _v283In('inc.' + i + '.b', f, '₹ per year', 1) + '</div><div><div class="v5lab">After it started</div>' + _v283In('inc.' + i + '.a', f, '₹ per year', 1) + '</div></div>'
           + (r.x ? '<div style="margin-top:8px"><a data-a="del" data-k="inc" data-v="' + i + '" style="font-size:13px;color:#B91C1C;cursor:pointer">Remove</a></div>' : ''));
       });
-      if (f.inc.length < _V284_MAX) h += '<div style="display:flex;gap:8px;margin:2px 0 10px"><input id="v284-src" class="v5in" maxlength="60" placeholder="Another source, e.g. Tailoring" style="flex:1"><button class="v5b" data-a="addsrc">Add</button></div>';
+      if (f.inc.length < _V284_MAX) {
+        if (grp !== 'b') { h += (grp ? '</div>' : '') + '<div class="v6g b">' + G('Family\'s other income', nA ? 'Activities not listed above' : 'Everything the family earns', false); grp = 'b'; }
+        h += '<div style="display:flex;gap:8px;margin:2px 0 10px"><input id="v284-src" class="v5in" maxlength="60" placeholder="Another source, e.g. Tailoring" style="flex:1"><button class="v5b" data-a="addsrc">Add</button></div>';
+      }
+      if (grp) h += '</div>';
       h += '<div id="v284-tot" class="v5c" style="background:#F8FAFC;position:sticky;bottom:8px;z-index:1;box-shadow:0 2px 10px rgba(15,23,42,.12)">' + _v284TotHtml(f) + '</div>';
     }
     h += C(_v284Q(8, 'How did you check?') + _v283Btn('chk', ['Book or receipt seen', 'Only spoken'], f));
@@ -47296,8 +47471,8 @@ function _v283FormHtml() {
     if (!f.sch.length) h += C('<div style="font-size:14px;color:#5B6470">No scheme recorded as received for this household.</div>');
     f.sch.forEach(function (s, i) {
       h += C('<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div class="v5ic a">' + _v285I('bank', 21) + '</div><div><div style="font-size:15px;font-weight:600">' + _v283E(s.s) + '</div><div style="font-size:12px;color:#5B6470">In the app: received</div></div></div>'
-        + _v284Q(13, 'Getting it?') + _v283Btn('sch.' + i + '.get', ['Yes', 'No'], f)
-        + _v284Q(14, 'Partner helped?') + _v283Btn('sch.' + i + '.help', ['Yes', 'No'], f) + _v284Q(15, 'Amount in a year (₹)') + _v283In('sch.' + i + '.amt', f, '6000', 1));
+        + _v284Q(13, 'Got it?') + _v283Btn('sch.' + i + '.get', ['Yes', 'No'], f)
+        + _v284Q(14, 'Partner helped?') + _v283Btn('sch.' + i + '.help', ['Yes', 'No'], f) + _v284Q(15, 'Amount per year (₹)') + _v283In('sch.' + i + '.amt', f, '6000', 1));
     });
   }
   if (k === 'fnd') {
@@ -47323,7 +47498,8 @@ function _v283CardHtml() {
   return _v283Head(it) + '<div class="v5c"><div style="display:flex;justify-content:space-between;align-items:center;font-size:16px"><b>Field visit</b>' + _v283Rating(it.v.rating) + '</div>'
     + '<div style="font-size:12px;color:#5B6470;margin-top:2px">' + _v283E(_v283Day(it.v.at)) + ' · met: ' + _v283E(it.v.met) + (it.wait ? ' · waiting to send' : '') + '</div>' + _v283SheetBody(it.v, true) + '</div>'
     + (it.old ? '<div style="font-size:13px;color:#92400E;margin-top:12px">This household is no longer on your list. The visit stays on this phone; tell the office.</div>'
-      : (it.a.exp && it.a.exp + 2592000000 < _v283Now()) ? '<div style="font-size:13px;color:#5B6470;margin-top:12px">This list ended more than 30 days ago - the visit can no longer be changed.</div>' : '<button class="v5b" data-a="edit" style="width:100%;margin-top:4px">Edit visit</button>');
+      : (it.a.exp && it.a.exp + 2592000000 < _v283Now()) ? '<div style="font-size:13px;color:#5B6470;margin-top:12px">This list ended more than 30 days ago - the visit can no longer be changed.</div>' : '<button class="v5b" data-a="edit" style="width:100%;margin-top:4px">Edit visit</button>')
+    + '<button class="v5b p" data-a="back" style="width:100%;margin-top:8px">Back to list</button>';   // V28.6
 }
 // the open form is kept on the phone after every change, so closing the app loses nothing
 function _v283SaveDraft() { if (_v283S && _v283S.cur && _v283S.f) { const it = _v283Cur(); const d = _v283Get('draft', {}); d[_v283S.cur] = { f: _v283S.f, step: _v283S.step, vid: _v283S.vid || null, list: it ? it.a.l : (_v283S.curList || '') }; _v283Put('draft', d); } }
@@ -47369,6 +47545,10 @@ function _v283Click(e) {
       S.f.inc.splice(oi < 0 ? S.f.inc.length : oi, 0, { k: nm, b: '', a: '', h: false, hi: 0, x: 1 }); _v283SaveDraft();
     }
   }
+  else if (a === 'step') {   // V28.6: a tap on a top icon
+    const it0 = _v283Cur(), n0 = it0 ? _v283Steps(it0.a.t).length : 0, to = parseInt(v, 10);
+    if (S.scr === 'visit' && to >= 0 && to < n0 && to !== S.step) { S.step = to; _v283SaveDraft(); }
+  }
   else if (a === 'prev') { S.step--; _v283SaveDraft(); }
   else if (a === 'next') {
     const it = _v283Cur(); if (!it) { S.scr = 'list'; S.msg = 'The list of this household has ended or was cancelled - that visit can no longer be sent.'; _v283Render(); return; }
@@ -47376,11 +47556,12 @@ function _v283Click(e) {
     if (kk === 'ben' && !S.f.met) S.err = 'Choose who you met first.';
     else if (kk === 'fnd' && !String(S.f.remarks || '').trim()) S.err = 'Write the visitor\'s remarks first.';
     else if (kk === 'fnd' && !S.f.rating) S.err = 'Choose green, yellow or red.';
+    else if (S.step === st.length - 1 && !S.f.met) { S.step = Math.max(0, st.indexOf('ben')); S.err = 'Choose who you met first.'; _v283SaveDraft(); }   // V28.6: the first screen can be jumped over
     else if (S.step === st.length - 1) { _v283SaveVisit(it); return; }
     else { S.step++; _v283SaveDraft(); }
   }
   _v283Render();
-  if (a === 'next' || a === 'prev' || a === 'visit' || a === 'card' || a === 'edit' || a === 'back') { try { document.getElementById('v283-aud-root').scrollTop = 0; } catch (_) {} }
+  if (a === 'next' || a === 'prev' || a === 'visit' || a === 'card' || a === 'edit' || a === 'back' || a === 'step') { try { document.getElementById('v283-aud-root').scrollTop = 0; } catch (_) {} }
 }
 function _v283Input(e) {
   const k = e.target.dataset && e.target.dataset.k; if (!k || !_v283S || !_v283S.f) return;
@@ -47412,10 +47593,11 @@ async function _v283AddPhoto(input) {
       console.warn('[V28.3] phone storage not available, uploading now:', e && e.message);
       id = await _v283Upload(small);
     }
-    if (_v283S && _v283S.f === f) { if (f.photos.length < 3) { f.photos.push(id); _v283SaveDraft(); } }
+    if (_v283S && _v283S.f === f && _v283S.cur === bid && _v283S.scr === 'visit') { if (f.photos.length < 3) { f.photos.push(id); _v283SaveDraft(); } }   // V28.6: only while that form is still the one on screen
     else {   // the form was closed meanwhile: added to its kept draft, never to another household's visit
       const d = _v283Get('draft', {});
-      if (d[bid] && d[bid].f && Array.isArray(d[bid].f.photos) && d[bid].f.photos.length < 3) { d[bid].f.photos.push(id); _v283Put('draft', d); }
+      if (_v283S && _v283S.f && _v283S.f !== f && _v283S.cur === bid && _v283S.scr === 'visit' && Array.isArray(_v283S.f.photos) && _v283S.f.photos.length < 3) { _v283S.f.photos.push(id); _v283SaveDraft(); _v283S.photoBusy = false; _v283Render(); }   // V28.6: the same household was opened again meanwhile
+      else if (d[bid] && d[bid].f && Array.isArray(d[bid].f.photos) && d[bid].f.photos.length < 3) { d[bid].f.photos.push(id); _v283Put('draft', d); }
       else toast('Photo not added - the visit was closed. Open it with Edit visit and add it again.', 'error', 7000);
     }
   } catch (e) { toast('Photo not added: ' + ((e && e.message) || e), 'error', 7000); }
