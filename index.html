@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V28.6-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.8-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,92 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.8-LIVE (2026-12-11 - Field Audit: the office Report page by partner,
+  the observation sheet on one page with the app's figures beside the
+  auditor's, "Why red?" on the auditor's phone, and the navy opening box
+  with a percentage. Contains V28.7, which was never live on its own).
+
+    + RELEASE: upload index.html only. No rules change (the existing visit
+      rule already accepts the new "why" text, tested). sw.js and manifest
+      unchanged. Undo = re-upload index-V28.6-LIVE.html; after going back,
+      auditors must not EDIT a red visit (its reason would be dropped).
+    + REPORT PAGE (owner, 10 Dec, mock-up report-page-v5): one block for all
+      visits, then one card per partner; a tap opens the partner's
+      households, a red one with the auditor's reason. A name opens the
+      household card with its visits from what the page already holds (no
+      read); a household outside the State / partner chosen at the top, or
+      no longer in the app, says so. No 60% line and no automatic income
+      verdict (owner: "It is human judgement"). The page is drawn only
+      while its tab is showing. Replaced: the five boxes, the comparison
+      table, the all-visits table, the Follow-up and "far below" chips.
+    + SHEET (mock-up sheet-a4): one A4 page; a band with the household's
+      program, the income table (baseline / now / extra, home use marked),
+      "Our program together" when there are several, the whole family, and
+      the app's figures beside the auditor's (APP / AUDITOR cards).
+      Government schemes: the family's answer beside the amount received in
+      the app (counted the one usual way, from the records already on the
+      laptop; "records still loading" until they are). A visit made on the
+      V28.3 form keeps its old sheet.
+    + ONE RULE FOR AN EMPTY BOX: a typed income row with one box empty is
+      "incomplete" - on the phone's totals, the sheet, the household card
+      and the Report (never counted as Rs 0). Hint on the phone: "Type 0 if
+      there was no income." Older visits with a box empty now show
+      "incomplete"; stored visits are not changed.
+    + WHY RED? (owner, 10 Dec): choosing Red on the auditor's form asks
+      "Why red?"; a red visit is not sent without it (up to 500 letters,
+      kept in the draft, shown on the card and the sheet as plain text).
+      Changed to green or yellow, the reason is not saved.
+    + OPENING BOX (owner, style "B"): the office's "figures from ..." line
+      is a navy box with a bar and a percentage of the opening count; the
+      saved Dashboard copy also remembers how many records it was made from
+      (nb, na) so the percentage has a target.
+    + Switch back on one device: localStorage _v288Off = '1' (the V28.7
+      page, sheet and form; a stored reason is still shown).
+    + FIREBASE: 0 reads, 0 writes added for every role; the auditor's visit
+      grows by the reason only when a visit is red (<= 500 letters).
+    + Tests: 117 files
+
+  V28.7-LIVE (2026-12-10 - Field Audit: the auditor's phone comes back to the
+  form that was open after a phone call, and four small repairs on the
+  office page found by the 9 Dec health check).
+
+    + Never live on its own: released inside V28.8.
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Undo = re-upload index-V28.6-LIVE.html (nothing is lost).
+    + AUDITOR'S PHONE (owner, 10 Dec: an auditor fills the form while on the
+      phone with the household; back from the call the app was at the list).
+      Android closes the page while the auditor is in the call; opened
+      again it always started at the list (the typing was safe in the
+      draft). Now the form or household card on screen is noted on the
+      phone (localStorage krsf_v283_scr287_<uid>, ~60 B; NOT krsf_v283_at_,
+      the list's own stamp) and opened again at the same step, for 12
+      hours. A form only with its own draft or for a first visit; a sent
+      visit that was only looked at comes back as its card. Sign out
+      forgets it. A screen that cannot be drawn falls back to the list.
+    + SETUP KEEPS ITS TICKS: when the office page draws itself again (new
+      data arriving) the ticked partners and coordinators, the auditor, the
+      number and the mix stay. The coordinator box is put back as it was
+      (counting every household again on each redraw froze the page for a
+      second or two); it is counted afresh on a tick, when the lists
+      arrive and after Cancel list. After Assign, Setup starts empty.
+    + ONE ASSIGN AT A TIME: a redraw made the Assign button usable again
+      while the first press was still saving (two lists possible). Now a
+      second press and "Make list" answer "Still saving"; the button on
+      screen is freed after a failed save.
+    + AUDITOR ACCOUNT HAS NO PARTNER: a login changed to Auditor kept the
+      partner of the hidden box. Saved as Auditor = partner empty. Existing
+      auditors: open and save once.
+    + SIGN-OUT closes the observation sheet, the large photo and Setup; a
+      sheet still being read does not open afterwards.
+    + Switch for the phone and the Setup/Assign parts on one device:
+      localStorage _v287Off = '1'.
+    + FIREBASE: 0 reads, 0 writes added, every role. Saved shapes unchanged.
+    + KNOWN, left on purpose: the "can be audited" counts in the coordinator
+      box may lag behind background changes until the next tick (the list
+      itself is always made from the fresh records); with no signal after
+      Assign the button stays on "Saving" until the signal returns.
+    + Tests: 117 files
+
   V28.6-LIVE (2026-12-09 - Field Audit: the random list goes to the villages
   that hold the kind of households asked for, a list can be made for chosen
   coordinators, the office page in two tabs, and twelve small changes on the
@@ -584,96 +670,6 @@
       leader 404 -> 67 KB.
     + Tests: 117 files. The V27 checks are in _specs/v27 (real app 143/0,
       25 of 25 break tests caught, regression same as V26.12).
-
-  V26.12-LIVE (2026-11-12 - every state gets its ID counter from the office).
-
-    + The first household ever enrolled in a new state used to make the
-      phone scan every household number in the database to find where to
-      start. From the next security step (coordinators read only their
-      own households) that scan is refused, and the phone would fall back
-      to the safety number KRSF-XX-1000001 for that state for good.
-    + So the office's phone, a while after sign-in, creates the counter
-      of every state that has no counter and no household yet (19 states
-      on 12 Nov: AN AP CH DL DN JH JK KA LA LD ML MP OD TN TR TS UK UP WB)
-      so that state's first ID is 0001 - except 9 states where a few
-      households were created and deleted in April-May (their numbers are
-      still in the audit log): those start after the highest number used,
-      so no number is ever given twice (Karnataka 0004, Madhya Pradesh and
-      Uttar Pradesh 0006, Jharkhand, Meghalaya, Odisha, Tamil Nadu,
-      Telangana and West Bengal 0002). Done once per office device. An
-      existing counter is never touched; a state that already has
-      households but no counter is left alone (none today).
-    + The 9 are set up as soon as the office opens V26.12 (today's rules
-      allow it). The 10 that start at 0 need the database rules of that
-      step (only the office may create a counter at 0); until those are
-      published, each office app-open tries once more (under 1 KB, office
-      only). Nothing else changes for anyone.
-    + Firebase: once per office device, the counter list (~1 KB) and 19
-      tiny checks; then nothing. 0 for every other login.
-    + Tests: 117 files. The V26.12 checks are in _specs/v2612.
-
-  V26.11-LIVE (2026-11-12 - only the office's phone can delete a household or scheme record).
-
-    + A save compares "what this phone thinks the database holds" with the
-      list on the phone; anything missing from the list was sent as a
-      delete. On a stale or half-loaded phone that could delete a household
-      nobody meant to delete (1 coordinator case in the month to 10 Nov;
-      the 386- and 209-household losses earlier this year had the same
-      cause, limited since V371 to 5 per save). Deleting has been office-
-      only in the app since V12, so now a save from any other login never
-      sends a delete: the household stays in the database, untouched, and
-      stays on that phone too (its database copy is put back - no extra read)
-      (more than 5 missing is still refused as "Save blocked", as before).
-    + Needed before the next security step (only the office may delete),
-      so that a stray delete is never refused and never holds up that
-      person's other saves.
-    + Firebase: 0 added reads or writes (one fewer stray delete).
-    + Tests: 117 files. The V26.11 checks are in _specs/v2611.
-
-  V26.10-LIVE (2026-11-12 - stored text can no longer run as script; Refresh no longer trusts future-dated notes).
-
-    + Security audit: any staff login could store text that a screen later
-      treated as program code - on the admin's, a partner's or a coordinator's
-      own phone (a household or scheme name, a remark, an id, an audit row,
-      a stored figure, a photo id, an imported cell...). Now every such place
-      shows the text as plain text, and the click handlers that carry an id or
-      name pass it safely. 150 places on the screens, found by the audit and by
-      a sweep of the whole file. Normal names (apostrophes, &, Gujarati, Hindi)
-      look and click exactly as before; an id or scheme name with an apostrophe
-      now WORKS in click handlers, where it used to break.
-    + A partner's, donor's or team leader's Refresh no longer believes a change
-      note or a rename dated in the future (a forged or mistaken date used to
-      make Refresh skip real saves for weeks). A forged "office checked up to"
-      marker is overwritten on the office's next repair. Honest data: identical
-      behaviour and identical Firebase bytes.
-    + Firebase: 0 added reads or writes. File +~5 KB.
-    + Tests: 117 files. The V26.10 checks are in _specs/v2610.
-
-  V26.9-LIVE (2026-11-11 - everyone's PIN is moved out of the shared staff list).
-
-    + Security audit finding: every staff login downloaded every person's
-      scrambled PIN with the staff list, and a 6-digit PIN scrambled once
-      can be worked out on a laptop in seconds - the admin's included.
-    + Now a PIN's scramble lives in a private place (/pins) that no phone
-      can read. The sign-in server reads it from there. Admin -> Users ->
-      "Protect PINs" moves every existing PIN in two checked steps: copy
-      all, then (only if every one is confirmed safe) remove them from the
-      shared list. Until that is done, nothing changes for anyone.
-      (A phone's own saved copy of the staff list keeps old PIN scrambles
-      until that list next refreshes; nobody else can read them.)
-    + Each phone keeps one strongly scrambled copy of ONLY the PIN of
-      whoever signed in on it, so that person can still sign in when the
-      server cannot be reached. A phone that still holds the old list uses
-      it once and makes that copy, so the update locks nobody out. A person
-      the phone has never seen, with no signal, must connect once.
-    + Saving a user never writes a record without its PIN unless the PIN is
-      already safe in the private place; changing, resetting, creating and
-      importing PINs write there.
-    + Firebase: the staff list gets smaller (no PIN in it); +1 tiny read
-      when a user record is saved. No new download elsewhere.
-    + Needs the new rules (/pins) and the new sign-in functions published
-      BEFORE this file is uploaded.
-    + Tests: 117 files. The V26.9 checks are in _specs/v269.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4932,7 +4928,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V28.6-LIVE';
+const APP_VERSION = 'V28.8-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -38470,7 +38466,7 @@ async function _adminSaveUserInner() {
     users[idx].fullName = fullName;
     users[idx].username = username;
     users[idx].role     = role;
-    users[idx].ngo      = (role === 'admin' || role === 'viewer' || role === 'scopedViewer') ? null : ngo;
+    users[idx].ngo      = (role === 'admin' || role === 'viewer' || role === 'scopedViewer' || role === 'auditor') ? null : ngo;   // V28.7: auditor
     // V362/V375: store viewer/scopedViewer assigned NGOs.
     // viewer: empty array = global access. scopedViewer: must be non-empty (form blocks).
     if (role === 'viewer' || role === 'scopedViewer') users[idx].assignedNgos = assignedNgos;
@@ -38534,7 +38530,7 @@ async function _adminSaveUserInner() {
       username, fullName,
       // V308.1 (Bug 3 fix): SHA-256+salt instead of reversible scramble.
       // (V26.9: the hash is no longer part of the record - see saveOneUser.)
-      role, ngo: (role === 'admin' || role === 'viewer' || role === 'scopedViewer') ? null : ngo,
+      role, ngo: (role === 'admin' || role === 'viewer' || role === 'scopedViewer' || role === 'auditor') ? null : ngo,   // V28.7: auditor
       // V362/V375: viewer/scopedViewer NGO scoping
       // (viewer: empty array = global. scopedViewer: form requires non-empty.)
       assignedNgos: (role === 'viewer' || role === 'scopedViewer') ? assignedNgos : null,
@@ -45068,6 +45064,7 @@ async function doLogout() {
   try { if (typeof RecordCache === 'object' && RecordCache.benef) RecordCache.benef.clear(); } catch(_){}
   // Clear any open overlays so nothing leaks between sessions
   document.querySelectorAll('.overlay.open, .drawer.open').forEach(el => el.classList.remove('open'));
+  try { _v287CloseAll(); } catch (_) {}   // V28.7: the audit sheet / large photo of the session that just ended
   document.getElementById('login-overlay').style.display = 'flex';
   try { _v11OnLoginScreenShown(); } catch (_) {}
   setTimeout(() => document.getElementById('login-username').focus(), 50);
@@ -46040,8 +46037,9 @@ function _v282SnapShow(el) {
     const d = new Date(s.t), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const h = d.getHours(), when = d.getDate() + ' ' + M[d.getMonth()] + ', ' + ((h % 12) || 12) + ':' +
       String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'am' : 'pm');
-    el.innerHTML = '<div id="v282-snap"><div style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#FEF3C7;color:#92400E;font-size:13px;font-weight:600">'
-      + 'Figures from ' + when + ' &middot; bringing them up to date…</div>'
+    _v288Exp = { nb: +s.nb || 0, na: +s.na || 0 };
+    el.innerHTML = '<div id="v282-snap">' + (!_v288Off() ? _v288Lb(when) : '<div style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#FEF3C7;color:#92400E;font-size:13px;font-weight:600">'
+      + 'Figures from ' + when + ' &middot; bringing them up to date…</div>')
       + '<div style="opacity:.6;pointer-events:none;user-select:none" aria-hidden="true" inert>' + s.h + '</div></div>';
     console.log('[V28.2] last Dashboard shown while the records load (' + when + ')');
     _v282SweepN = 0; _v282Sweep();   // every greyed copy shown gets a follow-up look (e.g. a list falling back to the slower path, review r9 #1)
@@ -46060,7 +46058,7 @@ function _v282SnapSave(el) {
     const h = el.innerHTML;
     if (!h || h.length > _V282_SNAP_MAX || h.indexOf('Aggregating data, please wait') >= 0) return;
     const u = currentUser();
-    const body = JSON.stringify({ u: u.userId || u.id, s: sig, t: Date.now(), h: h });
+    const body = JSON.stringify({ u: u.userId || u.id, s: sig, t: Date.now(), h: h, nb: RecordCache.benef.size, na: RecordCache.adv.size });   // V28.8: nb, na = what the percentage counts towards
     try { localStorage.setItem(_V282_SNAP_KEY, body); }
     catch (e) { try { localStorage.removeItem(_V282_SNAP_KEY); } catch (_) {} return; }
     _v282SnapAt = Date.now(); _v282SnapSig = sig;
@@ -46129,7 +46127,7 @@ function _v283Take(list, advLatest) {
 }
 async function _v283Count(why) {
   if (_v283Busy) return;
-  _v283Busy = true; _v283Pre = null;
+  _v283Busy = true; _v283Pre = null; _v288Pc = 0;
   let ok = false, pieces = 0, longest = 0, tries = 0;
   try {
     for (; tries < 3 && !ok; tries++) {
@@ -46141,7 +46139,7 @@ async function _v283Count(why) {
       let t0 = Date.now();
       // ends a piece: lets the screen and the mouse in, then says whether everything is still as it was
       const same = async function () {
-        const d = Date.now() - t0; pieces++; if (d > longest) longest = d;
+        const d = Date.now() - t0; pieces++; _v288Pc++; if (d > longest) longest = d;
         if (!document.hidden) await _v400Yield();   // a hidden tab: nobody to wait for (its timers run ~1 a second)
         t0 = Date.now();
         if (!_v283Still()) return false;
@@ -46152,6 +46150,7 @@ async function _v283Count(why) {
       try { if (typeof _v367EnsureBuilt === 'function') _v367EnsureBuilt(); } catch (_) {}
       if (!(await same())) continue;
       const all = getAdvocacyBids();
+      _v288Pc = 1; _v288PcN = 7 + (_v274On() ? Math.ceil(all.length / _V283_CHUNK) : 0);   // V28.8: this try's pieces
       let moved = false;
       if (_v274On()) {
         for (let i = 0; i < all.length; i += _V283_CHUNK) {
@@ -46185,7 +46184,7 @@ async function _v283Count(why) {
       ok = true;
     }
   } catch (e) { ok = false; _v283Pre = null; console.warn('[V28.3] count in pieces failed:', e && e.message); }
-  _v283Busy = false;
+  _v283Busy = false; _v288Pc = 0; _v288LbK = null;
   _v282EndHold();
   // the person opened something else, signed out, or the Dashboard was drawn by their own click: nothing to draw
   if (!_v283Still()) {
@@ -46416,6 +46415,7 @@ function renderFieldAudit() {
   let h = '<div style="max-width:1200px">';
   // V28.6 (owner, 9 Dec): two tabs - Setup (make and assign a list; the lists made) and Report (the audit results).
   // Both are drawn; a tab only shows or hides, so nothing typed in Setup is lost and nothing is read again.
+  const v287k = _v287Keep();   // V28.7: what is ticked and typed now, put back below
   _v286Fc = {};
   const tb = function (k, t) { return '<button id="v286-tb-' + k + '" onclick="_v286TabSet(\'' + k + '\')" style="' + _v286TabCss(_v286Tab === k) + '">' + t + '</button>'; };
   h += '<div id="v286-tabs" style="display:flex;border-bottom:2px solid #E5E7EB;margin-bottom:16px">' + tb('setup', 'Setup') + tb('report', 'Report') + '</div>';
@@ -46436,15 +46436,17 @@ function renderFieldAudit() {
   h += '</div>';
   h += '<div id="v286-report"' + (_v286Tab === 'report' ? '' : ' style="display:none"') + '>';
   h += '<div style="' + card + '"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:700">Audit results</div>'
-    + '<button class="btn" onclick="_v283LoadLog(true)">Refresh</button></div><div id="v283-log" style="margin-top:10px">' + (_v283Log ? _v283LogHtml() : '<div style="font-size:13px;color:var(--gray2)">Loading…</div>') + '</div></div>';
+    + '<button class="btn" onclick="_v283LoadLog(true)">Refresh</button></div><div id="v283-log" style="margin-top:10px">' + (_v283Log ? ((_v286Tab === 'report' || _v288Off()) ? _v283LogHtml() : '') : '<div style="font-size:13px;color:var(--gray2)">Loading…</div>') + '</div></div>';
   h += '</div>';
   h += '</div>';
   el.innerHTML = h;
   if (!_v283Log) _v283LoadLog(false);
   if (_v283Draft) _v283ShowDraft();
+  _v287Put(v287k);
 }
 function _v283MixShow(v) { const e = document.getElementById('v283-mixv'); if (e) e.textContent = v + '% livelihood · ' + (100 - v) + '% advocacy'; }
 function _v283Make() {
+  if (_v287AsgBusy && _v287On()) { toast('Still saving the list…', 'info'); return; }   // V28.7
   const parts = Array.from(document.querySelectorAll('.v283-p')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
   const n = parseInt((document.getElementById('v283-n') || {}).value, 10);
   const mix = parseInt((document.getElementById('v283-mix') || {}).value, 10);
@@ -46484,7 +46486,13 @@ function _v283ShowDraft() {
     + '<button class="btn" onclick="_v283Make()">Make again</button><button class="btn" onclick="_v283Draft=null;document.getElementById(\'v283-preview\').innerHTML=\'\'">Cancel</button></div></div>';
   pv.innerHTML = h;
 }
+// V28.7: one Assign at a time - a redraw of the page made the button usable again while the first was still saving
 async function _v283Assign() {
+  if (_v287AsgBusy && _v287On()) { toast('Still saving this list…', 'info'); return; }
+  _v287AsgBusy = true;
+  try { return await _v287AssignRun(); } finally { _v287AsgBusy = false; _v287Free(); }
+}
+async function _v287AssignRun() {
   const d = _v283Draft; if (!d || !d.items.length) return;
   const btn = document.getElementById('v283-assign'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   const u = currentUser(), now = (typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now(), exp = now + _V283_DAYS * 86400000;   // the server's clock, as Cancel, the rules and the phone
@@ -46515,6 +46523,7 @@ async function _v283Assign() {
     toast('List assigned to ' + d.auName + ' (' + d.items.length + ' households)', 'success');
     _v283Draft = null;
     if (_v283Log && _v283Log.visits && !_v283Log.err) _v283Log = { lists: [upd['lists/' + id]].concat(fresh).sort(function (a, b) { return (b.at || 0) - (a.at || 0); }), visits: _v283Log.visits }; else _v283Log = null;
+    _v287Fresh = true;   // V28.7: the list is made - Setup starts empty
     renderFieldAudit();
   } catch (e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Assign to ' + d.auName; }
@@ -46535,7 +46544,7 @@ async function _v283Cancel(id) {
   const newer = new Set(); fresh.forEach(function (x) { if (x.id !== id && x.au === l.au && !x.cancelled && (x.at || 0) > (l.at || 0)) Object.keys(x.bids || {}).forEach(function (b) { newer.add(b); }); });
   Object.keys(l.bids || {}).forEach(function (b) { if (!newer.has(b) && (l.exp || 0) > now) upd['assign/' + l.au + '/' + b + '/exp'] = now; });
   try {
-    await _v283Ref().update(upd); toast('List cancelled', 'success');
+    await _v283Ref().update(upd); toast('List cancelled', 'success'); _v287Recount = true;   // V28.7: its households can be audited again
     if (_v283Log && _v283Log.lists) { _v283Log.lists = fresh.sort(function (a, b) { return (b.at || 0) - (a.at || 0); }); const x = _v283Log.lists.find(function (q) { return q.id === id; }); if (x) x.cancelled = now; } else _v283Log = null;
     renderFieldAudit();
   }
@@ -46565,10 +46574,11 @@ function _v286TabSet(k) {
     if (d) d.style.display = _v286Tab === x ? '' : 'none';
     if (b) b.style.cssText = _v286TabCss(_v286Tab === x);
   });
+  try { const lg = document.getElementById('v283-log'); if (lg && !_v288Off() && _v283Log) lg.innerHTML = _v286Tab === 'report' ? _v283LogHtml() : ''; } catch (_) {}   // V28.8
 }
 // the results and the lists are two pieces of the page now; both come from the one read (_v283Log)
 function _v286Paint() {
-  const el = document.getElementById('v283-log'); if (el) el.innerHTML = _v283LogHtml();
+  const el = document.getElementById('v283-log'); if (el) el.innerHTML = (_v286Tab === 'report' || _v288Off()) ? _v283LogHtml() : '';   // V28.8: built only while shown
   const ls = document.getElementById('v286-lists'); if (ls) ls.innerHTML = _v286ListsHtml();
   try { _v286FcDraw(); } catch (_) {}   // the counts leave out households on an open list
 }
@@ -46691,9 +46701,14 @@ function _v285Ex(v) {
   const inc = _v284IncOf(v), has = function (x) { return String(x == null ? '' : x).trim() !== ''; }, ok = function (x) { return typeof x === 'number' && isFinite(x); };
   if (inc.length) {
     if (inc.some(function (r) { return has(r.b) || has(r.a); })) {
+      if (!_v288Off()) {   // V28.8: only rows with BOTH boxes filled; a half-filled row = no whole-family figure
+        const t8 = _v288Tot(inc); if (!t8.half && t8.n) o.aud = t8.d;
+        const p8 = _v288Tot(inc.filter(function (r) { return r.hi; })); if (p8.n && !p8.half) o.proj = p8.d;
+      } else {
       const t = _v284IncTot(inc); o.aud = t.a - t.b;
       const pr = inc.filter(function (r) { return r.hi; });
       if (pr.some(function (r) { return has(r.b) || has(r.a); })) { const p = _v284IncTot(pr); o.proj = p.a - p.b; }
+      }
     }
   } else if (_v284OldInc(v) && (has(v.before) || has(v.costs) || _v285A(v.sales).some(function (x) { return x && has(x.amt); }))) { try { o.aud = _v283Sums(v).ex; } catch (_) {} }   // an old-form visit, when an amount was typed
   if (ok(v.appBase) && ok(v.appNow)) o.app = v.appNow - v.appBase;
@@ -46707,9 +46722,9 @@ function _v285Why(v) {
   if (v.t !== 'A' && _v285A(v.sup).some(function (s) { return s && s.what && s.got === 'No'; })) w.push(['Support not received', '#FEE2E2', '#991B1B']);
   if (_v285A(v.sup).some(function (s) { return s && s.cond === 'Not working'; })) w.push(['Not working', '#FEE2E2', '#991B1B']);
   if (v.t !== 'A' && v.still === 'No') w.push(['Stopped the activity', '#FEE2E2', '#991B1B']);
-  if (_v285Low(_v285Ex(v))) w.push(['Income far below the app', '#FEF3C7', '#92400E']);
+  if (_v288Off() && _v285Low(_v285Ex(v))) w.push(['Income far below the app', '#FEF3C7', '#92400E']);
   if (v.t !== 'L' && _v285A(v.sch).some(function (s) { return s && s.get === 'No'; })) w.push(['Scheme not received', '#FEF3C7', '#92400E']);
-  if (v.follow === 'Yes') w.push(['Follow-up', '#DBEAFE', '#1E3A8A']);
+  if (_v288Off() && v.follow === 'Yes') w.push(['Follow-up', '#DBEAFE', '#1E3A8A']);
   return w;
 }
 function _v285Ivs(v) { return String((v && v.iv) || '').split(', ').map(function (x) { return x.trim(); }).filter(Boolean); }
@@ -46757,6 +46772,7 @@ function _v283LogHtml() {
   const L = _v283Log; if (!L) return '';
   if (L.err) return '<div style="color:#991B1B;font-size:13px">Could not read the audit log (' + _v283E(L.err) + '). If the new rules are not published yet, this is expected.</div>';
   _v285Init();
+  if (!_v288Off()) { try { return _v288Report(L); } catch (e8) { try { console.warn('[V28.8] report', e8); } catch (_) {} return '<div id="v288-err" style="font-size:13px;color:#991B1B;padding:12px">The report could not be drawn. Press Refresh; if it stays, tell the office.</div>'; } }   // V28.8
   const F = _v285F, td = 'padding:7px 8px;border-bottom:1px solid #F3F4F6;font-size:12px;text-align:left;vertical-align:top', tdr = td + ';text-align:right';
   const hd = function (t, s) { return '<div style="font-size:13px;font-weight:700;margin:20px 0 8px">' + t + (s ? ' <span style="font-weight:400;color:var(--gray2,#6B7280)">' + s + '</span>' : '') + '</div>'; };
   const sheetBtn = function (v) { return '<button class="btn" style="font-size:11px;padding:3px 8px" onclick="_v283Sheet(\'' + _v2610js(v.bid) + '\',\'' + _v2610js(v.id) + '\')">Sheet</button>'; };
@@ -46861,8 +46877,11 @@ async function _v283DrawerVisits(bid) {
   try {
     const u = currentUser(); if (!u || u.role !== 'admin' || !_v283AudOn() || !_v283WasListed(bid)) return;
     const body = document.getElementById('dr-body'); if (!body) return;
-    const s = await _v283Once(_v283Ref('visits/' + bid), 10000);
-    const vs = []; s.forEach(function (c) { const v = c.val(); if (v && v.bid === bid) vs.push(v); });
+    // V28.8: opened from a name on the Report page = the visits that page already holds (no read)
+    const from8 = (_v288From === bid && _v288From !== '' && !_v288Off() && _v283Log && !_v283Log.err && Array.isArray(_v283Log.visits)); _v288From = '';
+    const vs = [];
+    if (from8) { _v283Log.visits.forEach(function (v) { if (v && v.bid === bid) vs.push(v); }); await new Promise(function (r) { setTimeout(r, 150); }); }
+    else { const s = await _v283Once(_v283Ref('visits/' + bid), 10000); s.forEach(function (c) { const v = c.val(); if (v && v.bid === bid) vs.push(v); }); }
     if (!vs.length) return;
     vs.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     _v285Init(); window._v283DrV = {}; vs.forEach(function (v) { window._v283DrV[v.bid + '/' + v.id] = v; });
@@ -46878,6 +46897,368 @@ async function _v283DrawerVisits(bid) {
     const old = document.getElementById('v283-dr'); if (old) old.remove();
     box.appendChild(wrap);
   } catch (e) { console.warn('[V28.3] card visits:', e && e.message); }
+}
+// ── V28.8 (owner, 10 Dec 2026): Field Audit - the observation sheet on one A4 page (our program / other income / what
+// the app holds, side by side), the office Report page by partner, a "why red" answer, and the opening box in navy with
+// a percentage. Everything is counted from what this laptop already holds (the one read _v283Log + the records in
+// memory): 0 extra Firebase. Kill switch per device: localStorage _v288Off = '1' (= the V28.7 sheet, page and box).
+function _v288Off() { try { return localStorage.getItem('_v288Off') === '1'; } catch (_) { return false; } }
+function _v288Has(x) { return String(x == null ? '' : x).trim() !== ''; }
+function _v288HasM(x) { return isFinite(parseFloat(String(x == null ? '' : x).replace(/,/g, ''))); }   // a money box
+function _v288Rs(x) { return '₹ ' + _v283N(x); }
+function _v288Sg(x) { x = Math.round(Number(x) || 0); return x === 0 ? '₹ 0' : (x > 0 ? '+ ' : '− ') + '₹ ' + _v283N(Math.abs(x)); }
+// ⛔ an income box left EMPTY is "not filled", never Rs 0 (V28.4-V28.7 counted it as 0: a family's income "fell" by a
+// whole source). A row counts towards an extra-income figure only when BOTH its boxes are filled.
+function _v288Tot(rows) {
+  const o = { b: 0, a: 0, n: 0, half: 0, d: 0 };
+  (rows || []).forEach(function (r) {
+    if (!r) return;
+    const hb = _v288HasM(r.b), ha = _v288HasM(r.a);
+    if (hb && ha) { o.b += _v283Num(r.b); o.a += _v283Num(r.a); o.n++; } else if (hb || ha) o.half++;
+  });
+  o.d = o.a - o.b;
+  return o;
+}
+// one visit's income, split: our program rows, the family's other rows, and the whole family
+function _v288Inc(v) {
+  const rows = _v284IncOf(v), any = function (r) { return _v288HasM(r.b) || _v288HasM(r.a); };
+  const our = rows.filter(function (r) { return r.hi; }), oth = rows.filter(function (r) { return !r.hi && any(r); });
+  let bAll = 0, hasB = false; rows.forEach(function (r) { if (_v288HasM(r.b)) { bAll += _v283Num(r.b); hasB = true; } });
+  const bHalf = rows.some(function (r) { return any(r) && !_v288HasM(r.b); });
+  return { rows: rows, our: our, oth: oth, o: _v288Tot(our), a: _v288Tot(rows), bAll: (hasB && !bHalf) ? bAll : null, bHalf: bHalf, any: rows.some(any) };
+}
+// the household as this laptop holds it (office only; null on the auditor's phone or before the records are in)
+function _v288Rec(bid) { try { return (RecordCache && RecordCache.benef && RecordCache.benef.get(bid)) || null; } catch (_) { return null; } }
+function _v288Date(s) {
+  try { const d = new Date(s); if (!s || isNaN(d.getTime())) return ''; return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + d.getFullYear(); } catch (_) { return ''; }
+}
+// what the app's income rests on: how many income entries, and their first and last date (as the record is today)
+function _v288AppNote(bid) {
+  const b = _v288Rec(bid); if (!b) return '';
+  const lg = (Array.isArray(b.incomeLog) ? b.incomeLog : []).filter(function (e) { return e && isFinite(parseFloat(e.amount)); });
+  if (!lg.length) return (typeof b.endIncome === 'number') ? 'endline income filled' : 'no income entry';
+  const ds = lg.map(function (e) { return Date.parse(e.date); }).filter(function (t) { return t > 0; }).sort(function (x, y) { return x - y; });
+  const f = ds.length ? _v288Date(ds[0]) : '', l = ds.length ? _v288Date(ds[ds.length - 1]) : '';
+  return lg.length + ' income entr' + (lg.length === 1 ? 'y' : 'ies') + (f ? (f === l ? ' · ' + f : ' · ' + f + ' to ' + l) : '');
+}
+function _v288Since(bid) { const b = _v288Rec(bid); return b ? _v288Date(b.inProgressDate || b.enrollDate) : ''; }
+// the amounts the app holds for the schemes of the visited households: the app's ONE counting rule (_advLatestRowsAll
+// over the whole database, then narrowed). null while the records are not all in.
+var _v288AR = null;
+// -> a Map (scheme -> amount) | null (records not all in) | false (household not on this laptop)
+function _v288AppSch(bid) {
+  try {
+    if (!_v286Ready()) return null;
+    if (!_v288Rec(bid)) return false;
+    const ep = _v274Epoch();
+    if (_v288AR && _v288AR.ep === ep && _v288AR.bad) return null;
+    if (!_v288AR || _v288AR.ep !== ep || !_v288AR.m.has(bid)) {
+      const m = new Map(); m.set(bid, new Map());
+      if (_v288AR && _v288AR.ep === ep) _v288AR.m.forEach(function (_x, k) { if (!m.has(k)) m.set(k, new Map()); });
+      _v288AR = { ep: ep, m: new Map(), bad: true };   // stays so if the pass below fails
+      try { ((_v283Log && _v283Log.visits) || []).forEach(function (v) { if (v && v.bid && !m.has(v.bid)) m.set(v.bid, new Map()); }); } catch (_) {}
+      let wide = false; m.forEach(function (_x, k) { if (String(k).indexOf(':') >= 0) wide = true; });
+      for (const r of _advLatestRowsAll(_v177AdvRead().filter(function (a) { return a && (wide || m.has(a.bid)); }))) {
+        if (!r) continue;
+        const x = m.get(r.__bid); if (!x || _advNormStatus(r) !== 'Benefits Received') continue;
+        const k = _v283Txt(r.scheme, 120); x.set(k, (x.get(k) || 0) + _v18RowBenefit(r));
+      }
+      _v288AR = { ep: ep, m: m };
+    }
+    return _v288AR.m.get(bid);
+  } catch (_) { return null; }
+}
+// one side of an income table in words: nothing typed '—', a typed row with this box empty 'incomplete', else the sum
+function _v288Side(rows, k) {
+  let n = 0, sum = 0, gap = false;
+  (rows || []).forEach(function (r) { if (!r) return; const hb = _v288HasM(r.b), ha = _v288HasM(r.a); if (!hb && !ha) return; n++; if (_v288HasM(r[k])) sum += _v283Num(r[k]); else gap = true; });
+  if (k === 'a' && !gap) gap = (rows || []).some(function (r) { return r && _v288HasM(r.b) !== _v288HasM(r.a); });
+  return !n ? '—' : gap ? 'incomplete' : '₹ ' + _v283N(sum);
+}
+// one visit's schemes: what the app shows as received against the family's answer
+function _v288Sch(v, now) {
+  const o = { rows: [], n: 0, conf: 0, no: 0, un: 0, fam: 0, miss: 0, gone: 0, app: null };
+  if (!v || v.t === 'L') return o;
+  const m0 = _v288AppSch(v.bid), mine = (m0 instanceof Map) ? m0 : null;
+  o.pend = (m0 === null); o.norec = (m0 === false);
+  let app = 0, known = !!mine;
+  _v285A(v.sch).forEach(function (s) {
+    if (!s || !s.s) return;
+    const a = (mine && mine.has(s.s)) ? mine.get(s.s) : null; if (a == null) { if (mine) o.gone++; } else app += a;
+    const yes = s.get === 'Yes', typed = yes && _v288HasM(s.amt), fa = typed ? _v283Num(s.amt) : 0;
+    o.rows.push({ s: s.s, get: s.get || '', help: s.help || '', fam: typed ? fa : null, app: a, gone: !!mine && a == null });
+    o.n++; if (yes) { o.conf++; o.fam += fa; if (!typed) o.miss++; } else if (s.get === 'No') o.no++; else o.un++;
+  });
+  o.app = (known && o.n) ? app : null;
+  return o;
+}
+var _V288_CSS = '.v8t{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:13px}.v8t td,.v8t th{padding:4px 8px;text-align:right;white-space:nowrap;font-weight:700}'
+  + '.v8t th{text-align:left;font-size:12.5px}.v8t i{display:block;font-style:normal;font-weight:400;font-size:10.5px;color:#6B7280;line-height:1.2;white-space:normal}.v8t th{width:26%}.v8t td{width:24.6%}'
+  + '.v8t .hd td{font-size:10.5px;color:#6B7280;text-transform:uppercase;padding:0 8px;background:none}'
+  + '.v8t .ap td,.v8t .ap th{background:#F3F4F6}.v8t .au td,.v8t .au th{background:#EFF6FF}.v8t .au th{color:#1E40AF}'
+  + '.v8t .sv td,.v8t .sv th{background:#EDE9FE}.v8t .sv th{color:#5B21B6}.v8t tr th{border-radius:8px 0 0 8px}.v8t tr td:last-child{border-radius:0 8px 8px 0}'
+  + '.v8t td.x{background:#16A34A;color:#fff}.v8t td.x i{color:#DCFCE7}.v8t td.x.z{background:#9CA3AF}.v8t td.x.n{background:#DC2626}.v8t td.x.z i,.v8t td.x.n i{color:#fff}'
+  + '.v8t td.x.q{background:#E5E7EB;color:#111827}.v8t td.x.q i{color:#6B7280}'
+  + '.v8c{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px;margin-bottom:10px;max-width:820px}@media (max-width:440px){.v8c{padding:10px}.v8t td,.v8t th{padding:4px 5px;font-size:12px}.v8t i{font-size:10px}}.v8c.p{cursor:pointer}.v8c.on{border:2px solid var(--navy2,#25399D)}'
+  + '.v8l{font-size:11px;font-weight:700;letter-spacing:.05em;color:#6B7280;text-transform:uppercase;margin:12px 0 6px}'
+  + '.v8v{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;max-width:520px}.v8v div{border-radius:10px;padding:8px 6px;text-align:center;background:#F3F4F6}'
+  + '.v8v b{display:block;font-size:22px;line-height:1.1}.v8v span{font-size:11px;font-weight:700}.v8v .G{background:#DCFCE7;color:#166534}.v8v .Y{background:#FEF3C7;color:#92400E}.v8v .R{background:#FEE2E2;color:#991B1B}.v8v .o{opacity:.45}'
+  + '.v8h{padding:10px 0;border-top:1px solid #E5E7EB}.v8h.r{border-left:5px solid #EF4444;padding-left:9px;background:#FFF7F7}'
+  + '.v8bad{background:#FEE2E2;color:#991B1B;font-weight:700;font-size:12.5px;border-radius:8px;padding:5px 9px;margin-top:3px}.v8ok{color:#166534;font-weight:700;font-size:12.5px;padding:2px 9px}'
+  + '.v8d{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}.v8k{color:#1D4ED8;font-weight:700;cursor:pointer}';
+function _v288Css() { try { if (document.getElementById('v288-css')) return; const s = document.createElement('style'); s.id = 'v288-css'; s.textContent = _V288_CSS; document.head.appendChild(s); } catch (_) {} }
+// the extra-income cell: green up, grey at 0, red down; 'q' = the plain (app) look
+function _v288X(d, sub, plain) {
+  if (d == null) return '<td class="x q">—' + (sub ? '<i>' + sub + '</i>' : '') + '</td>';
+  d = Math.round(Number(d) || 0);
+  return '<td class="x' + (plain ? ' q' : d === 0 ? ' z' : d < 0 ? ' n' : '') + '">' + _v288Sg(d) + (sub ? '<i>' + sub + '</i>' : '') + '</td>';
+}
+function _v288Cell(x, sub) { return '<td>' + (x == null ? '—' : (typeof x === 'number' ? _v288Rs(x) : x)) + (sub ? '<i>' + sub + '</i>' : '') + '</td>'; }
+// Partner row above, Auditor row below: baseline / income now / extra income
+function _v288Tbl(ap, au) {
+  return '<table class="v8t"><tr class="hd"><th></th><td>Baseline</td><td>Income now</td><td>Extra income</td></tr>'
+    + '<tr class="ap"><th>Partner<i>' + ap.t + '</i></th>' + _v288Cell(ap.b) + _v288Cell(ap.a, ap.as) + _v288X(ap.d, ap.ds, true) + '</tr>'
+    + '<tr class="au"><th>Auditor<i>' + au.t + '</i></th>' + _v288Cell(au.b) + _v288Cell(au.a, au.as) + _v288X(au.d, au.ds, false) + '</tr></table>';
+}
+function _v288SchTbl(n, conf, app, fam, no, un, miss, gone, extra) {
+  return '<table class="v8t"><tr class="hd"><th></th><td>Schemes received</td><td>Amount</td></tr>'
+    + '<tr class="ap"><th>Partner<i>in the app</i></th><td>' + n + '</td>' + _v288Cell(app, [gone ? gone + ' not shown as received now' : '', extra || ''].filter(Boolean).join(' · ')) + '</tr>'
+    + '<tr class="sv"><th>Auditor<i>family says</i></th><td>' + conf + '</td>' + _v288Cell((conf && miss < conf) ? fam : null, !conf ? (no ? 'none confirmed' : 'not answered') : miss >= conf ? 'amount not filled' : miss ? 'a year · ' + miss + ' amount' + (miss === 1 ? '' : 's') + ' not filled' : 'a year') + '</tr></table>'
+    + (no ? '<div class="v8bad">Not confirmed by the family: ' + no + ' scheme' + (no === 1 ? '' : 's') + '</div>' : '')
+    + (un ? '<div style="font-size:12px;color:#6B7280;padding:2px 9px">Not answered: ' + un + ' scheme' + (un === 1 ? '' : 's') + '</div>' : '')
+    + (!no && !un ? '<div class="v8ok">All confirmed by the family</div>' : '');
+}
+// the two rows of one visit
+function _v288Rows(v) {
+  const ok = function (x) { return typeof x === 'number' && isFinite(x); };
+  const nt = _v288AppNote(v.bid);
+  const ap = { t: 'in the app', b: ok(v.appBase) ? v.appBase : null, a: ok(v.appNow) ? v.appNow : null, d: (ok(v.appBase) && ok(v.appNow)) ? v.appNow - v.appBase : null, as: nt ? _v283E('today: ' + nt) : '', ds: '' };
+  const au = { t: 'overall income', b: null, a: null, d: null, as: 'estimate, a year', ds: '' };
+  const I = _v288Inc(v);
+  if (I.rows.length) {
+    au.b = I.bHalf ? 'incomplete' : I.bAll;
+    if (I.a.half) { au.a = 'incomplete'; au.as = 'a box was left empty'; }
+    else if (I.a.n) { au.a = I.a.a; au.d = I.a.d; }
+    if (I.o.half) au.ds = 'our program incomplete'; else if (I.o.n) au.ds = 'our program ' + _v288Sg(I.o.d);
+  } else if (_v284OldInc(v)) {
+    au.t = 'earlier form';
+    try { if (_v288Has(v.before) || _v288Has(v.costs) || _v285A(v.sales).some(function (x) { return x && _v288Has(x.amt); })) { const m = _v283Sums(v); au.b = _v288Has(v.before) ? m.bef : null; au.a = m.now; au.d = _v288Has(v.before) ? m.ex : null; } } catch (_) {}
+  }
+  return [ap, au];
+}
+function _v288Agg(V) {
+  const o = { n: V.length, hh: new Set(V.map(function (v) { return v.bid; })).size, sno: 0, sun: 0, sm: 0, sg: 0, snr: 0, spd: false, G: 0, Y: 0, R: 0, an: 0, ab: 0, aa: 0, un: 0, ub: 0, ua: 0, on: 0, od: 0, half: 0, sv: 0, sn: 0, sc: 0, sf: 0, sa: 0, sk: true };
+  V.forEach(function (v) {
+    if (v.rating === 'Green') o.G++; else if (v.rating === 'Yellow') o.Y++; else if (v.rating === 'Red') o.R++;
+    if (v.t !== 'A') {
+      const r = _v288Rows(v), ap = r[0], au = r[1];
+      if (ap.d != null) { o.an++; o.ab += ap.b; o.aa += ap.a; }
+      if (au.d != null && typeof au.a === 'number') { o.un++; o.ub += (typeof au.b === 'number' ? au.b : 0); o.ua += au.a; } else if (au.a === 'incomplete') o.half++;
+      const I = _v288Inc(v); if (I.o.n && !I.o.half) { o.on++; o.od += I.o.d; }
+    }
+    if (v.t !== 'L') { const s = _v288Sch(v); if (s.n) { o.sv++; o.sn += s.n; o.sc += s.conf; o.sf += s.fam; o.sno += s.no; o.sun += s.un; o.sm += s.miss; o.sg += s.gone; if (s.pend) { o.spd = true; o.sk = false; } else if (s.norec) o.snr++; else if (s.app == null) o.sk = false; else o.sa += s.app; } }
+  });
+  return o;
+}
+function _v288Block(o) {
+  const c = function (k, t) { return '<div class="' + k + (o[k] ? '' : ' o') + '"><b>' + o[k] + '</b><span>' + t + '</span></div>'; };
+  const dup = o.hh !== o.n, hh = function (n) { return n + (dup ? ' visit' : ' household') + (n === 1 ? '' : 's'); };
+  let h = '<div class="v8l">Households visited</div><div class="v8v"><div><b>' + o.n + '</b><span>visited</span></div>' + c('G', 'Green') + c('Y', 'Yellow') + c('R', 'Red') + '</div>'
+    + (o.hh !== o.n ? '<div style="font-size:12px;color:#6B7280;margin-top:3px">' + o.n + ' visits to ' + o.hh + ' household' + (o.hh === 1 ? '' : 's') + '.</div>' : '');
+  if (o.an || o.un || o.on) {
+    h += '<div class="v8l">Income · average per ' + (dup ? 'visit' : 'household') + '</div>' + _v288Tbl(
+      { t: 'in the app · ' + hh(o.an), b: o.an ? o.ab / o.an : null, a: o.an ? o.aa / o.an : null, d: o.an ? (o.aa - o.ab) / o.an : null, as: 'entered so far', ds: '' },
+      { t: 'overall income · ' + hh(o.un), b: o.un ? o.ub / o.un : null, a: o.un ? o.ua / o.un : null, d: o.un ? (o.ua - o.ub) / o.un : null, as: 'estimate, a year', ds: o.on ? 'our program ' + _v288Sg(o.od / o.on) + ' · ' + hh(o.on) : '' });
+    if (o.half) h += '<div style="font-size:12px;color:#6B7280;margin-top:3px">' + hh(o.half) + ' left out of the auditor\'s average: an income box was left empty.</div>';
+  }
+  if (o.sn) h += '<div class="v8l">Government benefits · ' + hh(o.sv) + ' checked</div>' + _v288SchTbl(o.sn, o.sc, (o.sk && o.snr < o.sv) ? o.sa : null, o.sf, o.sno, o.sun, o.sm, o.sg, o.spd ? (_v286Ready() ? 'could not be counted' : 'records still loading') : o.snr ? o.snr + ' household' + (o.snr === 1 ? '' : 's') + ' no longer in the app' : '');
+  return h;
+}
+function _v288Card(bid) {
+  try { if (_v286Ready() && _v288Rec(bid) && typeof openDrawer === 'function') {
+    const s0 = document.getElementById('dr-sub'); if (s0) s0.textContent = '';
+    _v288From = bid; try { openDrawer(bid); } finally { _v288From = ''; }
+    const sub = document.getElementById('dr-sub');
+    if (!sub || String(sub.textContent || '').indexOf(bid + ' ') !== 0) toast('This household is outside the State or partner chosen at the top of the page.', 'info', 5000);
+    return;
+  } } catch (_) {}
+  try { toast((_v286Ready() && !_v288Rec(bid)) ? 'This household is no longer in the app.' : 'The household card opens when all records are loaded.', 'info', 5000); } catch (_) {}
+}
+var _v288Op = '', _v288Au = '', _v288From = '';
+function _v288Flags(v) {
+  const f = [];
+  _v285Why(v).forEach(function (w) {
+    if (w[0] === 'Red') return;
+    if (w[0] === 'Scheme not received') f.push('Family says not received: ' + _v285A(v.sch).filter(function (x) { return x && x.get === 'No'; }).map(function (x) { return x.s; }).join(', '));
+    else if (w[0] === 'Not working') f.push('Support item not working');
+    else f.push(w[0]);
+  });
+  if (v.t !== 'A' && !_v284OldInc(v)) { const I = _v288Inc(v); const e = I.rows.filter(function (r) { return _v288HasM(r.b) !== _v288HasM(r.a); }).map(function (r) { return r.k; }); if (e.length) f.push('Income box left empty: ' + e.join(', ')); }
+  return f;
+}
+function _v288Tog(p) { _v288Op = (_v288Op === p) ? '' : p; const el = document.getElementById('v283-log'); if (el) el.innerHTML = _v283LogHtml(); }
+function _v288Hh(v, withP) {
+  const col = v.rating === 'Green' ? '#22C55E' : v.rating === 'Yellow' ? '#F59E0B' : v.rating === 'Red' ? '#EF4444' : '#9CA3AF';
+  let h = '<div class="v8h' + (v.rating === 'Red' ? ' r' : '') + '" data-v8="' + _v283E(v.bid) + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="min-width:0"><i class="v8d" style="background:' + col + '"></i>'
+    + '<span class="v8k" onclick="_v288Card(\'' + _v2610js(v.bid) + '\')">' + _v283E(v.name) + '</span> <span style="font-size:12px;color:#6B7280">' + _v283E([v.rating, v.bid, v.village, withP ? v.p : '', v.iv || _v283TypeName(v.t), _v283Day(v.at), v.auName].filter(Boolean).join(' · ')) + '</span></div>'
+    + '<button class="btn" style="font-size:11px;padding:3px 8px;white-space:nowrap" onclick="_v283Sheet(\'' + _v2610js(v.bid) + '\',\'' + _v2610js(v.id) + '\')">Sheet</button></div>';
+  if (v.t !== 'A') { const r = _v288Rows(v); h += _v288Tbl(r[0], r[1]); }
+  if (v.t !== 'L') { const s = _v288Sch(v); if (s.n) h += _v288SchTbl(s.n, s.conf, s.app, s.fam, s.no, s.un, s.miss, s.gone, s.pend ? (_v286Ready() ? 'could not be counted' : 'records still loading') : s.norec ? 'household no longer in the app' : ''); }
+  const why = _v288Flags(v);
+  if (v.rating === 'Red') h += '<div class="v8bad">Rated red by the auditor' + (v.why ? ': ' + _v283E(v.why) : '') + '</div>';
+  if (why.length) h += '<div style="font-size:12px;color:#991B1B;margin-top:3px">' + _v283E(why.join(' · ')) + '</div>';
+  const th = _v285Thumbs(v, 3); if (th) h += '<div style="margin-top:6px">' + th + '</div>';
+  return h + '</div>';
+}
+// the office Report page (owner's mock-up 5, 10 Dec)
+function _v288Report(L0) {
+  const L = { lists: (L0 && L0.lists) || [], visits: ((L0 && L0.visits) || []).filter(function (v) { return v && typeof v === 'object'; }) };   // an oddly shaped entry is left out, never an error
+  _v288Css();
+  const F = _v285F;
+  if (F.chip === 'fu' || F.chip === 'low') F.chip = '';
+  let h = '';
+  if (!L.visits.length) return '<div style="font-size:12px;font-weight:600;margin:4px 0 6px">Visits (0)</div><div style="font-size:13px;color:var(--gray2)">No visits yet.</div>';
+  const parts = Array.from(new Set(L.visits.map(function (v) { return v.p; }).filter(Boolean))).sort();
+  const ivs = Array.from(new Set([].concat.apply([], L.visits.map(_v285Ivs)))).sort();
+  if (F.p && parts.indexOf(F.p) < 0) F.p = '';
+  if (F.iv && F.iv !== 'Advocacy' && ivs.indexOf(F.iv) < 0) F.iv = '';
+  const V = _v285Vis(false).filter(function (v) { return v && typeof v === 'object'; });
+  const sel = function (k, first, arr) { return '<select onchange="_v285Set(\'' + k + '\',this.value)" style="font-size:13px;padding:6px 8px;border:1px solid #D1D5DB;border-radius:8px;max-width:220px"><option value="">' + first + '</option>' + arr.map(function (x) { const a = Array.isArray(x) ? x : [x, x]; return '<option value="' + _v283E(a[0]) + '"' + (F[k] === a[0] ? ' selected' : '') + '>' + _v283E(a[1]) + '</option>'; }).join('') + '</select>'; };
+  const chip = function (k, t) { return '<span class="v5chip' + (F.chip === k ? ' on' : '') + '" onclick="_v285Set(\'chip\',\'' + k + '\')">' + t + '</span>'; };
+  h += '<div id="v285-flt" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">' + sel('p', 'All partners', parts) + sel('iv', 'All interventions', ivs.concat(['Advocacy']))
+    + sel('per', 'All dates', [['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 12 months']])
+    + '<span class="v5chip' + (F.chip ? '' : ' on') + '" onclick="_v285Set(\'chip\',\'\')">All</span>' + chip('Green', 'Green') + chip('Yellow', 'Yellow') + chip('Red', 'Red') + chip('nw', 'Not working') + '</div>';
+  if (!V.length) return h + '<div style="font-size:13px;color:var(--gray2)">No visit matches these filters.</div>';
+  h += '<div class="v8c" id="v288-all"><div style="font-size:16px;font-weight:700">' + (F.p ? _v283E(F.p) : 'All partners') + '</div>' + _v288Block(_v288Agg(V)) + '</div>';
+  const by = new Map(); V.forEach(function (v) { const k = v.p || '-'; if (!by.has(k)) by.set(k, []); by.get(k).push(v); });
+  const keys = Array.from(by.keys()).sort();
+  if (keys.length !== 1) _v288Au = ''; else if (_v288Au !== keys[0]) { _v288Au = keys[0]; _v288Op = keys[0]; }
+  h += '<div style="font-size:14px;font-weight:700;margin:18px 0 8px">By partner <span style="font-weight:400;color:var(--gray2,#6B7280);font-size:12px">tap to open its households</span></div><div id="v288-parts">';
+  keys.forEach(function (k) {
+    const vs = by.get(k), on = _v288Op === k;
+    h += '<div class="v8c p' + (on ? ' on' : '') + '" data-p="' + _v283E(k) + '" onclick="if(!event.target.closest(\'.v8hs\'))_v288Tog(\'' + _v2610js(k) + '\')"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:16px;font-weight:700">' + _v283E(k) + '</div><div style="font-size:12px;color:#6B7280">' + (on ? 'close ▲' : 'open ▼') + '</div></div>' + _v288Block(_v288Agg(vs));
+    if (on) {
+      h += '<div class="v8hs" style="margin-top:14px;cursor:default"><div class="v8l">Households</div>' + vs.slice(0, F.n).map(function (v) { return _v288Hh(v, false); }).join('')
+        + (vs.length > F.n ? '<button class="btn" style="margin-top:10px" onclick="_v285Set(\'n\',' + (F.n + 50) + ')">Show 50 more (' + (vs.length - F.n) + ' left)</button>' : '') + '</div>';
+    }
+    h += '</div>';
+  });
+  h += '</div>';
+  const att = V.filter(function (v) { return v.rating === 'Red' || _v288Flags(v).length; });
+  h += '<div style="font-size:14px;font-weight:700;margin:18px 0 8px">Needs attention <span style="font-weight:400;color:var(--gray2,#6B7280);font-size:12px">(' + att.length + ')</span></div>';
+  if (!att.length) h += '<div style="font-size:13px;color:var(--gray2,#6B7280)">Nothing flagged in these visits.</div>';
+  else h += '<div class="v8c" id="v285-att">' + att.slice(0, 12).map(function (v) {
+    const f = (v.rating === 'Red' ? ['Rated red' + (v.why ? ': ' + v.why : '')] : []).concat(_v288Flags(v));
+    const col = v.rating === 'Green' ? '#22C55E' : v.rating === 'Yellow' ? '#F59E0B' : v.rating === 'Red' ? '#EF4444' : '#9CA3AF';
+    return '<div class="v8h" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><i class="v8d" style="background:' + col + '"></i><span class="v8k" onclick="_v288Card(\'' + _v2610js(v.bid) + '\')">' + _v283E(v.name) + '</span> <span style="font-size:12px;color:#6B7280">' + _v283E([v.bid, v.village, v.p, _v283Day(v.at)].filter(Boolean).join(' · ')) + '</span>'
+      + f.map(function (x) { return '<div style="font-size:13px;color:#991B1B">• ' + _v283E(x) + '</div>'; }).join('') + '</div>'
+      + '<button class="btn" style="font-size:11px;padding:3px 8px" onclick="_v283Sheet(\'' + _v2610js(v.bid) + '\',\'' + _v2610js(v.id) + '\')">Sheet</button></div>';
+  }).join('') + '</div>' + (att.length > 12 ? '<div style="font-size:12px;color:var(--gray2,#6B7280);margin-top:6px">Showing the 12 newest of ' + att.length + '.</div>' : '');
+  return h;
+}
+// ── the observation sheet, one A4 page (owner's mock-up sheet-a4, 10 Dec). A visit made on the V28.3 form keeps the
+// old sheet (_v283SheetBody); so does the small copy on the phone and in the household card.
+function _v288Sheet(v) {
+  let sn = 0;
+  const E = _v283E, G = 'color:#6B7280';
+  const sec = function (t) { return '<div style="font-weight:700;font-size:12.5px;margin:12px 0 5px;padding-bottom:3px;border-bottom:1px solid #D1D5DB">' + (++sn) + '. ' + t + '</div>'; };
+  const kv = function (k, x) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0"><span style="' + G + '">' + E(k) + '</span><span style="text-align:right">' + (x == null || x === '' ? '—' : E(x)) + '</span></div>'; };
+  const two = function (a, b) { return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 22px"><div>' + a + '</div><div>' + b + '</div></div>'; };
+  const nf = '<span style="background:#FAEEDA;color:#854F0B;padding:1px 7px;border-radius:5px;font-weight:600">not filled</span>';
+  const td = 'padding:4px 8px;white-space:nowrap', tr = td + ';text-align:right';
+  let h = '<div style="font-size:11.5px;line-height:1.4">';
+  h += sec('Beneficiary') + two(kv('Name', v.name) + kv('ID', v.bid) + kv('Village', [v.village, v.taluka].filter(Boolean).join(', ')) + kv('Partner', v.p),
+    kv('Intervention', v.iv || _v283TypeName(v.t)) + kv('Visited', _v283Day(v.at)) + kv('Auditor', v.auName) + kv('Met', v.met));
+  if (v.t !== 'A') {
+    const I = _v288Inc(v), d = (I.o.n && !I.o.half) ? I.o.d : null, since = _v288Since(v.bid);
+    const bc = d == null || d === 0 ? ['#F3F4F6', '#9CA3AF', '#374151'] : d < 0 ? ['#FEE2E2', '#DC2626', '#991B1B'] : ['#DCFCE7', '#16A34A', '#166534'];
+    if (I.our.length) h += '<div id="v288-band" style="margin-top:10px;background:' + bc[0] + ';border:2px solid ' + bc[1] + ';border-radius:8px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;font-size:13px">Extra income from our program</div><div style="' + G + '">Auditor\'s estimate for a year'
+      + (I.our.length > 1 ? ' · ' + I.our.length + ' interventions together' : '') + (I.o.half ? ' · a box was left empty' : '') + (since ? ' · program since ' + E(since) : '') + '</div></div><div style="font-size:21px;font-weight:700;color:' + bc[2] + ';white-space:nowrap">' + (I.o.half ? 'incomplete' : d == null ? 'not filled' : _v288Sg(d)) + '</div></div>';
+    h += sec('What the auditor found · income for a year') + '<table id="v288-inc" style="width:100%;border-collapse:collapse"><tr style="' + G + ';font-size:10.5px"><td style="' + td + '"></td><td style="' + tr + '">Before (baseline)</td><td style="' + tr + '">Estimate now</td><td style="' + tr + '">Difference</td></tr>';
+    const line = function (bg, green) { return function (x) {
+      const hb = _v288HasM(x.b), ha = _v288HasM(x.a), df = hb && ha ? _v283Num(x.a) - _v283Num(x.b) : null;
+      return '<tr><td style="' + td + ';white-space:normal;background:' + bg + '">' + E(x.k) + (x.h ? ' <span style="' + G + '">(incl. home use)</span>' : '') + '</td><td style="' + tr + ';background:' + bg + '">' + (hb ? _v288Rs(_v283Num(x.b)) : nf) + '</td><td style="' + tr + ';background:' + bg + '">' + (ha ? _v288Rs(_v283Num(x.a)) : nf)
+        + '</td><td style="' + tr + ';background:' + bg + (green && df != null ? ';color:' + (df < 0 ? '#991B1B' : '#166534') + ';font-weight:700;font-size:13px' : '') + '">' + (df == null ? '—' : _v288Sg(df)) + '</td></tr>';
+    }; };
+    if (I.our.length) {
+      h += '<tr><td colspan="4" style="' + td + ';background:#CFE4F7;color:#0C447C;font-weight:700;font-size:10.5px">OUR PROGRAM</td></tr>' + I.our.map(line('#E6F1FB', true)).join('');
+      if (I.our.length > 1) h += '<tr style="font-weight:700"><td style="' + td + ';background:#DCFCE7;border-top:1.5px solid #16A34A">Our program together' + (I.o.half ? ' <span style="font-weight:400;' + G + '">(a box was left empty)</span>' : '') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'b') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'a') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A;color:' + (I.o.n && !I.o.half && I.o.d < 0 ? '#991B1B' : '#166534') + ';font-size:13px">' + (I.o.half ? 'incomplete' : I.o.n ? _v288Sg(I.o.d) : '—') + '</td></tr>';
+    }
+    if (I.oth.length) h += '<tr><td colspan="4" style="' + td + ';background:#E5E7EB;color:#4B5563;font-weight:700;font-size:10.5px">OTHER FAMILY INCOME · not from our program</td></tr>' + I.oth.map(line('#F3F4F6', false)).join('');
+    h += '<tr style="font-weight:700"><td style="' + td + ';border-top:1.5px solid #6B7280">Whole family</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.bHalf ? 'incomplete' : I.bAll == null ? '—' : _v288Rs(I.bAll)) + '</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.a.half ? 'incomplete' : I.a.n ? _v288Rs(I.a.a) : '—') + '</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.a.half || !I.a.n ? '—' : _v288Sg(I.a.d)) + '</td></tr></table>';
+    // the app against the auditor
+    const ok = function (x) { return typeof x === 'number' && isFinite(x); }, note = _v288AppNote(v.bid);
+    const cd = function (bg, bd, c, ttl, big, bigL, rows, foot) {
+      return '<div style="border-radius:8px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;background:' + bg + ';border:' + bd + '"><div><div style="font-weight:700;color:' + c + ';font-size:10.5px">' + ttl + '</div><div style="font-size:18px;font-weight:700;white-space:nowrap">' + big + '</div><div style="color:' + c + '">' + bigL + '</div></div><div>'
+        + rows.map(function (x) { return '<div style="display:flex;justify-content:space-between;gap:12px;white-space:nowrap"><span style="color:' + c + '">' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + (foot ? '<div style="text-align:right;color:' + c + '">' + E(foot) + '</div>' : '') + '</div></div>';
+    };
+    const ad = (ok(v.appBase) && ok(v.appNow)) ? v.appNow - v.appBase : null;
+    h += sec('Compared with what was filled in the app') + '<div id="v288-cmp" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+      + cd('#F3F4F6', '1px solid #D1D5DB', '#4B5563', 'APP · field coordinator', ad == null ? '—' : _v288Sg(ad), 'added in the app', [['Baseline', ok(v.appBase) ? _v288Rs(v.appBase) : '—'], ['Now', ok(v.appNow) ? _v288Rs(v.appNow) : '—']], note ? 'today: ' + note : '')
+      + cd('#E6F1FB', '1.5px solid #85B7EB', '#185FA5', 'AUDITOR · whole family', I.a.half ? 'incomplete' : I.a.n ? _v288Sg(I.a.d) : '—', 'extra for a year', [['Before', I.bHalf ? 'incomplete' : I.bAll == null ? '—' : _v288Rs(I.bAll)], ['Now', I.a.half ? 'incomplete' : I.a.n ? _v288Rs(I.a.a) : '—'], ['Our program', I.o.half ? 'incomplete' : I.o.n ? _v288Sg(I.o.d) : '—']], 'estimate for 12 months') + '</div>';
+    const sup = _v285A(v.sup).filter(function (s) { return s && s.what; }).map(function (s) { return kv(s.what + (s.qty ? ' · ' + s.qty : ''), s.got !== 'Yes' ? (s.got ? 'Not received' : '') : s.seen !== 'Yes' ? (s.seen ? 'Not seen today' : 'Received') : (s.cond || 'Seen')); }).join('');
+    const a1 = sec('Support received') + (sup || '<div style="' + G + '">—</div>'), a2 = sec('Support from partner') + kv('Training', v.train) + kv('Staff visits', v.visits) + kv('Still doing the activity', v.still) + kv('Can continue alone', v.cont);
+    h += two(a1, a2);
+  }
+  if (v.t !== 'L') {
+    const s = _v288Sch(v, true);
+    if (s.n) h += '<div id="v288-sband" style="margin-top:10px;background:#EEEDFE;border:2px solid #7F77DD;border-radius:8px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;font-size:13px">Government benefits confirmed by the family</div><div style="' + G + '">' + s.conf + ' of ' + s.n + ' schemes the app shows as received' + (s.app != null ? ' · the app shows ' + _v288Rs(s.app) : '') + (s.miss ? ' · ' + s.miss + ' amount' + (s.miss === 1 ? '' : 's') + ' not filled' : '') + '</div></div><div style="font-size:21px;font-weight:700;color:#3C3489;white-space:nowrap">' + (s.conf && s.miss === s.conf ? 'amount not filled' : !s.conf ? (s.no ? 'none confirmed' : 'not answered') : _v288Rs(s.fam) + ' a year') + '</div></div>';
+    h += sec('Government schemes · app against the family\'s answer') + '<table id="v288-sch" style="width:100%;border-collapse:collapse"><tr style="' + G + ';font-size:10.5px"><td style="' + td + '"></td><td style="' + td + '">In the app</td><td style="' + tr + '">App: amount</td><td style="' + td + '">Family got it?</td><td style="' + tr + '">Family: a year</td><td style="' + td + '">Partner helped</td></tr>';
+    s.rows.forEach(function (x) {
+      const bad = x.get === 'No';
+      h += '<tr style="border-bottom:1px solid #F3F4F6' + (bad ? ';background:#FCEBEB' : '') + '"><td style="' + td + ';white-space:normal">' + E(x.s) + '</td><td style="' + td + '">' + ((s.pend || s.norec) ? '—' : x.gone ? 'Not now' : 'Received') + '</td><td style="' + tr + '">' + (x.app != null ? _v288Rs(x.app) : '—') + '</td><td style="' + td + '"><b style="color:' + (x.get === 'Yes' ? '#166534' : bad ? '#A32D2D' : '#6B7280') + '">' + (x.get ? E(x.get) : '—') + '</b></td><td style="' + tr + '">' + (x.fam != null ? _v288Rs(x.fam) : '—') + '</td><td style="' + td + '">' + (x.help ? E(x.help) : '—') + '</td></tr>';
+    });
+    if (!s.rows.length) h += '<tr><td colspan="6" style="' + td + ';' + G + '">No scheme recorded as received for this household.</td></tr>';
+    h += '</table>';
+  }
+  const ph = _v285A(v.photos);
+  const para = function (k, x) { return (x == null || x === '') ? kv(k, x) : '<div style="padding:2px 0"><span style="' + G + '">' + E(k) + ':</span> ' + E(x) + '</div>'; };
+  const longW = String(v.change || '').length + String(v.problem || '').length + String(v.remarks || '').length + String(v.why || '').length > 160;
+  const wordsH = sec('In their words') + (longW ? para('Biggest change', v.change) + para('Biggest problem now', v.problem) + para('Visitor\'s remarks', v.remarks) : kv('Biggest change', v.change) + kv('Biggest problem now', v.problem) + kv('Visitor\'s remarks', v.remarks));
+  const whyH = (v.rating === 'Red' || v.why) ? (longW ? para('Why red', v.why) : kv('Why red', v.why)) : '';
+  const two2 = function (a, b) { return longW ? a + b : two(a, b); };
+  h += two2(wordsH,
+    sec('Overall') + kv('Rating', v.rating) + whyH + kv('Follow-up needed', v.follow) + (v.t !== 'A' ? kv('How checked', v.chk) : '') + kv('Photos', ph.length ? ph.length + ' attached' : ''));
+  if (ph.length) h += '<div style="display:flex;gap:6px;margin-top:8px">' + ph.map(function (p) { return '<img src="' + E(_v283Photo(p)) + '"' + _v283Lp(p) + ' crossorigin="anonymous" data-ph="' + E(p) + '" style="cursor:zoom-in;width:84px;height:60px;object-fit:cover;border:1px solid #D1D5DB;border-radius:4px">'; }).join('') + '</div>';
+  return h + '</div>';
+}
+// ── the opening box (office): navy, a thin bar and a percentage. The percentage counts the steps the app already goes
+// through (households in, scheme records in, catch-up, the count in pieces) - nothing is read to know a total: the
+// two record counts come from this laptop's own last saved Dashboard copy.
+var _v288Pc = 0, _v288PcN = 0, _v288Exp = null, _v288LbT = null, _v288Last = 0, _v288LbK = null;
+function _v288Pct() {
+  let p = 4;
+  try { const e0 = _v288Exp || {}; if (!(e0.nb > 0) && !(e0.na > 0) && !(FB.benefReplayComplete && FB.advReplayComplete)) return -1; } catch (_) {}
+  try {
+    const e = _v288Exp || {}, part = function (done, have, exp) { return done ? 1 : (exp > 0 ? Math.min(0.95, have / exp) : 0); };
+    const fb = part(FB.benefReplayComplete, RecordCache.benef.size, e.nb), fa = part(FB.advReplayComplete, RecordCache.adv.size, e.na);
+    p = 4 + 28 * fb + 28 * fa;
+    if (fb === 1 && fa === 1) {
+      p = ((typeof _v2710Stale !== 'undefined') && (_v2710Stale.b || _v2710Stale.a)) ? 62 : 70;
+      if (_v288Pc > 0 && _v288PcN > 0) p = 70 + 29 * Math.min(1, _v288Pc / _v288PcN);
+    }
+  } catch (_) {}
+  p = Math.max(_v288Last, Math.min(99, Math.round(p))); _v288Last = p;
+  return p;
+}
+function _v288LbTick() {
+  try {
+    const u = document.getElementById('v288-lu'), b = document.getElementById('v288-lp'), t = document.getElementById('v288-ls');
+    if (!u || !b) { if (_v288LbT) { clearInterval(_v288LbT); _v288LbT = null; } return; }
+    const p = _v288Pct();
+    if (p < 0) { u.style.transform = 'scaleX(0)'; b.textContent = ''; return; }
+    u.style.transform = 'scaleX(' + (p / 100) + ')'; b.textContent = p + '%';
+    if (t) t.textContent = p < 60 ? 'loading the records' : p < 70 ? 'getting the latest changes' : (_v288Pc > 0 ? 'counting' : 'waiting for a quiet moment to count');
+  } catch (_) {}
+}
+function _v288Lb(when) {
+  if (_v288LbK !== when) { _v288LbK = when; _v288Last = 0; }   // a new saved copy = a new opening; a redraw of the same one keeps its place
+  const p0 = _v288Pct();
+  if (_v288LbT) { try { clearInterval(_v288LbT); } catch (_) {} }
+  _v288LbT = setInterval(_v288LbTick, 500); setTimeout(_v288LbTick, 0);
+  return '<div id="v288-lb" style="position:relative;overflow:hidden;margin:0 0 10px;padding:8px 12px 12px;border-radius:8px;background:var(--navy4,#F0F2F9);border:1px solid var(--navy3,#D7DCF4);color:var(--navy,#0B1441);font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:10px">'
+    + '<span>Figures from ' + when + ' &middot; <span id="v288-ls">bringing them up to date</span>…</span><b id="v288-lp" style="font-variant-numeric:tabular-nums">' + (p0 < 0 ? '' : p0 + '%') + '</b>'
+    + '<i style="position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--navy3,#D7DCF4)"><u id="v288-lu" style="display:block;height:100%;background:var(--navy2,#25399D);transform-origin:left;transform:scaleX(' + (p0 < 0 ? 0 : p0 / 100) + ');transition:transform .5s cubic-bezier(.16,1,.3,1)"></u></i></div>';
 }
 // the observation sheet - one page; both the card and the PDF use it. V28.4: sections numbered one after another
 // (V28.3 skipped "5" for a livelihood-only household); the V28.4 income table; V28.3 visits still shown as they were.
@@ -46899,14 +47280,15 @@ function _v283SheetBody(v, compact) {
     const inc = _v284IncOf(v);
     if (inc.length) {
       const td = 'padding:2px 6px;border-bottom:1px solid #F3F4F6;text-align:left', tdr = td + ';text-align:right';
-      const t = _v284IncTot(inc), num = function (x) { return '₹ ' + _v283N(_v283Num(x)); };
+      const t = _v284IncTot(inc), t8 = _v288Off() ? null : _v288Tot(inc), num = function (x) { return '₹ ' + _v283N(_v283Num(x)); };
       h += '<table style="width:100%;border-collapse:collapse"><tr style="color:#6B7280"><td style="' + td + '">Estimated annual income, from</td><td style="' + tdr + '">Before the program</td><td style="' + tdr + '">After the program started</td></tr>';
-      inc.forEach(function (x) { h += '<tr><td style="' + td + '">' + _v283E(x.k) + (x.h ? ' <span style="color:#6B7280">(incl. home use)</span>' : '') + '</td><td style="' + tdr + '">' + (String(x.b).trim() === '' ? '—' : num(x.b)) + '</td><td style="' + tdr + '">' + (String(x.a).trim() === '' ? '—' : num(x.a)) + '</td></tr>'; });
-      h += '<tr style="font-weight:700"><td style="' + td + '">Total per year (audit)</td><td style="' + tdr + '">₹ ' + _v283N(t.b) + '</td><td style="' + tdr + '">₹ ' + _v283N(t.a) + '</td></tr>';
-      const pj = inc.some(function (x) { return x.hi; }) ? _v285Proj(inc) : null;   // V28.5
-      if (pj) h += '<tr><td style="' + td + '">Of which from our program</td><td style="' + tdr + '">₹ ' + _v283N(pj.b) + '</td><td style="' + tdr + '">₹ ' + _v283N(pj.a) + '</td></tr>';
+      inc.forEach(function (x) { h += '<tr><td style="' + td + '">' + _v283E(x.k) + (x.h ? ' <span style="color:#6B7280">(incl. home use)</span>' : '') + '</td><td style="' + tdr + '">' + ((_v288Off() ? String(x.b).trim() === '' : !_v288HasM(x.b)) ? '—' : num(x.b)) + '</td><td style="' + tdr + '">' + ((_v288Off() ? String(x.a).trim() === '' : !_v288HasM(x.a)) ? '—' : num(x.a)) + '</td></tr>'; });
+      h += '<tr style="font-weight:700"><td style="' + td + '">Total per year (audit)' + (t8 && t8.half ? ' <span style="font-weight:400;color:#854F0B">· a box was left empty</span>' : '') + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(inc, 'b') : '₹ ' + _v283N(t.b)) + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(inc, 'a') : '₹ ' + _v283N(t.a)) + '</td></tr>';
+      const pj = inc.some(function (x) { return x.hi; }) ? (t8 ? (function () { const p8 = _v288Tot(inc.filter(function (x) { return x.hi; })); return (p8.n || p8.half) ? p8 : null; })() : _v285Proj(inc)) : null;   // V28.5; V28.8: rows with both boxes filled
+      const pjH = !!(t8 && pj && pj.half), pjR = inc.filter(function (x) { return x.hi; });   // V28.8: a program row with a box empty = incomplete
+      if (pj) h += '<tr><td style="' + td + '">Of which from our program</td><td style="' + tdr + '">' + (t8 ? _v288Side(pjR, 'b') : '₹ ' + _v283N(pj.b)) + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(pjR, 'a') : '₹ ' + _v283N(pj.a)) + '</td></tr>';
       h += '<tr><td style="' + td + '">In the app</td><td style="' + tdr + '">' + (typeof v.appBase === 'number' ? '₹ ' + _v283N(v.appBase) : '—') + '</td><td style="' + tdr + '">' + (typeof v.appNow === 'number' ? '₹ ' + _v283N(v.appNow) : '—') + '</td></tr>';
-      h += '</table><table style="width:100%;border-collapse:collapse;margin-top:4px">' + r('Extra income per year (audit)', '₹ ' + _v283N(t.a - t.b)) + (pj ? r('Of which from our program', '₹ ' + _v283N(pj.a - pj.b)) : '')
+      h += '</table><table style="width:100%;border-collapse:collapse;margin-top:4px">' + r('Extra income per year (audit)', (t8 && t8.half) ? 'incomplete - a box was left empty' : (t8 && !t8.n) ? '—' : '₹ ' + _v283N(t.a - t.b)) + (pj ? r('Of which from our program', pjH ? 'incomplete - a box was left empty' : '₹ ' + _v283N(pj.a - pj.b)) : '')
         + r('Extra income per year (app)', (typeof v.appBase === 'number' && typeof v.appNow === 'number') ? '₹ ' + _v283N(v.appNow - v.appBase) : '') + r('How checked', v.chk) + '</table>';
     } else {   // a V28.3 visit: shown exactly as before
       const m = _v283Sums(v);
@@ -46920,10 +47302,10 @@ function _v283SheetBody(v, compact) {
   }
   if (v.t !== 'L') {
     h += sec('Government schemes') + '<table style="width:100%;border-collapse:collapse">';
-    (v.sch || []).forEach(function (s) { h += r(s.s, (s.get ? (s.get === 'Yes' ? 'Got it: Yes' + (s.amt ? ' · ₹ ' + _v283N(_v283Num(s.amt)) + ' per year' : '') : 'Got it: No') : '—') + (s.help ? ' · partner helped: ' + s.help : '')); });
+    (v.sch || []).forEach(function (s) { h += r(s.s, (s.get ? (s.get === 'Yes' ? 'Got it: Yes' + ((_v288Off() ? s.amt : _v288HasM(s.amt)) ? ' · ₹ ' + _v283N(_v283Num(s.amt)) + ' per year' : '') : 'Got it: No') : '—') + (s.help ? ' · partner helped: ' + s.help : '')); });
     h += '</table>';
   }
-  h += sec('Overall') + '<table style="width:100%;border-collapse:collapse">' + r('Rating', v.rating) + r('Follow-up needed', v.follow) + r('Photos', (v.photos || []).length ? (v.photos.length + ' attached') : '') + '</table>';
+  h += sec('Overall') + '<table style="width:100%;border-collapse:collapse">' + r('Rating', v.rating) + (v.why ? r('Why red', v.why) : '') + r('Follow-up needed', v.follow) + r('Photos', (v.photos || []).length ? (v.photos.length + ' attached') : '') + '</table>';
   if ((v.photos || []).length) h += '<div style="display:flex;gap:6px;margin-top:6px">' + v.photos.map(function (p) { return '<img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' crossorigin="anonymous" data-ph="' + _v283E(p) + '" style="cursor:zoom-in;width:110px;height:80px;object-fit:cover;border:1px solid #D1D5DB;border-radius:4px">'; }).join('') + '</div>';
   return h + '</div>';
 }
@@ -47006,6 +47388,7 @@ async function _v283Sheet(bid, vid) {
   if (!v && _v283Log) v = (_v283Log.visits || []).find(function (x) { return x.bid === bid && x.id === vid; });
   if (!v) { try { const s = await _v283Once(_v283Ref('visits/' + bid + '/' + vid)); v = s.val(); } catch (_) {} }
   if (!v) { toast('Visit not found', 'error'); return; }
+  if (!currentUser()) return;   // V28.7: signed out while the visit was being read
   _v285Init();
   let ov = document.getElementById('v283-sheet-ov');
   if (!ov) { ov = document.createElement('div'); ov.id = 'v283-sheet-ov'; ov.className = 'overlay open'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;overflow:auto;padding:20px'; document.body.appendChild(ov); }
@@ -47017,7 +47400,7 @@ async function _v283Sheet(bid, vid) {
     + '<img src="' + _v283E(typeof _v283Logo === 'function' ? _v283Logo() : '') + '" crossorigin="anonymous" onerror="this.style.display=\'none\'" style="height:40px">'
     + '<div><div style="font-size:16px;font-weight:700">Field audit observation sheet</div><div style="font-size:12px;color:#6B7280">Dr. K. R. Shroff Foundation</div></div></div>'
     + '<div style="text-align:right">' + _v283Rating(v.rating) + '<div style="font-size:11px;color:#6B7280;margin-top:3px">Follow-up: ' + _v283E(v.follow || '—') + '</div></div></div>'
-    + _v283SheetBody(v, false)
+    + ((!_v288Off() && !_v284OldInc(v)) ? _v288Sheet(v) : _v283SheetBody(v, false))   // V28.8
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px"><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#6B7280">Auditor</div><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#6B7280">KRSF office</div></div>'
     + '<div style="font-size:10px;color:#6B7280;margin-top:12px">Generated from the KRSF app on ' + _v283E(_v283Day(Date.now())) + ' · ' + _v283E(v.bid) + '</div></div></div>';
   document.getElementById('v283-pdf').onclick = function () { _v283Pdf(v); };
@@ -47084,7 +47467,9 @@ async function _v283Logout() {
     const n = Object.keys(_v283Get('out', {})).length;
     if (n && !(await showConfirmModal(n + ' visit' + (n === 1 ? ' has' : 's have') + ' not been sent yet. They stay on this phone and are sent after you sign in again on this phone. Sign out?', { okLabel: 'Sign out', title: 'Visits waiting to send' }))) return;
     if (n) _v215Forcing = true;   // already asked above: doLogout asks nothing more (else its own 'Sign out now?')
+    const k287 = _v283K('scr287');   // V28.7 (the key is per user: taken before the sign-out)
     await doLogout();
+    _v287Forget(k287);
   } catch (e) { console.warn('[V28.3] sign-out', e && e.message); }
   finally { try { _v215Forcing = false; } catch (_) {} }
   if (!currentUser()) { try { location.reload(); } catch (_) {} }
@@ -47107,7 +47492,8 @@ function mountAuditorApp() {
   }
   root.style.display = 'block';
   _v283S = { scr: 'list', open: {}, flt: '', cur: null, step: 0, err: '', busy: false, msg: '' };
-  _v283Render();
+  _v287Resume();   // V28.7: back to the form that was open (the phone closed the app during a call)
+  try { _v283Render(); } catch (e) { _v287Bad(e); }
   _v283Refresh(false);
   // the fleet version switch, as every other login has it (reads _minVersion only, ~20 B)
   _v283Ready().then(function () { try { if (typeof _v343VersionCheck === 'function') _v343VersionCheck(); } catch (_) {} });
@@ -47258,7 +47644,7 @@ function _v284Iv(h) { return (h && Array.isArray(h.iv) && h.iv.length) ? h.iv.jo
 function _v283Blank(it) {
   const h = it.h;
   return { met: '', sup: [{ what: '', qty: '', got: '', seen: '', cond: '' }], inc: _v284IncRows(h), chk: '',
-    train: '', visits: '', still: '', cont: '', sch: (h.schemes || []).map(function (s) { return { s: s, get: '', help: '', amt: '' }; }), change: '', problem: '', remarks: '', photos: [], rating: '', follow: '' };
+    train: '', visits: '', still: '', cont: '', sch: (h.schemes || []).map(function (s) { return { s: s, get: '', help: '', amt: '' }; }), change: '', problem: '', remarks: '', photos: [], rating: '', follow: '', why: '' };
 }
 function _v283Steps(t) { return ['ben'].concat(t !== 'A' ? ['sup', 'inc', 'par'] : [], t !== 'L' ? ['sch'] : [], ['fnd']); }
 var _V283_SN = { ben: 'Beneficiary', sup: 'Support received', inc: 'Income', par: 'Support from partner', sch: 'Government schemes', fnd: 'What we found' };
@@ -47344,6 +47730,7 @@ function _v283Render() {
   else if (S.scr === 'visit') h += _v283FormHtml();
   else h += _v283CardHtml();
   if (mv) root.dataset.m = mv; else delete root.dataset.m;
+  _v287Mark(S);   // V28.7 (after the screen is built: a card with no visit has fallen back to the list by now)
   root.innerHTML = h + '</div>';
   _v283FillLocal(root);
 }
@@ -47399,8 +47786,9 @@ function _v283Cur() { return _v283Items().find(function (i) { return i.bid === _
 function _v284Q(n, t, req, extra) { return '<div class="v5q"' + (extra ? ' style="' + extra + '"' : '') + '><span class="v5n">Q' + n + '</span>' + t + (req ? ' *' : '') + '</div>'; }
 function _v284TotHtml(f) {
   const t = _v284IncTot(f.inc), p = _v285Proj(f.inc), ar = ' <span style="color:#8A929D">→</span> ';
-  return (!(f.inc || []).some(function (r) { return r && r.hi; }) ? '' : '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px;color:#1E3A8A;font-weight:600"><span>From our program</span><span style="white-space:nowrap">₹ ' + _v283N(p.b) + ar + '₹ ' + _v283N(p.a) + '</span></div>')
-    + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:15px;font-weight:600;margin-top:4px"><span>Whole family, per year</span><span style="white-space:nowrap">₹ ' + _v283N(t.b) + ar + '₹ ' + _v283N(t.a) + '</span></div>';
+  return (!(f.inc || []).some(function (r) { return r && r.hi; }) ? '' : '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px;color:#1E3A8A;font-weight:600"><span>From our program</span><span style="white-space:nowrap">' + (_v288Off() ? '₹ ' + _v283N(p.b) + ar + '₹ ' + _v283N(p.a) : _v288Side((f.inc || []).filter(function (r) { return r && r.hi; }), 'b') + ar + _v288Side((f.inc || []).filter(function (r) { return r && r.hi; }), 'a')) + '</span></div>')
+    + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:15px;font-weight:600;margin-top:4px"><span>Whole family, per year</span><span style="white-space:nowrap">' + (_v288Off() ? '₹ ' + _v283N(t.b) + ar + '₹ ' + _v283N(t.a) : _v288Side(f.inc, 'b') + ar + _v288Side(f.inc, 'a')) + '</span></div>'
+    + ((!_v288Off() && _v288Tot(f.inc).half) ? '<div id="v288-half" style="font-size:12px;color:#854F0B;margin-top:3px">A box is still empty - an empty box is not counted as ₹ 0. Type 0 if there was no income.</div>' : '');
 }
 function _v283FormHtml() {
   const it = _v283Cur(); if (!it) { _v283S.scr = 'list'; return _v283ListHtml(); }
@@ -47480,7 +47868,7 @@ function _v283FormHtml() {
       + C(_v284Q(18, 'Visitor\'s remarks', true) + _v283Ta('remarks', f, 'What you saw on the ground'))
       + C(_v284Q(19, 'Photos (' + f.photos.length + ' of 3)') + (f.photos.length ? '<div style="display:flex;gap:8px;margin-bottom:10px">' + f.photos.map(function (p, i) { return '<div style="position:relative"><img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' data-ph="' + _v283E(p) + '" style="cursor:zoom-in;width:92px;height:70px;object-fit:cover;border-radius:10px"><a data-a="delph" data-v="' + i + '" style="position:absolute;top:-7px;right:-7px;background:#fff;border:1px solid #CBD0D8;border-radius:50%;width:24px;height:24px;line-height:22px;text-align:center;font-size:14px;cursor:pointer">×</a></div>'; }).join('') + '</div>' : '')
       + (f.photos.length < 3 ? '<label class="v5b d" style="display:block;text-align:center;box-sizing:border-box;cursor:pointer">' + (_v283S.photoBusy ? 'Uploading…' : '+ Add photo') + '<input type="file" accept="image/*" capture="environment" data-a="photo" style="display:none"></label><div style="font-size:12px;color:#5B6470;margin-top:6px">With no signal the photo is kept on this phone and sent with the visit.</div>' : ''))
-      + C(_v284Q(20, 'Overall', true) + _v283Btn('rating', ['Green', 'Yellow', 'Red'], f)) + C(_v284Q(21, 'Follow-up needed?') + _v283Btn('follow', ['Yes', 'No'], f));
+      + C(_v284Q(20, 'Overall', true) + _v283Btn('rating', ['Green', 'Yellow', 'Red'], f)) + ((f.rating === 'Red' && !_v288Off()) ? C(_v284Q('20b', 'Why red?', true) + _v283Ta('why', f, 'What is wrong')) : '') + C(_v284Q(21, 'Follow-up needed?') + _v283Btn('follow', ['Yes', 'No'], f));
   }
   h += '</div>';
   if (_v283S.err) h += '<div style="color:#B91C1C;font-size:14px;margin-top:4px;background:#FEE2E2;border-radius:12px;padding:10px 12px">' + _v283E(_v283S.err) + '</div>';
@@ -47556,6 +47944,7 @@ function _v283Click(e) {
     if (kk === 'ben' && !S.f.met) S.err = 'Choose who you met first.';
     else if (kk === 'fnd' && !String(S.f.remarks || '').trim()) S.err = 'Write the visitor\'s remarks first.';
     else if (kk === 'fnd' && !S.f.rating) S.err = 'Choose green, yellow or red.';
+    else if (kk === 'fnd' && S.f.rating === 'Red' && !_v288Off() && !String(S.f.why || '').trim()) S.err = 'Write why it is red.';
     else if (S.step === st.length - 1 && !S.f.met) { S.step = Math.max(0, st.indexOf('ben')); S.err = 'Choose who you met first.'; _v283SaveDraft(); }   // V28.6: the first screen can be jumped over
     else if (S.step === st.length - 1) { _v283SaveVisit(it); return; }
     else { S.step++; _v283SaveDraft(); }
@@ -47618,6 +48007,7 @@ function _v283SaveVisit(it) {
     met: clean(f.met), rating: clean(f.rating), follow: clean(f.follow), remarks: _v283Txt(f.remarks), change: _v283Txt(f.change), problem: _v283Txt(f.problem),
     photos: (f.photos || []).slice(0, 3).map(function (p) { return String(p).slice(0, 200); }), app: (typeof APP_VERSION === 'string' ? APP_VERSION : '')
   };
+  if (f.rating === 'Red' && _v288Has(f.why)) v.why = _v283Txt(f.why);   // V28.8 (only with a red rating)
   if (v.t !== 'A') {
     v.sup = (f.sup || []).filter(function (s) { return s && String(s.what || '').trim(); }).slice(0, 10).map(function (s) { return { what: clean(s.what), qty: clean(s.qty), got: clean(s.got), seen: s.got === 'Yes' ? clean(s.seen) : '', cond: s.got === 'Yes' && s.seen === 'Yes' ? clean(s.cond) : '' }; });
     if (f.old3) {   // V28.4: income typed on the V28.3 form - kept exactly as V28.3 saved it (an edit never wipes it)
@@ -47699,6 +48089,91 @@ try {
     openDrawer._v283 = true; window.openDrawer = openDrawer;
   }
 } catch (_) {}
+// ─── V28.7 (10 Dec 2026): four small fixes. Kill switch for 1 and 2: localStorage _v287Off = '1'. ───
+function _v287On() { try { return localStorage.getItem('_v287Off') !== '1'; } catch (_) { return true; } }
+var _v287AsgBusy = false, _v287Fresh = false, _v287Recount = false;
+// what the office has chosen on Setup, read off the page just before it is drawn again (null = the page was not on screen)
+function _v287Keep() {
+  try {
+    if (_v287Fresh) { _v287Fresh = false; return null; }
+    if (!_v287On()) return null;
+    const a = document.getElementById('v283-aud'), nn = document.getElementById('v283-n'), m = document.getElementById('v283-mix');
+    if (!a || !nn || !document.getElementById('v286-setup')) return null;
+    const fc = {}; Object.keys(_v286Fc).forEach(function (p) { if (_v286Fc[p] && _v286Fc[p].size) fc[p] = new Set(_v286Fc[p]); });
+    const ae = document.activeElement, bx = document.getElementById('v286-fc'), sc = {};
+    if (bx) bx.querySelectorAll('.v286-fcb').forEach(function (d) { sc[d.dataset.p] = d.scrollTop; });
+    return { aud: a.value, n: nn.value, mix: m ? m.value : null, fc: fc, focus: !!(ae && ae.id === 'v283-n'), box: bx ? bx.innerHTML : '', sc: sc, rdy: !!(bx && bx.querySelector('.v286-fcb')),
+      parts: Array.from(document.querySelectorAll('.v283-p')).filter(function (c) { return c.checked; }).map(function (c) { return c.value; }) };
+  } catch (_) { return null; }
+}
+function _v287Put(k) {
+  try {
+    _v287Btn();
+    if (!k) return;
+    const a = document.getElementById('v283-aud'), nn = document.getElementById('v283-n'), m = document.getElementById('v283-mix');
+    if (a && Array.from(a.options).some(function (o) { return o.value === k.aud; })) a.value = k.aud;
+    if (nn) nn.value = k.n;
+    if (m && k.mix != null) { m.value = k.mix; _v283MixShow(m.value); }
+    const want = new Set(k.parts); let any = false;
+    document.querySelectorAll('.v283-p').forEach(function (c) { if (want.has(c.value)) { c.checked = true; any = true; } });
+    if (any) {
+      _v286Fc = k.fc;
+      // the coordinator box exactly as it was: counting every household again on each redraw would freeze the page for a
+      // second or two. It is counted afresh on a tick, when the lists arrive, after Cancel list, and when the box was
+      // still waiting for the records (k.rdy false).
+      const bx = document.getElementById('v286-fc'), n = document.querySelectorAll('.v283-p:checked').length;
+      const again = _v287Recount; _v287Recount = false;
+      if (bx && k.box && k.rdy && !again && n === k.parts.length) { bx.innerHTML = k.box; bx.querySelectorAll('.v286-fcb').forEach(function (d) { if (k.sc[d.dataset.p]) d.scrollTop = k.sc[d.dataset.p]; }); }
+      else _v286FcDraw();
+    }
+    if (k.focus && nn) { try { nn.focus(); } catch (_) {} }
+  } catch (e) { console.warn('[V28.7] setup put back:', e && e.message); }
+}
+// while an Assign is being saved its button stays off, also on a freshly drawn page
+function _v287Btn() { try { if (!_v287AsgBusy || !_v287On()) return; const b = document.getElementById('v283-assign'); if (b) { b.disabled = true; b.textContent = 'Saving…'; } } catch (_) {} }
+// after an Assign (saved or failed): the button on screen now - a redraw may have replaced the one that was pressed
+function _v287Free() { try { const d = _v283Draft, b = document.getElementById('v283-assign'); if (d && b && b.disabled) { b.disabled = !d.items.length; b.textContent = 'Assign to ' + d.auName; } } catch (_) {} }
+// ─ the auditor's phone. Android closes the app's page when the auditor leaves it for a phone call; opened again it
+//   started at the list (the typing was safe in the draft, but the form had to be found again). Now the screen that
+//   was open - a form or a household - is kept on the phone (localStorage krsf_v283_scr287_<uid>, ~60 B; NOT krsf_v283_at_, the list's own stamp) and opened
+//   again, for 12 hours. Nothing is read from or written to Firebase. Switch: _v287Off.
+var _v287At = null, _V287_RESUME_MS = 12 * 3600000;
+function _v287Mark(S) {
+  try {
+    if (!_v287On()) return;
+    const w = ((S.scr === 'visit' || S.scr === 'card') && S.cur && !S.curOld) ? S.scr + '|' + S.cur : '';
+    if (w === _v287At) return;
+    if (w) { if (_v283Put('scr287', { scr: S.scr, cur: S.cur, t: Date.now() })) _v287At = w; }   // a full phone: tried again at the next draw
+    else { localStorage.removeItem(_v283K('scr287')); _v287At = w; }
+  } catch (_) {}
+}
+function _v287Resume() {
+  try {
+    _v287At = null;
+    if (!_v287On() || !_v283S) return;
+    const at = _v283Get('scr287', null);
+    if (!at || !at.cur || !(Math.abs(Date.now() - (Number(at.t) || 0)) < _V287_RESUME_MS)) return;
+    const it = _v283Items().find(function (i) { return i.bid === at.cur && !i.old; });
+    if (!it) return;   // the list ended or was cancelled meanwhile: the list screen
+    const d = _v283Get('draft', {})[at.cur], mine = !!(d && d.f && d.list === it.a.l);
+    // a form: with its draft, or a first visit not yet typed in. A sent visit that was only opened for a look goes to its card.
+    if (at.scr === 'visit' && (mine || !it.v)) { _v283Open(at.cur, false); if (_v283S.scr === 'visit') return; }
+    _v283S.cur = at.cur; _v283S.curOld = false; _v283S.scr = 'card';
+  } catch (e) { try { _v283S.scr = 'list'; _v283S.cur = null; _v283S.f = null; } catch (_) {} console.warn('[V28.7] resume:', e && e.message); }
+}
+// signed out on purpose = the next opening starts at the list (a Sign out that was cancelled keeps the note)
+function _v287Forget(k) { try { if (currentUser()) return; localStorage.removeItem(k); _v287At = null; } catch (_) {} }
+// the reopened screen could not be drawn: forget it and show the list - the opening (update, sending) must never stop here
+function _v287Bad(e) {
+  console.warn('[V28.7] first draw:', e && e.message);
+  try { localStorage.removeItem(_v283K('scr287')); } catch (_) {}
+  try { _v287At = null; _v283S.scr = 'list'; _v283S.cur = null; _v283S.f = null; _v283S._k = null; _v283Render(); } catch (e2) { console.warn('[V28.7] list draw:', e2 && e2.message); }
+}
+function _v287CloseAll() {
+  try { _v283Draft = null; _v286Fc = {}; _v287Fresh = false; _v287Recount = false; _v287AsgBusy = false; const s = document.getElementById('v286-setup'); if (s) s.remove(); } catch (_) {}   // nothing of this session's Setup for the next sign-in
+  try { const o = document.getElementById('v283-sheet-ov'); if (o) o.remove(); } catch (_) {}
+  try { if (typeof _v285BigClose === 'function') _v285BigClose(); } catch (_) {}
+}
 // ═══ end V28.3 FIELD AUDIT ═══
 function _v400Yield() { return new Promise(function(r){ setTimeout(r, 0); }); }
 
