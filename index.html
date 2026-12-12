@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V28.8-LIVE
+  KRSF Beneficiary Impact Tracker  -  V28.9-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,34 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V28.9-LIVE (2026-12-12 - Field Audit: a blank income box counts as Rs 0
+  and is shown "Rs 0 (blank)"; the household's phone on the observation
+  sheet).
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Nothing saved changes. Undo = re-upload index-V28.8-LIVE.html.
+    + BLANK BOX = Rs 0 (owner, 11 Dec, after a real sheet showed
+      "incomplete" in many places): an income row with a number in one box
+      and NOTHING typed in the other counts the blank box as Rs 0 - on the
+      auditor's totals, the sheet, the household card and the Report. The
+      box is printed "Rs 0 (blank)"; the band, "Our program together" and
+      "Whole family" say how many blank boxes were counted. A row with
+      nothing typed at all still says "not filled" and is not counted.
+      Visits already sent are read the same way (stored visits are not
+      changed), so the Report's auditor averages now include them.
+    + TEXT IS NOT A NUMBER: a box holding letters or signs ("Rs 9000", "-")
+      is never turned into 0 - the row says "not a number", that total is
+      "incomplete", the office sees "Income box not a number" under the
+      household and the auditor's phone says "type the number only".
+    + PHONE: the household's phone (from the office laptop's own copy of the
+      household, no read) is printed under Beneficiary on the sheet;
+      "-" when the laptop does not hold it yet or the household has none.
+    + REPORT: a visit whose auditor total used a blank box says so on its
+      row ("estimate, a year - 1 blank box = Rs 0").
+    + Switch back on one device: localStorage _v289Off = '1' (= V28.8).
+    + FIREBASE: 0 reads, 0 writes added for every role.
+    + Tests: 117 files
+
   V28.8-LIVE (2026-12-11 - Field Audit: the office Report page by partner,
   the observation sheet on one page with the app's figures beside the
   auditor's, "Why red?" on the auditor's phone, and the navy opening box
@@ -641,35 +669,6 @@
     + Figures, lists and saves are unchanged. Firebase: 0 added reads or
       writes. A device can switch it off: localStorage _v271Off = 1.
     + Tests: 117 files. The V27.1 checks are in _specs/v271.
-
-  V27.0-LIVE (2026-11-13 - ready for the next database rules; a refused save says so).
-
-    + A save the database refuses is now named as refused ("the database
-      refused it - it was NOT saved. Please tell the office"), not as "no
-      internet". It is still kept on the phone and tried again, as before.
-    + The 6-hour pause of the change notes now starts only when the notes
-      themselves were the cause of a failed save.
-    + Typing limits on the phone: 300 characters in a text box, 1,000 in a
-      large one (the office has none). A text already longer is never
-      shortened.
-    + A coordinator editing a household keeps the household's partner (the
-      app used to stamp the coordinator's own partner on it). The locked box
-      says "Locked to this household's partner".
-    + Only the office moves the "minimum version" switch (the first time it
-      opens V27); other phones no longer try.
-    + Each login records its app version once per version (about 60 bytes,
-      written). Admin -> Login adoption shows "Versions in use".
-    + Ready for rules step C (partners, donors and team leaders read only
-      their own): once the database refuses such a login, its Refresh reads
-      only its own change notes (a team leader: only its coordinators'
-      records), never the whole database's changes. Before that step NOTHING
-      of this runs: under today's rules V27 reads what V26.12 reads.
-    + Firebase (local tests, 10 Nov data, V26.8 vs V27): every role
-      downloads the same at opening, lists, screen changes and Refresh
-      (within 5 KB). After rules step C: partner Refresh 406 -> 99 KB, team
-      leader 404 -> 67 KB.
-    + Tests: 117 files. The V27 checks are in _specs/v27 (real app 143/0,
-      25 of 25 break tests caught, regression same as V26.12).
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4928,7 +4927,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V28.8-LIVE';
+const APP_VERSION = 'V28.9-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -46903,28 +46902,42 @@ async function _v283DrawerVisits(bid) {
 // a percentage. Everything is counted from what this laptop already holds (the one read _v283Log + the records in
 // memory): 0 extra Firebase. Kill switch per device: localStorage _v288Off = '1' (= the V28.7 sheet, page and box).
 function _v288Off() { try { return localStorage.getItem('_v288Off') === '1'; } catch (_) { return false; } }
+// V28.9 (owner, 11 Dec): a BLANK income box (nothing typed) beside a filled one counts as Rs 0 and is shown "Rs 0 (blank)".
+// Text that is not a number is NOT blank (it stays "not filled" / "incomplete", as V28.8). '1' = V28.8 on this device.
+function _v289Off() { try { return localStorage.getItem('_v289Off') === '1'; } catch (_) { return false; } }
+function _v289E(x) { return String(x == null ? '' : x).trim() === ''; }   // V28.9: nothing typed in a box
+function _v289T(x) { return !_v289E(x) && !_v288HasM(x); }   // V28.9: text typed that is not a number
+function _v289Lw() { return _v289Off() ? 'a box was left empty' : 'a box is not a number'; }   // V28.9: why a total is incomplete
+// V28.9: the household's phone as this laptop holds it (office; 0 reads)
+function _v289Ph(bid) { const b = _v288Rec(bid); if (!b) return ''; return (b.phone != null) ? _v283Txt(b.phone, 40) : ''; }
 function _v288Has(x) { return String(x == null ? '' : x).trim() !== ''; }
 function _v288HasM(x) { return isFinite(parseFloat(String(x == null ? '' : x).replace(/,/g, ''))); }   // a money box
 function _v288Rs(x) { return '₹ ' + _v283N(x); }
 function _v288Sg(x) { x = Math.round(Number(x) || 0); return x === 0 ? '₹ 0' : (x > 0 ? '+ ' : '− ') + '₹ ' + _v283N(Math.abs(x)); }
+// ⛔ V28.9 (owner, 11 Dec): with _v289Off unset a BLANK box beside a filled one IS Rs 0 ("Rs 0 (blank)", counted in o.blank);
+// a box with text that is not a number stays "not filled". The V28.8 rule below holds only with _v289Off = '1':
 // ⛔ an income box left EMPTY is "not filled", never Rs 0 (V28.4-V28.7 counted it as 0: a family's income "fell" by a
 // whole source). A row counts towards an extra-income figure only when BOTH its boxes are filled.
 function _v288Tot(rows) {
-  const o = { b: 0, a: 0, n: 0, half: 0, d: 0 };
+  const o = { b: 0, a: 0, n: 0, half: 0, d: 0, blank: 0 }, z = !_v289Off();
   (rows || []).forEach(function (r) {
     if (!r) return;
     const hb = _v288HasM(r.b), ha = _v288HasM(r.a);
-    if (hb && ha) { o.b += _v283Num(r.b); o.a += _v283Num(r.a); o.n++; } else if (hb || ha) o.half++;
+    if (hb && ha) { o.b += _v283Num(r.b); o.a += _v283Num(r.a); o.n++; }
+    else if (z && ((hb && _v289E(r.a)) || (ha && _v289E(r.b)))) { o.b += hb ? _v283Num(r.b) : 0; o.a += ha ? _v283Num(r.a) : 0; o.n++; o.blank++; }   // V28.9
+    else if (hb || ha) o.half++;
+    else if (z && (_v289T(r.b) || _v289T(r.a))) o.half++;   // V28.9 (review C): letters beside a blank box = incomplete, not dropped
   });
   o.d = o.a - o.b;
   return o;
 }
 // one visit's income, split: our program rows, the family's other rows, and the whole family
 function _v288Inc(v) {
-  const rows = _v284IncOf(v), any = function (r) { return _v288HasM(r.b) || _v288HasM(r.a); };
+  const rows = _v284IncOf(v), t9 = !_v289Off(), any = function (r) { return _v288HasM(r.b) || _v288HasM(r.a) || (t9 && (_v289T(r.b) || _v289T(r.a))); };
   const our = rows.filter(function (r) { return r.hi; }), oth = rows.filter(function (r) { return !r.hi && any(r); });
   let bAll = 0, hasB = false; rows.forEach(function (r) { if (_v288HasM(r.b)) { bAll += _v283Num(r.b); hasB = true; } });
-  const bHalf = rows.some(function (r) { return any(r) && !_v288HasM(r.b); });
+  const z9 = !_v289Off(), bHalf = rows.some(function (r) { return any(r) && !_v288HasM(r.b) && !(z9 && _v289E(r.b) && _v288HasM(r.a)); });   // V28.9: blank (beside a number) = 0
+  if (z9 && rows.some(function (r) { return _v289E(r.b) && _v288HasM(r.a); })) hasB = true;
   return { rows: rows, our: our, oth: oth, o: _v288Tot(our), a: _v288Tot(rows), bAll: (hasB && !bHalf) ? bAll : null, bHalf: bHalf, any: rows.some(any) };
 }
 // the household as this laptop holds it (office only; null on the auditor's phone or before the records are in)
@@ -46969,10 +46982,12 @@ function _v288AppSch(bid) {
   } catch (_) { return null; }
 }
 // one side of an income table in words: nothing typed '—', a typed row with this box empty 'incomplete', else the sum
+// (V28.9: a BLANK box adds 0; only a box with text that is not a number makes it 'incomplete')
 function _v288Side(rows, k) {
   let n = 0, sum = 0, gap = false;
-  (rows || []).forEach(function (r) { if (!r) return; const hb = _v288HasM(r.b), ha = _v288HasM(r.a); if (!hb && !ha) return; n++; if (_v288HasM(r[k])) sum += _v283Num(r[k]); else gap = true; });
-  if (k === 'a' && !gap) gap = (rows || []).some(function (r) { return r && _v288HasM(r.b) !== _v288HasM(r.a); });
+  const z9 = !_v289Off();   // V28.9: a blank box adds 0
+  (rows || []).forEach(function (r) { if (!r) return; const hb = _v288HasM(r.b), ha = _v288HasM(r.a); if (!hb && !ha) { if (z9 && (_v289T(r.b) || _v289T(r.a))) { n++; gap = true; } return; } n++; if (_v288HasM(r[k])) sum += _v283Num(r[k]); else if (!(z9 && _v289E(r[k]))) gap = true; });
+  if (k === 'a' && !gap) gap = (rows || []).some(function (r) { return r && _v288HasM(r.b) !== _v288HasM(r.a) && !(z9 && (_v289E(r.b) || _v289E(r.a))); });
   return !n ? '—' : gap ? 'incomplete' : '₹ ' + _v283N(sum);
 }
 // one visit's schemes: what the app shows as received against the family's answer
@@ -47037,8 +47052,8 @@ function _v288Rows(v) {
   const I = _v288Inc(v);
   if (I.rows.length) {
     au.b = I.bHalf ? 'incomplete' : I.bAll;
-    if (I.a.half) { au.a = 'incomplete'; au.as = 'a box was left empty'; }
-    else if (I.a.n) { au.a = I.a.a; au.d = I.a.d; }
+    if (I.a.half) { au.a = 'incomplete'; au.as = _v289Lw(); }
+    else if (I.a.n) { au.a = I.a.a; au.d = I.a.d; if (!_v289Off() && I.a.blank) au.as = 'estimate, a year · ' + I.a.blank + ' blank box' + (I.a.blank === 1 ? '' : 'es') + ' = ₹ 0'; }
     if (I.o.half) au.ds = 'our program incomplete'; else if (I.o.n) au.ds = 'our program ' + _v288Sg(I.o.d);
   } else if (_v284OldInc(v)) {
     au.t = 'earlier form';
@@ -47069,7 +47084,7 @@ function _v288Block(o) {
     h += '<div class="v8l">Income · average per ' + (dup ? 'visit' : 'household') + '</div>' + _v288Tbl(
       { t: 'in the app · ' + hh(o.an), b: o.an ? o.ab / o.an : null, a: o.an ? o.aa / o.an : null, d: o.an ? (o.aa - o.ab) / o.an : null, as: 'entered so far', ds: '' },
       { t: 'overall income · ' + hh(o.un), b: o.un ? o.ub / o.un : null, a: o.un ? o.ua / o.un : null, d: o.un ? (o.ua - o.ub) / o.un : null, as: 'estimate, a year', ds: o.on ? 'our program ' + _v288Sg(o.od / o.on) + ' · ' + hh(o.on) : '' });
-    if (o.half) h += '<div style="font-size:12px;color:#6B7280;margin-top:3px">' + hh(o.half) + ' left out of the auditor\'s average: an income box was left empty.</div>';
+    if (o.half) h += '<div style="font-size:12px;color:#6B7280;margin-top:3px">' + hh(o.half) + ' left out of the auditor\'s average: ' + (_v289Off() ? 'an income box was left empty' : 'an income box is not a number') + '.</div>';
   }
   if (o.sn) h += '<div class="v8l">Government benefits · ' + hh(o.sv) + ' checked</div>' + _v288SchTbl(o.sn, o.sc, (o.sk && o.snr < o.sv) ? o.sa : null, o.sf, o.sno, o.sun, o.sm, o.sg, o.spd ? (_v286Ready() ? 'could not be counted' : 'records still loading') : o.snr ? o.snr + ' household' + (o.snr === 1 ? '' : 's') + ' no longer in the app' : '');
   return h;
@@ -47093,7 +47108,7 @@ function _v288Flags(v) {
     else if (w[0] === 'Not working') f.push('Support item not working');
     else f.push(w[0]);
   });
-  if (v.t !== 'A' && !_v284OldInc(v)) { const I = _v288Inc(v); const e = I.rows.filter(function (r) { return _v288HasM(r.b) !== _v288HasM(r.a); }).map(function (r) { return r.k; }); if (e.length) f.push('Income box left empty: ' + e.join(', ')); }
+  if (v.t !== 'A' && !_v284OldInc(v)) { const I = _v288Inc(v); const z9 = !_v289Off(), e = I.rows.filter(function (r) { return z9 ? (_v289T(r.b) || _v289T(r.a)) : _v288HasM(r.b) !== _v288HasM(r.a); }).map(function (r) { return r.k; }); if (e.length) f.push((z9 ? 'Income box not a number: ' : 'Income box left empty: ') + e.join(', ')); }
   return f;
 }
 function _v288Tog(p) { _v288Op = (_v288Op === p) ? '' : p; const el = document.getElementById('v283-log'); if (el) el.innerHTML = _v283LogHtml(); }
@@ -47164,28 +47179,28 @@ function _v288Sheet(v) {
   const sec = function (t) { return '<div style="font-weight:700;font-size:12.5px;margin:12px 0 5px;padding-bottom:3px;border-bottom:1px solid #D1D5DB">' + (++sn) + '. ' + t + '</div>'; };
   const kv = function (k, x) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0"><span style="' + G + '">' + E(k) + '</span><span style="text-align:right">' + (x == null || x === '' ? '—' : E(x)) + '</span></div>'; };
   const two = function (a, b) { return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 22px"><div>' + a + '</div><div>' + b + '</div></div>'; };
-  const nf = '<span style="background:#FAEEDA;color:#854F0B;padding:1px 7px;border-radius:5px;font-weight:600">not filled</span>';
+  const z9 = !_v289Off(), nf = function (q, o) { return '<span style="background:#FAEEDA;color:#854F0B;padding:1px 7px;border-radius:5px;font-weight:600">' + ((z9 && _v289E(q) && _v288HasM(o)) ? '₹ 0 (blank)' : (z9 && _v289T(q)) ? 'not a number' : 'not filled') + '</span>'; };
   const td = 'padding:4px 8px;white-space:nowrap', tr = td + ';text-align:right';
   let h = '<div style="font-size:11.5px;line-height:1.4">';
-  h += sec('Beneficiary') + two(kv('Name', v.name) + kv('ID', v.bid) + kv('Village', [v.village, v.taluka].filter(Boolean).join(', ')) + kv('Partner', v.p),
+  h += sec('Beneficiary') + two(kv('Name', v.name) + kv('ID', v.bid) + kv('Village', [v.village, v.taluka].filter(Boolean).join(', ')) + kv('Partner', v.p) + (z9 ? kv('Phone', _v289Ph(v.bid)) : ''),
     kv('Intervention', v.iv || _v283TypeName(v.t)) + kv('Visited', _v283Day(v.at)) + kv('Auditor', v.auName) + kv('Met', v.met));
   if (v.t !== 'A') {
     const I = _v288Inc(v), d = (I.o.n && !I.o.half) ? I.o.d : null, since = _v288Since(v.bid);
     const bc = d == null || d === 0 ? ['#F3F4F6', '#9CA3AF', '#374151'] : d < 0 ? ['#FEE2E2', '#DC2626', '#991B1B'] : ['#DCFCE7', '#16A34A', '#166534'];
     if (I.our.length) h += '<div id="v288-band" style="margin-top:10px;background:' + bc[0] + ';border:2px solid ' + bc[1] + ';border-radius:8px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;font-size:13px">Extra income from our program</div><div style="' + G + '">Auditor\'s estimate for a year'
-      + (I.our.length > 1 ? ' · ' + I.our.length + ' interventions together' : '') + (I.o.half ? ' · a box was left empty' : '') + (since ? ' · program since ' + E(since) : '') + '</div></div><div style="font-size:21px;font-weight:700;color:' + bc[2] + ';white-space:nowrap">' + (I.o.half ? 'incomplete' : d == null ? 'not filled' : _v288Sg(d)) + '</div></div>';
+      + (I.our.length > 1 ? ' · ' + I.our.length + ' interventions together' : '') + (I.o.half ? ' · ' + _v289Lw() : I.o.blank ? ' · ' + I.o.blank + ' blank box' + (I.o.blank === 1 ? ' is' : 'es are') + ' counted as ₹ 0' : '') + (since ? ' · program since ' + E(since) : '') + '</div></div><div style="font-size:21px;font-weight:700;color:' + bc[2] + ';white-space:nowrap">' + (I.o.half ? 'incomplete' : d == null ? 'not filled' : _v288Sg(d)) + '</div></div>';
     h += sec('What the auditor found · income for a year') + '<table id="v288-inc" style="width:100%;border-collapse:collapse"><tr style="' + G + ';font-size:10.5px"><td style="' + td + '"></td><td style="' + tr + '">Before (baseline)</td><td style="' + tr + '">Estimate now</td><td style="' + tr + '">Difference</td></tr>';
     const line = function (bg, green) { return function (x) {
-      const hb = _v288HasM(x.b), ha = _v288HasM(x.a), df = hb && ha ? _v283Num(x.a) - _v283Num(x.b) : null;
-      return '<tr><td style="' + td + ';white-space:normal;background:' + bg + '">' + E(x.k) + (x.h ? ' <span style="' + G + '">(incl. home use)</span>' : '') + '</td><td style="' + tr + ';background:' + bg + '">' + (hb ? _v288Rs(_v283Num(x.b)) : nf) + '</td><td style="' + tr + ';background:' + bg + '">' + (ha ? _v288Rs(_v283Num(x.a)) : nf)
+      const hb = _v288HasM(x.b), ha = _v288HasM(x.a), df = (hb && ha) || (z9 && ((hb && _v289E(x.a)) || (ha && _v289E(x.b)))) ? (ha ? _v283Num(x.a) : 0) - (hb ? _v283Num(x.b) : 0) : null;
+      return '<tr><td style="' + td + ';white-space:normal;background:' + bg + '">' + E(x.k) + (x.h ? ' <span style="' + G + '">(incl. home use)</span>' : '') + '</td><td style="' + tr + ';background:' + bg + '">' + (hb ? _v288Rs(_v283Num(x.b)) : nf(x.b, x.a)) + '</td><td style="' + tr + ';background:' + bg + '">' + (ha ? _v288Rs(_v283Num(x.a)) : nf(x.a, x.b))
         + '</td><td style="' + tr + ';background:' + bg + (green && df != null ? ';color:' + (df < 0 ? '#991B1B' : '#166534') + ';font-weight:700;font-size:13px' : '') + '">' + (df == null ? '—' : _v288Sg(df)) + '</td></tr>';
     }; };
     if (I.our.length) {
       h += '<tr><td colspan="4" style="' + td + ';background:#CFE4F7;color:#0C447C;font-weight:700;font-size:10.5px">OUR PROGRAM</td></tr>' + I.our.map(line('#E6F1FB', true)).join('');
-      if (I.our.length > 1) h += '<tr style="font-weight:700"><td style="' + td + ';background:#DCFCE7;border-top:1.5px solid #16A34A">Our program together' + (I.o.half ? ' <span style="font-weight:400;' + G + '">(a box was left empty)</span>' : '') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'b') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'a') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A;color:' + (I.o.n && !I.o.half && I.o.d < 0 ? '#991B1B' : '#166534') + ';font-size:13px">' + (I.o.half ? 'incomplete' : I.o.n ? _v288Sg(I.o.d) : '—') + '</td></tr>';
+      if (I.our.length > 1) h += '<tr style="font-weight:700"><td style="' + td + ';background:#DCFCE7;border-top:1.5px solid #16A34A">Our program together' + (I.o.half ? ' <span style="font-weight:400;' + G + '">(' + _v289Lw() + ')</span>' : I.o.blank ? ' <span style="font-weight:400;' + G + '">(' + I.o.blank + ' blank box' + (I.o.blank === 1 ? '' : 'es') + ' counted as ₹ 0)</span>' : '') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'b') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'a') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A;color:' + (I.o.n && !I.o.half && I.o.d < 0 ? '#991B1B' : '#166534') + ';font-size:13px">' + (I.o.half ? 'incomplete' : I.o.n ? _v288Sg(I.o.d) : '—') + '</td></tr>';
     }
     if (I.oth.length) h += '<tr><td colspan="4" style="' + td + ';background:#E5E7EB;color:#4B5563;font-weight:700;font-size:10.5px">OTHER FAMILY INCOME · not from our program</td></tr>' + I.oth.map(line('#F3F4F6', false)).join('');
-    h += '<tr style="font-weight:700"><td style="' + td + ';border-top:1.5px solid #6B7280">Whole family</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.bHalf ? 'incomplete' : I.bAll == null ? '—' : _v288Rs(I.bAll)) + '</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.a.half ? 'incomplete' : I.a.n ? _v288Rs(I.a.a) : '—') + '</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.a.half || !I.a.n ? '—' : _v288Sg(I.a.d)) + '</td></tr></table>';
+    h += '<tr style="font-weight:700"><td style="' + td + ';border-top:1.5px solid #6B7280">Whole family' + (I.a.blank && !I.a.half && !I.bHalf ? ' <span style="font-weight:400;' + G + '">(' + I.a.blank + ' blank box' + (I.a.blank === 1 ? '' : 'es') + ' counted as ₹ 0)</span>' : '') + '</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.bHalf ? 'incomplete' : I.bAll == null ? '—' : _v288Rs(I.bAll)) + '</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.a.half ? 'incomplete' : I.a.n ? _v288Rs(I.a.a) : '—') + '</td><td style="' + tr + ';border-top:1.5px solid #6B7280">' + (I.a.half || !I.a.n ? '—' : _v288Sg(I.a.d)) + '</td></tr></table>';
     // the app against the auditor
     const ok = function (x) { return typeof x === 'number' && isFinite(x); }, note = _v288AppNote(v.bid);
     const cd = function (bg, bd, c, ttl, big, bigL, rows, foot) {
@@ -47282,13 +47297,13 @@ function _v283SheetBody(v, compact) {
       const td = 'padding:2px 6px;border-bottom:1px solid #F3F4F6;text-align:left', tdr = td + ';text-align:right';
       const t = _v284IncTot(inc), t8 = _v288Off() ? null : _v288Tot(inc), num = function (x) { return '₹ ' + _v283N(_v283Num(x)); };
       h += '<table style="width:100%;border-collapse:collapse"><tr style="color:#6B7280"><td style="' + td + '">Estimated annual income, from</td><td style="' + tdr + '">Before the program</td><td style="' + tdr + '">After the program started</td></tr>';
-      inc.forEach(function (x) { h += '<tr><td style="' + td + '">' + _v283E(x.k) + (x.h ? ' <span style="color:#6B7280">(incl. home use)</span>' : '') + '</td><td style="' + tdr + '">' + ((_v288Off() ? String(x.b).trim() === '' : !_v288HasM(x.b)) ? '—' : num(x.b)) + '</td><td style="' + tdr + '">' + ((_v288Off() ? String(x.a).trim() === '' : !_v288HasM(x.a)) ? '—' : num(x.a)) + '</td></tr>'; });
-      h += '<tr style="font-weight:700"><td style="' + td + '">Total per year (audit)' + (t8 && t8.half ? ' <span style="font-weight:400;color:#854F0B">· a box was left empty</span>' : '') + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(inc, 'b') : '₹ ' + _v283N(t.b)) + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(inc, 'a') : '₹ ' + _v283N(t.a)) + '</td></tr>';
+      inc.forEach(function (x) { h += '<tr><td style="' + td + '">' + _v283E(x.k) + (x.h ? ' <span style="color:#6B7280">(incl. home use)</span>' : '') + '</td><td style="' + tdr + '">' + ((_v288Off() ? String(x.b).trim() === '' : !_v288HasM(x.b)) ? ((!_v288Off() && !_v289Off() && _v288HasM(x.a) && _v289E(x.b)) ? '₹ 0 (blank)' : (!_v288Off() && !_v289Off() && _v289T(x.b)) ? 'not a number' : '—') : num(x.b)) + '</td><td style="' + tdr + '">' + ((_v288Off() ? String(x.a).trim() === '' : !_v288HasM(x.a)) ? ((!_v288Off() && !_v289Off() && _v288HasM(x.b) && _v289E(x.a)) ? '₹ 0 (blank)' : (!_v288Off() && !_v289Off() && _v289T(x.a)) ? 'not a number' : '—') : num(x.a)) + '</td></tr>'; });
+      h += '<tr style="font-weight:700"><td style="' + td + '">Total per year (audit)' + (t8 && t8.half ? ' <span style="font-weight:400;color:#854F0B">· ' + _v289Lw() + '</span>' : '') + (t8 && t8.blank && !t8.half ? ' <span style="font-weight:400;color:#854F0B">· ' + t8.blank + ' blank box' + (t8.blank === 1 ? '' : 'es') + ' counted as ₹ 0</span>' : '') + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(inc, 'b') : '₹ ' + _v283N(t.b)) + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(inc, 'a') : '₹ ' + _v283N(t.a)) + '</td></tr>';
       const pj = inc.some(function (x) { return x.hi; }) ? (t8 ? (function () { const p8 = _v288Tot(inc.filter(function (x) { return x.hi; })); return (p8.n || p8.half) ? p8 : null; })() : _v285Proj(inc)) : null;   // V28.5; V28.8: rows with both boxes filled
       const pjH = !!(t8 && pj && pj.half), pjR = inc.filter(function (x) { return x.hi; });   // V28.8: a program row with a box empty = incomplete
       if (pj) h += '<tr><td style="' + td + '">Of which from our program</td><td style="' + tdr + '">' + (t8 ? _v288Side(pjR, 'b') : '₹ ' + _v283N(pj.b)) + '</td><td style="' + tdr + '">' + (t8 ? _v288Side(pjR, 'a') : '₹ ' + _v283N(pj.a)) + '</td></tr>';
       h += '<tr><td style="' + td + '">In the app</td><td style="' + tdr + '">' + (typeof v.appBase === 'number' ? '₹ ' + _v283N(v.appBase) : '—') + '</td><td style="' + tdr + '">' + (typeof v.appNow === 'number' ? '₹ ' + _v283N(v.appNow) : '—') + '</td></tr>';
-      h += '</table><table style="width:100%;border-collapse:collapse;margin-top:4px">' + r('Extra income per year (audit)', (t8 && t8.half) ? 'incomplete - a box was left empty' : (t8 && !t8.n) ? '—' : '₹ ' + _v283N(t.a - t.b)) + (pj ? r('Of which from our program', pjH ? 'incomplete - a box was left empty' : '₹ ' + _v283N(pj.a - pj.b)) : '')
+      h += '</table><table style="width:100%;border-collapse:collapse;margin-top:4px">' + r('Extra income per year (audit)', (t8 && t8.half) ? ('incomplete - ' + _v289Lw()) : (t8 && !t8.n) ? '—' : '₹ ' + _v283N((t8 && !_v289Off()) ? t8.d : t.a - t.b)) + (pj ? r('Of which from our program', pjH ? ('incomplete - ' + _v289Lw()) : '₹ ' + _v283N(pj.a - pj.b)) : '')
         + r('Extra income per year (app)', (typeof v.appBase === 'number' && typeof v.appNow === 'number') ? '₹ ' + _v283N(v.appNow - v.appBase) : '') + r('How checked', v.chk) + '</table>';
     } else {   // a V28.3 visit: shown exactly as before
       const m = _v283Sums(v);
@@ -47788,7 +47803,9 @@ function _v284TotHtml(f) {
   const t = _v284IncTot(f.inc), p = _v285Proj(f.inc), ar = ' <span style="color:#8A929D">→</span> ';
   return (!(f.inc || []).some(function (r) { return r && r.hi; }) ? '' : '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px;color:#1E3A8A;font-weight:600"><span>From our program</span><span style="white-space:nowrap">' + (_v288Off() ? '₹ ' + _v283N(p.b) + ar + '₹ ' + _v283N(p.a) : _v288Side((f.inc || []).filter(function (r) { return r && r.hi; }), 'b') + ar + _v288Side((f.inc || []).filter(function (r) { return r && r.hi; }), 'a')) + '</span></div>')
     + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:15px;font-weight:600;margin-top:4px"><span>Whole family, per year</span><span style="white-space:nowrap">' + (_v288Off() ? '₹ ' + _v283N(t.b) + ar + '₹ ' + _v283N(t.a) : _v288Side(f.inc, 'b') + ar + _v288Side(f.inc, 'a')) + '</span></div>'
-    + ((!_v288Off() && _v288Tot(f.inc).half) ? '<div id="v288-half" style="font-size:12px;color:#854F0B;margin-top:3px">A box is still empty - an empty box is not counted as ₹ 0. Type 0 if there was no income.</div>' : '');
+    + ((!_v288Off() && !_v289Off() && _v288Tot(f.inc).blank) ? '<div id="v289-blank" style="font-size:12px;color:#854F0B;margin-top:3px">A box is blank - it is counted as ₹ 0. Type the amount if there was income.</div>' : '')
+    + ((!_v288Off() && !_v289Off() && _v288Tot(f.inc).half) ? '<div id="v289-nan" style="font-size:12px;color:#854F0B;margin-top:3px">A box has letters or signs - type the number only.</div>' : '')
+    + ((!_v288Off() && _v289Off() && _v288Tot(f.inc).half) ? '<div id="v288-half" style="font-size:12px;color:#854F0B;margin-top:3px">A box is still empty - an empty box is not counted as ₹ 0. Type 0 if there was no income.</div>' : '');
 }
 function _v283FormHtml() {
   const it = _v283Cur(); if (!it) { _v283S.scr = 'list'; return _v283ListHtml(); }
