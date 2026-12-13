@@ -27,6 +27,12 @@
     + COORDINATORS (light): Home/Reports/Badges fade in, a pressed card gets
       a pale tint, pop-ups grow in, the side panel slides in. The floating
       Enroll button never moves.
+    + AUDITOR EXTRA INCOME (owner, 13 Dec): in the Report's auditor row,
+      our program's extra income is the big figure and the whole family's
+      is small below it ("our program" / "whole family"); its colour
+      follows our program. Same in household rows, partner boxes and the
+      top box. The printed sheet is unchanged (it already shows our
+      program first).
     + Phone or laptop set to "reduce motion" = no animation at all.
     + Switch back on one device: localStorage _v290Off = '1' + reload
       (= V28.9 look).
@@ -37291,6 +37297,17 @@ function _v290Two(h) {
     return h.slice(0, i) + '<div class="v290w"><div>' + h.slice(i, g) + '</div><div>' + h.slice(g) + '</div></div>';
   } catch (_) { return h; }
 }
+// V29.0 (owner, 13 Dec 2026): the auditor's Extra income cell on the Report - OUR PROGRAM is the big figure (it compares like
+// with the Partner row above, which holds only the program's income) and the whole-family figure is written small below it;
+// the colour follows the big figure. Same numbers as V28.9, only their order. No program figure (au.p unset) = exactly V28.9.
+function _v290X(au) {
+  try {
+    if (_v290Off() || !au.p) return _v288X(au.d, au.ds, false);
+    const w = 'whole family ' + (au.d != null ? _v288Sg(au.d) : au.a === 'incomplete' ? 'incomplete' : '—');
+    if (au.ph) return _v288X(null, 'our program incomplete<br>' + w, false);
+    return _v288X(au.pd, 'our program' + (au.pn ? ' · ' + au.pn : '') + '<br>' + w, false);
+  } catch (_) { return _v288X(au.d, au.ds, false); }
+}
 const _V272_OFF = (function () { try { return localStorage.getItem('_v272Off') === '1'; } catch (_) { return false; } })();
 // _v272InNav is true only while nav() itself is drawing the new screen. The office's heavy screens draw a
 // 'loading' placeholder and the real screen one frame later; that later draw is marked only if nav() started it.
@@ -47093,7 +47110,7 @@ function _v288Cell(x, sub) { return '<td>' + (x == null ? '—' : (typeof x === 
 function _v288Tbl(ap, au) {
   return '<table class="v8t"><tr class="hd"><th></th><td>Baseline</td><td>Income now</td><td>Extra income</td></tr>'
     + '<tr class="ap"><th>Partner<i>' + ap.t + '</i></th>' + _v288Cell(ap.b) + _v288Cell(ap.a, ap.as) + _v288X(ap.d, ap.ds, true) + '</tr>'
-    + '<tr class="au"><th>Auditor<i>' + au.t + '</i></th>' + _v288Cell(au.b) + _v288Cell(au.a, au.as) + _v288X(au.d, au.ds, false) + '</tr></table>';
+    + '<tr class="au"><th>Auditor<i>' + au.t + '</i></th>' + _v288Cell(au.b) + _v288Cell(au.a, au.as) + _v290X(au) + '</tr></table>';   // V29.0
 }
 function _v288SchTbl(n, conf, app, fam, no, un, miss, gone, extra) {
   return '<table class="v8t"><tr class="hd"><th></th><td>Schemes received</td><td>Amount</td></tr>'
@@ -47115,6 +47132,7 @@ function _v288Rows(v) {
     if (I.a.half) { au.a = 'incomplete'; au.as = _v289Lw(); }
     else if (I.a.n) { au.a = I.a.a; au.d = I.a.d; if (!_v289Off() && I.a.blank) au.as = 'estimate, a year · ' + I.a.blank + ' blank box' + (I.a.blank === 1 ? '' : 'es') + ' = ₹ 0'; }
     if (I.o.half) au.ds = 'our program incomplete'; else if (I.o.n) au.ds = 'our program ' + _v288Sg(I.o.d);
+    if (I.o.half || I.o.n) { au.p = 1; au.ph = !!I.o.half; au.pd = I.o.half ? null : I.o.d; }   // V29.0: for _v290X
   } else if (_v284OldInc(v)) {
     au.t = 'earlier form';
     try { if (_v288Has(v.before) || _v288Has(v.costs) || _v285A(v.sales).some(function (x) { return x && _v288Has(x.amt); })) { const m = _v283Sums(v); au.b = _v288Has(v.before) ? m.bef : null; au.a = m.now; au.d = _v288Has(v.before) ? m.ex : null; } } catch (_) {}
@@ -47143,7 +47161,7 @@ function _v288Block(o) {
   if (o.an || o.un || o.on) {
     h += '<div class="v8l">Income · average per ' + (dup ? 'visit' : 'household') + '</div>' + _v288Tbl(
       { t: 'in the app · ' + hh(o.an), b: o.an ? o.ab / o.an : null, a: o.an ? o.aa / o.an : null, d: o.an ? (o.aa - o.ab) / o.an : null, as: 'entered so far', ds: '' },
-      { t: 'overall income · ' + hh(o.un), b: o.un ? o.ub / o.un : null, a: o.un ? o.ua / o.un : null, d: o.un ? (o.ua - o.ub) / o.un : null, as: 'estimate, a year', ds: o.on ? 'our program ' + _v288Sg(o.od / o.on) + ' · ' + hh(o.on) : '' });
+      { t: 'overall income · ' + hh(o.un), b: o.un ? o.ub / o.un : null, a: o.un ? o.ua / o.un : null, d: o.un ? (o.ua - o.ub) / o.un : null, as: 'estimate, a year', ds: o.on ? 'our program ' + _v288Sg(o.od / o.on) + ' · ' + hh(o.on) : '', p: o.on ? 1 : 0, pd: o.on ? o.od / o.on : null, pn: o.on ? hh(o.on) : '' });   // V29.0: p/pd/pn for _v290X
     if (o.half) h += '<div style="font-size:12px;color:#6B7280;margin-top:3px">' + hh(o.half) + ' left out of the auditor\'s average: ' + (_v289Off() ? 'an income box was left empty' : 'an income box is not a number') + '.</div>';
   }
   if (o.sn) h += '<div class="v8l">Government benefits · ' + hh(o.sv) + ' checked</div>' + _v288SchTbl(o.sn, o.sc, (o.sk && o.snr < o.sv) ? o.sa : null, o.sf, o.sno, o.sun, o.sm, o.sg, o.spd ? (_v286Ready() ? 'could not be counted' : 'records still loading') : o.snr ? o.snr + ' household' + (o.snr === 1 ? '' : 's') + ' no longer in the app' : '');
