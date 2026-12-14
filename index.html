@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.0-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.1-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,40 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.1-LIVE (2026-12-14 - Field Audit: the income on the printed sheet and
+  on the office Report page as two boxes, owner's mock-up K).
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Nothing saved changes. Undo = re-upload index-V29.0-LIVE.html.
+    + GREEN BOX "What the auditor found - Baseline vs Endline": every income
+      segment with baseline, endline and change; our program on top with an
+      OUR PROGRAM tag and its change in a solid green tag (red if it fell);
+      whole family below; "Our program added + Rs X a year".
+    + PURPLE BOX "What the auditor found vs what the partner entered": the
+      auditor's our intervention, other income (clubbed) and total; then the
+      partner's total from the app (one total - the app keeps one family
+      baseline) with its change in a solid purple tag and the income date
+      the partner chose for its latest entry before the visit (owner's
+      option B; "about N months after the program started", or "dated
+      before the program started"); then the difference in total
+      (auditor - partner). No green in the purple box.
+    + Sheet: section 1 shows "Program since"; the old top band and the two
+      app/auditor cards are gone; "In their words" labels in one column,
+      answers lined up, "Biggest problem". Long answers are never cut.
+    + Report page: each household shows the same two boxes, side by side
+      (one under the other on a phone). Partner boxes, the top box and
+      "Needs attention" count exactly as V29.0.
+    + Visits with no income rows (Advocacy only, the V28.3 form, an earlier
+      form) keep the V29.0 income layout ("In their words" is lined up on
+      every new-form sheet).
+    + The Report boxes scroll sideways on a narrow screen (as V29.0's did);
+      the page itself never moves sideways.
+    + Every figure comes from the same V29.0 counting; nothing new is
+      counted. Switch back on one device: localStorage _v291Off = '1' +
+      reload (= V29.0 sheet and Report).
+    + FIREBASE: 0 reads, 0 writes added for every role.
+    + Tests: 117 files
+
   V29.0-LIVE (2026-12-13 - Field Audit Report at full width, partners side
   by side; gentle motion on office screens; light motion for coordinators).
 
@@ -638,35 +672,6 @@
       device still on V27.4 rewrites pages without the counts.
     + Kill switch per device: localStorage _v275Off = '1' + reload (hides the
       donor's beneficiaries again).
-
-  V27.4-LIVE (2026-11-14 - speed 2: figures kept until the data changes).
-
-    + Office, partner, donor and team-leader logins: choosing a partner or a
-      state no longer throws away figures that do not depend on that choice
-      (the Alerts answer, the whole database's scheme rows). Each scheme
-      record's counted rows are remembered, so a partner's or a state's list
-      is put together instead of copying every row again. The NGO Partners
-      table remembers its partner rows for the same data and filters.
-    + Same rule, same numbers: the rows, their order and every figure are
-      the ones V27.3 counts. Recounted whenever the data changes, as before.
-    + Firebase: nothing added. Field coordinators: unchanged (V27.3's code).
-      Kill switch per device: localStorage _v274Off = '1' + reload.
-
-  V27.3-LIVE (2026-11-14 - a coordinator is told plainly when a change has no signal).
-
-    + Changing a household that already exists (details, income entries,
-      endline, status) with NO signal: the change is not sent at all and
-      the coordinator sees, in their own language (English, Hindi or
-      Gujarati): "Not saved - no signal. Keep this screen open and press
-      Save again when you have signal."
-    + With a WEAK signal, if the save is not finished after 8 seconds a bar
-      says "Still saving - the signal is weak. Keep the app open until this
-      message goes away." It goes when the save finishes.
-    + New enrolments and scheme changes keep their waiting line exactly as
-      before. Office, partner, donor and team-leader logins: unchanged.
-    + Firebase: 0 added reads or writes (the no-signal check uses the
-      phone's own connection flag).
-    + Tests: 117 files. The V27.3 checks are in _specs/v273.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4967,7 +4972,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.0-LIVE';
+const APP_VERSION = 'V29.1-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -47195,7 +47200,7 @@ function _v288Hh(v, withP) {
   let h = '<div class="v8h' + (v.rating === 'Red' ? ' r' : '') + '" data-v8="' + _v283E(v.bid) + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="min-width:0"><i class="v8d" style="background:' + col + '"></i>'
     + '<span class="v8k" onclick="_v288Card(\'' + _v2610js(v.bid) + '\')">' + _v283E(v.name) + '</span> <span style="font-size:12px;color:#6B7280">' + _v283E([v.rating, v.bid, v.village, withP ? v.p : '', v.iv || _v283TypeName(v.t), _v283Day(v.at), v.auName].filter(Boolean).join(' · ')) + '</span></div>'
     + '<button class="btn" style="font-size:11px;padding:3px 8px;white-space:nowrap" onclick="_v283Sheet(\'' + _v2610js(v.bid) + '\',\'' + _v2610js(v.id) + '\')">Sheet</button></div>';
-  if (v.t !== 'A') { const r = _v288Rows(v); h += _v288Tbl(r[0], r[1]); }
+  if (v.t !== 'A') { if (_v291On(v)) h += _v291Two(v); else { const r = _v288Rows(v); h += _v288Tbl(r[0], r[1]); } }   // V29.1
   if (v.t !== 'L') { const s = _v288Sch(v); if (s.n) h += _v288SchTbl(s.n, s.conf, s.app, s.fam, s.no, s.un, s.miss, s.gone, s.pend ? (_v286Ready() ? 'could not be counted' : 'records still loading') : s.norec ? 'household no longer in the app' : ''); }
   const why = _v288Flags(v);
   if (v.rating === 'Red') h += '<div class="v8bad">Rated red by the auditor' + (v.why ? ': ' + _v283E(v.why) : '') + '</div>';
@@ -47249,6 +47254,118 @@ function _v288Report(L0) {
   }).join('') + '</div>' + (att.length > 12 ? '<div style="font-size:12px;color:var(--gray2,#6B7280);margin-top:6px">Showing the 12 newest of ' + att.length + '.</div>' : '');
   return h;
 }
+// ── V29.1 (owner, 13 Dec 2026, mock-up K): one visit's income as TWO boxes, the same on the printed sheet and on the
+// office Report page (one builder, so the two can never show different numbers):
+//   green box  = what the auditor found, segment by segment, baseline / endline / change; our program row(s) on top,
+//                its change in a solid green tag; "Our program added + Rs X a year" below.
+//   purple box = what the auditor found (our intervention, other income clubbed, total) against what the PARTNER
+//                entered in the app (one total - the app keeps one family baseline), the partner's change in a solid
+//                purple tag, then the difference in total (auditor - partner). No green inside the purple box.
+// Every figure comes from the SAME helpers as V29.0 (_v288Inc / _v288Tot / _v288Side, v.appBase / v.appNow): nothing
+// new is counted, nothing is read from Firebase, nothing is saved. A visit with no income rows (V28.3 form, an
+// earlier-form visit, Advocacy only) keeps the V29.0 income layout; on every V28.4+ sheet "In their words" is lined up
+// (labels in one column, "Biggest problem") - owner, 13 Dec. Kill switch on one device: localStorage _v291Off = '1'.
+function _v291Off() { try { return localStorage.getItem('_v291Off') === '1'; } catch (_) { return false; } }
+function _v291On(v) { try { return !_v291Off() && !!v && v.t !== 'A' && !_v284OldInc(v) && _v284IncOf(v).length > 0; } catch (_) { return false; } }
+// the partner's endline date (owner, 13 Dec: option B = the income date the partner chose, not the day it was typed):
+// of the income entries counted the way the auditor's phone counted the app figure (amount a number), dated on or
+// before the visit day and not typed after the visit, the latest income date. And how long after the program started.
+// The app keeps endIncome = baseline + the entries (review r4). '' when the household is not on this laptop or no
+// entry fits.
+function _v291Day(t) { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function _v291Ld(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s == null ? '' : s)); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : (typeof s === 'number' ? s : Date.parse(s)); }   // a date as a local day
+function _v291When(v) {
+  try {
+    const b = _v288Rec(v && v.bid); if (!b) return '';
+    const at = Number(v.at) || 0;
+    const lg = Array.isArray(b.incomeLog) ? b.incomeLog : (b.incomeLog && typeof b.incomeLog === 'object') ? Object.values(b.incomeLog) : [];
+    let last = 0;
+    lg.forEach(function (e) {
+      if (!e || typeof e.amount !== 'number') return;
+      const t = _v291Ld(e.date); if (!(t > 0)) return;
+      if (at > 0 && _v291Day(t) > _v291Day(at)) return;   // income dated after the visit day
+      const ty = Date.parse(e.addedAt); if (ty > 0 && at > 0 && ty > at) return;   // typed after the visit
+      if (t > last) last = t;
+    });
+    if (!last) return '';
+    const d = _v288Date(last); if (!d) return '';
+    let s0 = _v291Ld(b.inProgressDate); if (!(s0 > 0)) s0 = _v291Ld(b.enrollDate);
+    let m = '';
+    if (s0 > 0 && last < s0) m = ' · dated before the program started';   // 73 real households (13 Dec copy)
+    else if (s0 > 0) { const n = Math.round((last - s0) / (30.44 * 864e5)); m = n < 1 ? ' · less than a month after the program started' : ' · about ' + n + ' month' + (n === 1 ? '' : 's') + ' after the program started'; }
+    return 'endline income dated ' + d + m;
+  } catch (_) { return ''; }
+}
+function _v291Tag(t, c) { return ' <span style="font-size:9px;font-weight:700;background:' + c + ';color:#fff;padding:1px 6px;border-radius:8px;vertical-align:1px;white-space:nowrap">' + t + '</span>'; }
+// a solid tag around a change: green (or red if it fell, grey if 0) in the green box, always purple in the purple box
+function _v291Pill(d, c) {
+  if (d == null) return '—';
+  d = Math.round(Number(d) || 0);
+  if (!c) c = d < 0 ? '#DC2626' : d === 0 ? '#9CA3AF' : '#16A34A';
+  return '<span style="background:' + c + ';color:#fff;font-weight:700;font-size:12.5px;padding:2px 8px;border-radius:6px;white-space:nowrap">' + _v288Sg(d) + '</span>';
+}
+// the green box
+function _v291B2(v, I, n) {
+  const E = _v283E, G = 'color:#6B7280', z9 = !_v289Off();
+  const td = 'padding:4px 8px;white-space:nowrap', tr = td + ';text-align:right';
+  const nf = function (q, o) { return '<span style="background:#FAEEDA;color:#854F0B;padding:1px 7px;border-radius:5px;font-weight:600">' + ((z9 && _v289E(q) && _v288HasM(o)) ? '₹ 0 (blank)' : (z9 && _v289T(q)) ? 'not a number' : 'not filled') + '</span>'; };
+  const one = I.our.length === 1, od = (I.o.n && !I.o.half) ? Math.round(I.o.d) : null;   // rounded: the words and colour follow the figure shown
+  const line = function (ours) { return function (x) {
+    const hb = _v288HasM(x.b), ha = _v288HasM(x.a), df = (hb && ha) || (z9 && ((hb && _v289E(x.a)) || (ha && _v289E(x.b)))) ? (ha ? _v283Num(x.a) : 0) - (hb ? _v283Num(x.b) : 0) : null;
+    const bg = ours ? ';background:#DCFCE7;color:#14532D;font-weight:700' : '';
+    return '<tr><td style="' + td + ';white-space:normal' + bg + (ours ? ';font-size:12.5px' : '') + '">' + E(x.k) + (ours ? _v291Tag('OUR PROGRAM', '#16A34A') : '') + (x.h ? ' <span style="font-weight:400;' + G + '">(incl. home use)</span>' : '') + '</td>'
+      + '<td style="' + tr + bg + '">' + (hb ? _v288Rs(_v283Num(x.b)) : nf(x.b, x.a)) + '</td><td style="' + tr + bg + '">' + (ha ? _v288Rs(_v283Num(x.a)) : nf(x.a, x.b)) + '</td>'
+      + '<td style="' + tr + bg + (ours && !one && df != null && df < 0 ? ';color:#991B1B' : '') + '">' + (ours && one ? _v291Pill(df) : df == null ? '—' : _v288Sg(df)) + '</td></tr>';
+  }; };
+  let h = '<div ' + (n ? 'id="v291-b2" ' : '') + 'class="v291-b2" style="border:1.5px solid #16A34A;border-radius:10px;padding:8px 12px;margin-top:10px;min-width:0' + (n ? '' : ';overflow-x:auto') + '">'
+    + '<div style="font-weight:700;font-size:12.5px;margin-bottom:4px">' + (n ? n + '. ' : '') + 'What the auditor found · Baseline vs Endline <span style="font-weight:400;' + G + '">(income for a year)</span></div>'
+    + '<table ' + (n ? 'id="v288-inc" ' : '') + 'style="width:100%;border-collapse:collapse"><tr style="' + G + ';font-size:10.5px"><td style="' + td + '">Segment</td><td style="' + tr + '">Baseline</td><td style="' + tr + '">Endline</td><td style="' + tr + '">Change</td></tr>';
+  h += I.our.map(line(true)).join('');
+  if (I.our.length > 1) h += '<tr style="font-weight:700"><td style="' + td + ';white-space:normal;background:#DCFCE7;color:#14532D;border-top:1.5px solid #16A34A">Our program together' + (I.o.half ? ' <span style="font-weight:400;' + G + '">(' + _v289Lw() + ')</span>' : I.o.blank ? ' <span style="font-weight:400;' + G + '">(' + I.o.blank + ' blank box' + (I.o.blank === 1 ? '' : 'es') + ' counted as ₹ 0)</span>' : '') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'b') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + _v288Side(I.our, 'a') + '</td><td style="' + tr + ';background:#DCFCE7;border-top:1.5px solid #16A34A">' + (I.o.half ? 'incomplete' : I.o.n ? _v291Pill(I.o.d) : '—') + '</td></tr>';
+  h += I.oth.map(line(false)).join('');
+  h += '<tr style="font-weight:700"><td style="' + td + ';border-top:1.5px solid #1D2433">Whole family' + (I.a.blank && !I.a.half && !I.bHalf ? ' <span style="font-weight:400;' + G + '">(' + I.a.blank + ' blank box' + (I.a.blank === 1 ? '' : 'es') + ' counted as ₹ 0)</span>' : '') + '</td><td style="' + tr + ';border-top:1.5px solid #1D2433">' + (I.bHalf ? 'incomplete' : I.bAll == null ? '—' : _v288Rs(I.bAll)) + '</td><td style="' + tr + ';border-top:1.5px solid #1D2433">' + (I.a.half ? 'incomplete' : I.a.n ? _v288Rs(I.a.a) : '—') + '</td><td style="' + tr + ';border-top:1.5px solid #1D2433">' + (I.a.half || !I.a.n ? '—' : _v288Sg(I.a.d)) + '</td></tr></table>';
+  if (I.our.length) {
+    const c = od == null || od === 0 ? ['#F3F4F6', '#374151'] : od < 0 ? ['#FEE2E2', '#991B1B'] : ['#ECFDF3', '#14532D'];
+    let big = I.o.half ? 'Our program: <b>incomplete</b>' : od == null ? 'Our program: <b>not filled</b>' : (od < 0 ? 'Our program income fell by <b style="font-size:17px">' + _v288Rs(-od) : 'Our program added <b style="font-size:17px">' + _v288Sg(od)) + '</b> a year';
+    const sub = [];
+    if (I.o.half) sub.push(_v289Lw());
+    else if (od != null) {
+      const b = I.o.b, a = I.o.a;
+      sub.push((one ? E(I.our[0].k) : 'our program together') + ': ' + _v288Rs(b) + ' → ' + _v288Rs(a));
+      if (b > 0) sub.push(a > 2 * b ? 'more than doubled' : a === 2 * b ? 'doubled' : a > b ? 'up ' + Math.round((a - b) / b * 100) + '%' : a < b ? 'down ' + Math.round((b - a) / b * 100) + '%' : 'no change');
+      if (I.o.blank) sub.push(I.o.blank + ' blank box' + (I.o.blank === 1 ? ' is' : 'es are') + ' counted as ₹ 0');
+    }
+    h += '<div ' + (n ? 'id="v291-hl" ' : '') + 'class="v291-hl" style="margin-top:6px;background:' + c[0] + ';color:' + c[1] + ';border-radius:8px;padding:5px 12px;font-size:13px">' + big + (sub.length ? ' <span style="font-size:10.5px;opacity:.85">(' + sub.join(' · ') + ')</span>' : '') + '</div>';
+  }
+  return h + '</div>';
+}
+// the purple box
+function _v291B3(v, I, n) {
+  const E = _v283E, G = 'color:#6B7280', P = '#4C1D95', fin = function (x) { return typeof x === 'number' && isFinite(x); };
+  const td = 'padding:4px 8px;white-space:nowrap', tr = td + ';text-align:right', ind = td + ';white-space:normal;padding-left:18px';
+  const ab = (I.bHalf || I.bAll == null) ? null : I.bAll, aa = (I.a.half || !I.a.n) ? null : I.a.a, ad = (I.a.half || !I.a.n) ? null : I.a.d;
+  const pb = fin(v.appBase) ? v.appBase : null, pa = fin(v.appNow) ? v.appNow : null, pd = (pb != null && pa != null) ? pa - pb : null;
+  const T = _v288Tot(I.oth), wh = pa == null ? '' : _v291When(v);
+  const grp = function (t, sub) { return '<tr><td colspan="4" style="' + td + ';white-space:normal;font-weight:700;color:' + P + ';padding-top:7px;border-bottom:1px solid #E5E7EB">' + t + (sub ? ' <span style="font-weight:400;' + G + ';font-size:10px">(' + E(sub) + ')</span>' : '') + '</td></tr>'; };
+  const row = function (k, b, a, d, st) { return '<tr' + (st ? ' style="' + st + '"' : '') + '><td style="' + ind + '">' + k + '</td><td style="' + tr + '">' + b + '</td><td style="' + tr + '">' + a + '</td><td style="' + tr + '">' + d + '</td></tr>'; };
+  const dif = function (x, y) { return (x != null && y != null) ? _v288Sg(x - y) : '—'; };
+  let h = '<div ' + (n ? 'id="v291-b3" ' : '') + 'class="v291-b3" style="border:1.5px solid #7C3AED;border-radius:10px;padding:8px 12px;margin-top:10px;min-width:0' + (n ? '' : ';overflow-x:auto') + '">'
+    + '<div style="font-weight:700;font-size:12.5px;margin-bottom:4px;color:' + P + '">' + (n ? n + '. ' : '') + 'What the auditor found vs what the partner entered</div>'
+    + '<table ' + (n ? 'id="v288-cmp" ' : '') + 'style="width:100%;border-collapse:collapse"><tr style="' + G + ';font-size:10.5px"><td style="' + td + '"></td><td style="' + tr + '">Baseline</td><td style="' + tr + '">Endline</td><td style="' + tr + '">Change</td></tr>';
+  h += grp('Auditor found', 'endline = estimate for a year' + (_v288Date(v.at) ? ', ' + _v288Date(v.at) : ''));
+  if (I.our.length) h += row('Our intervention · ' + E(I.our.map(function (r) { return r.k; }).join(', ')) + _v291Tag('OUR PROGRAM', '#7C3AED'), _v288Side(I.our, 'b'), _v288Side(I.our, 'a'), I.o.half ? 'incomplete' : I.o.n ? _v288Sg(I.o.d) : '—', 'background:#F3E8FF;color:' + P + ';font-weight:700');
+  if (I.oth.length) h += row('Other income · ' + E(I.oth.map(function (r) { return r.k; }).join(', ')), _v288Side(I.oth, 'b'), _v288Side(I.oth, 'a'), T.half ? 'incomplete' : T.n ? _v288Sg(T.d) : '—', '');
+  h += row('Total', I.bHalf ? 'incomplete' : ab == null ? '—' : _v288Rs(ab), I.a.half ? 'incomplete' : aa == null ? '—' : _v288Rs(aa), ad == null ? '—' : _v288Sg(ad), 'font-weight:700;border-top:1px solid #1D2433');
+  h += grp('Partner entered (app)', wh);
+  h += row('Total', pb == null ? '—' : _v288Rs(pb), pa == null ? '—' : _v288Rs(pa), _v291Pill(pd, '#7C3AED'), 'font-weight:700');
+  h += row('Difference in total (auditor − partner)', dif(ab, pb), dif(aa, pa), dif(ad, pd), 'font-weight:700;color:' + P + ';background:#F5F3FF;border-top:1.5px solid #1D2433');
+  return h + '</table></div>';
+}
+// the office Report page: the two boxes side by side (one under the other on a narrow screen)
+function _v291Two(v) {
+  const I = _v288Inc(v);
+  return '<div class="v291-two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:0 12px;font-size:13px">' + _v291B2(v, I, 0) + _v291B3(v, I, 0) + '</div>';
+}
 // ── the observation sheet, one A4 page (owner's mock-up sheet-a4, 10 Dec). A visit made on the V28.3 form keeps the
 // old sheet (_v283SheetBody); so does the small copy on the phone and in the household card.
 function _v288Sheet(v) {
@@ -47261,9 +47378,11 @@ function _v288Sheet(v) {
   const td = 'padding:4px 8px;white-space:nowrap', tr = td + ';text-align:right';
   let h = '<div style="font-size:11.5px;line-height:1.4">';
   h += sec('Beneficiary') + two(kv('Name', v.name) + kv('ID', v.bid) + kv('Village', [v.village, v.taluka].filter(Boolean).join(', ')) + kv('Partner', v.p) + (z9 ? kv('Phone', _v289Ph(v.bid)) : ''),
-    kv('Intervention', v.iv || _v283TypeName(v.t)) + kv('Visited', _v283Day(v.at)) + kv('Auditor', v.auName) + kv('Met', v.met));
+    kv('Intervention', v.iv || _v283TypeName(v.t)) + kv('Visited', _v283Day(v.at)) + kv('Auditor', v.auName) + kv('Met', v.met) + (_v291On(v) ? kv('Program since', _v288Since(v.bid)) : ''));   // V29.1
   if (v.t !== 'A') {
     const I = _v288Inc(v), d = (I.o.n && !I.o.half) ? I.o.d : null, since = _v288Since(v.bid);
+    if (_v291On(v)) h += _v291B2(v, I, ++sn) + _v291B3(v, I, ++sn);   // V29.1
+    else {
     const bc = d == null || d === 0 ? ['#F3F4F6', '#9CA3AF', '#374151'] : d < 0 ? ['#FEE2E2', '#DC2626', '#991B1B'] : ['#DCFCE7', '#16A34A', '#166534'];
     if (I.our.length) h += '<div id="v288-band" style="margin-top:10px;background:' + bc[0] + ';border:2px solid ' + bc[1] + ';border-radius:8px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;font-size:13px">Extra income from our program</div><div style="' + G + '">Auditor\'s estimate for a year'
       + (I.our.length > 1 ? ' · ' + I.our.length + ' interventions together' : '') + (I.o.half ? ' · ' + _v289Lw() : I.o.blank ? ' · ' + I.o.blank + ' blank box' + (I.o.blank === 1 ? ' is' : 'es are') + ' counted as ₹ 0' : '') + (since ? ' · program since ' + E(since) : '') + '</div></div><div style="font-size:21px;font-weight:700;color:' + bc[2] + ';white-space:nowrap">' + (I.o.half ? 'incomplete' : d == null ? 'not filled' : _v288Sg(d)) + '</div></div>';
@@ -47289,6 +47408,7 @@ function _v288Sheet(v) {
     h += sec('Compared with what was filled in the app') + '<div id="v288-cmp" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
       + cd('#F3F4F6', '1px solid #D1D5DB', '#4B5563', 'APP · field coordinator', ad == null ? '—' : _v288Sg(ad), 'added in the app', [['Baseline', ok(v.appBase) ? _v288Rs(v.appBase) : '—'], ['Now', ok(v.appNow) ? _v288Rs(v.appNow) : '—']], note ? 'today: ' + note : '')
       + cd('#E6F1FB', '1.5px solid #85B7EB', '#185FA5', 'AUDITOR · whole family', I.a.half ? 'incomplete' : I.a.n ? _v288Sg(I.a.d) : '—', 'extra for a year', [['Before', I.bHalf ? 'incomplete' : I.bAll == null ? '—' : _v288Rs(I.bAll)], ['Now', I.a.half ? 'incomplete' : I.a.n ? _v288Rs(I.a.a) : '—'], ['Our program', I.o.half ? 'incomplete' : I.o.n ? _v288Sg(I.o.d) : '—']], 'estimate for 12 months') + '</div>';
+    }   // V29.1: end of the V29.0 layout
     const sup = _v285A(v.sup).filter(function (s) { return s && s.what; }).map(function (s) { return kv(s.what + (s.qty ? ' · ' + s.qty : ''), s.got !== 'Yes' ? (s.got ? 'Not received' : '') : s.seen !== 'Yes' ? (s.seen ? 'Not seen today' : 'Received') : (s.cond || 'Seen')); }).join('');
     const a1 = sec('Support received') + (sup || '<div style="' + G + '">—</div>'), a2 = sec('Support from partner') + kv('Training', v.train) + kv('Staff visits', v.visits) + kv('Still doing the activity', v.still) + kv('Can continue alone', v.cont);
     h += two(a1, a2);
@@ -47307,7 +47427,8 @@ function _v288Sheet(v) {
   const ph = _v285A(v.photos);
   const para = function (k, x) { return (x == null || x === '') ? kv(k, x) : '<div style="padding:2px 0"><span style="' + G + '">' + E(k) + ':</span> ' + E(x) + '</div>'; };
   const longW = String(v.change || '').length + String(v.problem || '').length + String(v.remarks || '').length + String(v.why || '').length > 160;
-  const wordsH = sec('In their words') + (longW ? para('Biggest change', v.change) + para('Biggest problem now', v.problem) + para('Visitor\'s remarks', v.remarks) : kv('Biggest change', v.change) + kv('Biggest problem now', v.problem) + kv('Visitor\'s remarks', v.remarks));
+  const w91 = function (k, x) { return '<div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;padding:2px 0"><span style="' + G + '">' + E(k) + '</span><span style="overflow-wrap:anywhere">' + (x == null || x === '' ? '—' : E(x)) + '</span></div>'; };   // V29.1
+  const wordsH = !_v291Off() ? sec('In their words') + w91('Biggest change', v.change) + w91('Biggest problem', v.problem) + w91('Visitor\'s remarks', v.remarks) : sec('In their words') + (longW ? para('Biggest change', v.change) + para('Biggest problem now', v.problem) + para('Visitor\'s remarks', v.remarks) : kv('Biggest change', v.change) + kv('Biggest problem now', v.problem) + kv('Visitor\'s remarks', v.remarks));
   const whyH = (v.rating === 'Red' || v.why) ? (longW ? para('Why red', v.why) : kv('Why red', v.why)) : '';
   const two2 = function (a, b) { return longW ? a + b : two(a, b); };
   h += two2(wordsH,
