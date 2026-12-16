@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.2-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.3-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,30 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.3-LIVE (2026-12-16 - Year Book counts each financial year on its own;
+  owner's rule of 15 Dec 2026).
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Nothing saved changes. Undo = re-upload index-V29.2-LIVE.html.
+    + OFFICE ONLY, Year Book only. A Livelihood household counts in the
+      financial year it was ENROLLED; a benefit counts in the year it was
+      RECEIVED (the day it was marked "Benefits Received" in the app).
+      Beneficiary of a year = Livelihood households enrolled that year +
+      households with at least one benefit received that year. Households
+      on file and Advocacy beneficiaries stay "everything on file".
+    + A benefit with no received date (marked before the app recorded it,
+      July 2026), or an unreadable or earlier date, counts in 2026-27.
+    + 2026-27 figures are IDENTICAL to V29.2 (everything so far happened
+      in 2026-27); the split matters from 1 April 2027.
+    + Files: Excel and households.csv name the year in their headings;
+      households.csv gains "Enrolment year"; scheme-lines.csv gains
+      "Received in year" and counts an amount only in its own year.
+    + Known limit: editing the remark of a received benefit, when the
+      household has two lines of that scheme, can re-date it (existing rule).
+    + FIREBASE: 0 reads, 0 writes, every role. Switch off on one device:
+      localStorage _v293Off = '1' (figures as V29.2, labels stay V29.3).
+    + Tests: 117 files
+
   V29.2-LIVE (2026-12-15 - Year Book: the office closes the financial year
   and keeps it as two files; owner's choices of 14 Dec 2026).
 
@@ -623,35 +647,6 @@
       touched on two days downloads twice. Nothing daily.
     + Kill switch per device (localStorage, then reload): _v278Off = '1'
       (the new part is hidden).
-
-  V27.7-LIVE (2026-11-20 - i Khedut benefit suggestions).
-
-    + When a NEW scheme row is "i Khedut", its Remarks box now suggests the
-      benefit as you type 2 letters, in Gujarati or English, and common
-      spellings work too ("sab", "sagardan", "સાબર" all find cattle feed).
-      32 benefits (cattle feed, tarpaulin, seeds, pump set, godown, goat
-      unit, calf rearing, smartphone, tractor, trolley, rotavator, wire
-      fencing, mandap ...). At most 6 show at a time, best match first.
-      "Other" keeps what was typed. A note can follow the name:
-      "Tarpaulin · 2 bags".
-    + The list shows the Gujarati name with the English beside it; the
-      SHORT ENGLISH name ("Cattle feed") is what is written INTO Remarks
-      (owner, 20 Nov - same size as today's typing). The app tells two scheme rows
-      of a household apart by scheme + remarks (saving, offline outbox,
-      sync, status, counting), so nothing else changes and two i Khedut
-      benefits of one household stay two rows.
-    + A NEW i Khedut row (enrolment form, or "+ Add Scheme" on the Advocacy
-      screen) cannot be saved with empty Remarks - message in English,
-      Gujarati and Hindi. Rows already stored get no suggestions, are never
-      checked and never rewritten; an old i Khedut row with no benefit never
-      blocks a save. (Emptying the remark of a stored i Khedut row is
-      refused - an empty remark there would be a new row.)
-    + Other schemes, Advocacy Management (still ONE row "i Khedut"), the
-      7,900 old entries, counting and every report: unchanged.
-    + Firebase: no new read or write. A new i Khedut row's Remarks hold the
-      short English name (5-25 bytes; a typed "Sabardan" is 8).
-    + Kill switch per device (localStorage, then reload): _v277Off = '1'
-      (no suggestions, no check - back to V27.6).
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4957,7 +4952,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.2-LIVE';
+const APP_VERSION = 'V29.3-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -46475,6 +46470,15 @@ function _v292Fy(startYear) {
   return { s: s, label: s + '-' + String((s + 1) % 100).padStart(2, '0'), start: s + '-04-01', end: (s + 1) + '-03-31' };
 }
 function _v292FyOf(day) { const y = +day.slice(0, 4), m = +day.slice(5, 7); return _v292Fy(m >= 4 ? y : y - 1); }
+// V29.3 (owner, 15 Dec 2026): a benefit counts in the financial year it was RECEIVED, a Livelihood household in the
+// year it was ENROLLED. A day the app cannot read, or one before April 2026, belongs to 2026-27 (the app's first year:
+// benefits marked received before the app recorded the date, ~July 2026). Kill switch: localStorage _v293Off = '1'.
+var _V293_FIRST = '2026-27';
+function _v293On() { try { return localStorage.getItem('_v293Off') !== '1'; } catch (_) { return true; } }
+function _v293Fy(day) {
+  if (typeof day !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])-\d{2}/.test(day) || day < '2026-04-01') return _V293_FIRST;
+  return _v292FyOf(day.slice(0, 10)).label;
+}
 function _v292Years(today) {   // 2026-27 (the app started April 2026) up to the year of today
   const out = [], last = _v292FyOf(today).s;
   for (let s = 2026; s <= last; s++) out.push(_v292Fy(s));
@@ -46493,11 +46497,12 @@ function _v292Ready() {   // the office's whole list is here (as Field Audit's l
 }
 
 // ── the counting: one pass over households, one over the counted scheme lines ──
-async function _v292Count(records, advRecords) {
+async function _v292Count(records, advRecords, fy) {
   const ADV = 'Advocacy (Govt. Schemes)', CH = 8000;
   const T = function (name) { return { name: name, hh: 0, yb: 0, liv: 0, end: 0, inc: 0, adv: 0, rp: 0, re: 0, val: 0 }; };
   const byP = Object.create(null), tot = T('Total');
-  const own = new Map();   // household id -> { p: partner row, liv, adv, recd, lines, rlines, val }
+  const own = new Map();   // household id -> { p: partner row, liv, ly, adv, recd, lines, rlines, val }
+  const Y = (fy && _v293On()) ? fy.label : null;   // V29.3: null = every year (V29.2 counting)
   for (let i = 0; i < records.length; i++) {
     if (i > 0 && i % CH === 0) await _v400Yield();
     const b = records[i];
@@ -46505,10 +46510,11 @@ async function _v292Count(records, advRecords) {
     const pn = b.ngo || '(no partner)';
     const p = byP[pn] || (byP[pn] = T(pn));
     const liv = (b.interventions || []).some(function (x) { return x && x !== ADV; });
-    const inc = _v193Delta(b);
+    const inY = !Y || _v293Fy(b.enrollDate) === Y;   // V29.3: enrolled in this year
+    const inc = inY ? _v193Delta(b) : 0;
     p.hh++; tot.hh++; p.inc += inc; tot.inc += inc;
-    if (liv) { p.liv++; tot.liv++; if (_v19HasEndline(b)) { p.end++; tot.end++; } }
-    own.set(b.id, { p: p, liv: liv, adv: false, recd: false, lines: 0, rlines: 0, val: 0 });
+    if (liv && inY) { p.liv++; tot.liv++; if (_v19HasEndline(b)) { p.end++; tot.end++; } }
+    own.set(b.id, { p: p, liv: liv, ly: liv && inY, iy: inY, adv: false, recd: false, lines: 0, rlines: 0, val: 0 });
   }
   const rows = _advLatestRowsAll(advRecords), lines = [];
   for (let i = 0; i < rows.length; i++) {
@@ -46519,14 +46525,18 @@ async function _v292Count(records, advRecords) {
     if (!h) continue;                                   // a household on file only (V19.5)
     const s = _advNormStatus(r);
     h.lines++; h.adv = true;
-    let v = 0;
-    if (s === 'Benefits Received') { v = _v18RowBenefit(r); h.recd = true; h.rlines++; h.val += v; h.p.re++; tot.re++; h.p.val += v; tot.val += v; }
-    lines.push({ r: r, s: s, v: v });
+    let v = 0, y = '', c = false;
+    if (s === 'Benefits Received') {
+      y = _v293Fy(_rptStampOk(r._bAt)); c = !Y || y === Y;   // V29.3: received in this year
+      v = _v18RowBenefit(r);
+      if (c) { h.recd = true; h.rlines++; h.val += v; h.p.re++; tot.re++; h.p.val += v; tot.val += v; }
+    }
+    lines.push({ r: r, s: s, v: v, y: y, c: c });
   }
   own.forEach(function (h) {
     if (h.adv) { h.p.adv++; tot.adv++; }
     if (h.recd) { h.p.rp++; tot.rp++; }
-    if (h.liv || h.recd) { h.p.yb++; tot.yb++; }
+    if (h.ly || h.recd) { h.p.yb++; tot.yb++; }
   });
   const parts = Object.keys(byP).map(function (k) { return byP[k]; }).sort(function (a, b) { return b.hh - a.hh || (a.name < b.name ? -1 : 1); });
   // the partner rows must add up to the totals - otherwise nothing is saved
@@ -46557,13 +46567,14 @@ async function _v292Files(res, fy, stamp, preview, recs, adv) {
   const sum = [
     ['KRSF Year Book ' + fy.label + (preview ? ' - PREVIEW (not closed)' : '')],
     [(preview ? 'Counted on ' : 'Closed on ') + stamp.text],
-    ['Beneficiary of the year = every Livelihood household + every household that received at least one benefit (owner, 14 Dec 2026).'],
+    ['Beneficiary of ' + fy.label + ' = every Livelihood household enrolled in ' + fy.label + ' + every household that received at least one benefit in ' + fy.label + ' (owner, 14-15 Dec 2026).'],
+    ['A Livelihood household counts in the year it was enrolled; a benefit counts in the year it was received (benefits marked received before the app recorded the date count in 2026-27). Households on file and Advocacy beneficiaries = everything on file on the day counted.'],
     [],
-    ['Beneficiaries of ' + fy.label, T.yb], ['Households on file', T.hh], ['Livelihood households', T.liv], ['Livelihood with endline', T.end],
-    ['Income added (Rs)', Math.round(T.inc)], ['Advocacy beneficiaries', T.adv], ['People who received a benefit', T.rp],
-    ['Benefits received', T.re], ['Value of benefits received (Rs)', Math.round(T.val)]
+    ['Beneficiaries of ' + fy.label, T.yb], ['Households on file', T.hh], ['Livelihood households enrolled in ' + fy.label, T.liv], ['Livelihood with endline (enrolled in ' + fy.label + ')', T.end],
+    ['Income added by Livelihood households enrolled in ' + fy.label + ' (Rs)', Math.round(T.inc)], ['Advocacy beneficiaries (everything on file)', T.adv], ['People who received a benefit in ' + fy.label, T.rp],
+    ['Benefits received in ' + fy.label, T.re], ['Value of benefits received in ' + fy.label + ' (Rs)', Math.round(T.val)]
   ];
-  const head = ['Partner', 'Households', 'Beneficiaries ' + fy.label, 'Livelihood', 'Endline done', 'Income added (Rs)', 'Advocacy beneficiaries', 'Received (people)', 'Received (benefits)', 'Value received (Rs)'];
+  const head = ['Partner', 'Households', 'Beneficiaries ' + fy.label, 'Livelihood enrolled in ' + fy.label, 'Endline done', 'Income added (Rs)', 'Advocacy beneficiaries', 'Received in ' + fy.label + ' (people)', 'Received in ' + fy.label + ' (benefits)', 'Value received in ' + fy.label + ' (Rs)'];
   const row = function (p) { return [p.name, p.hh, p.yb, p.liv, p.end, Math.round(p.inc), p.adv, p.rp, p.re, Math.round(p.val)]; };
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Summary');
@@ -46571,24 +46582,24 @@ async function _v292Files(res, fy, stamp, preview, recs, adv) {
   const xlsx = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   // 2. the full list (zip): households.csv, scheme-lines.csv, all-records.json
   const BOM = '﻿';
-  const hp = [BOM + _v292Csv(['ID', 'Beneficiary ' + fy.label, 'Livelihood', 'Received a benefit', 'Partner', 'Coordinator', 'Name', 'Phone', 'Village', 'Taluka', 'District',
-    'Gender', 'Category', 'Household size', 'Interventions', 'Enrol date', 'Baseline income', 'Endline income', 'Endline date', 'Income added', 'Scheme lines', 'Benefits received', 'Value received'])];
+  const hp = [BOM + _v292Csv(['ID', 'Beneficiary ' + fy.label, 'Livelihood enrolled in ' + fy.label, 'Received a benefit in ' + fy.label, 'Partner', 'Coordinator', 'Name', 'Phone', 'Village', 'Taluka', 'District',
+    'Gender', 'Category', 'Household size', 'Interventions', 'Enrol date', 'Baseline income', 'Endline income', 'Endline date', 'Income added (enrolled in ' + fy.label + ')', 'Scheme lines', 'Benefits received in ' + fy.label, 'Value received in ' + fy.label, 'Enrolment year'])];
   let buf = '';
   for (let i = 0; i < recs.length; i++) {
     if (i > 0 && i % 4000 === 0) { hp.push(buf); buf = ''; await _v400Yield(); }
     const b = recs[i]; if (!b || !b.id) continue;
     const h = res.own.get(b.id) || {};
-    buf += _v292Csv([b.id, (h.liv || h.recd) ? 'Yes' : 'No', h.liv ? 'Yes' : 'No', h.recd ? 'Yes' : 'No', b.ngo, b.createdByName || b.coord, b.name, b.phone, b.village, b.taluka, b.district,
-      b.gender, b.category, b.hhSize, (b.interventions || []).join('; '), b.enrollDate, b.baseIncome, b.endIncome, b.endlineDate, Math.round(_v193Delta(b)), h.lines || 0, h.rlines || 0, Math.round(h.val || 0)]);
+    buf += _v292Csv([b.id, (h.ly || h.recd) ? 'Yes' : 'No', h.ly ? 'Yes' : 'No', h.recd ? 'Yes' : 'No', b.ngo, b.createdByName || b.coord, b.name, b.phone, b.village, b.taluka, b.district,
+      b.gender, b.category, b.hhSize, (b.interventions || []).join('; '), b.enrollDate, b.baseIncome, b.endIncome, b.endlineDate, h.iy === false ? 0 : Math.round(_v193Delta(b)), h.lines || 0, h.rlines || 0, Math.round(h.val || 0), _v293Fy(b.enrollDate)]);
   }
   hp.push(buf);
   const hBlob = new Blob(hp, { type: 'text/csv' }); hp.length = 0;   // review r2: one file's text in memory at a time
-  const own = res.own, lp = [BOM + _v292Csv(['Household ID', 'Partner (household)', 'Scheme', 'Remarks', 'Status', 'Benefit received', 'Amount counted (Rs)', 'Applied date', 'Received date'])];
+  const own = res.own, lp = [BOM + _v292Csv(['Household ID', 'Partner (household)', 'Scheme', 'Remarks', 'Status', 'Benefit received', 'Amount counted in ' + fy.label + ' (Rs)', 'Applied date', 'Received date', 'Received in year'])];
   buf = '';
   for (let i = 0; i < res.lines.length; i++) {
     if (i > 0 && i % 8000 === 0) { lp.push(buf); buf = ''; await _v400Yield(); }
     const x = res.lines[i], r = x.r, h = own.get(r.__bid);
-    buf += _v292Csv([r.__bid, h && h.p ? h.p.name : '', r.scheme, r.remarks, x.s, r.benefitRecd, x.s === 'Benefits Received' ? Math.round(x.v) : '', r._aAt, r._bAt]);
+    buf += _v292Csv([r.__bid, h && h.p ? h.p.name : '', r.scheme, r.remarks, x.s, r.benefitRecd, x.c ? Math.round(x.v) : '', r._aAt, r._bAt, x.y]);
   }
   lp.push(buf);
   const lBlob = new Blob(lp, { type: 'text/csv' }); lp.length = 0;
@@ -46616,7 +46627,7 @@ async function _v292Files(res, fy, stamp, preview, recs, adv) {
   zip.file('scheme-lines.csv', lBlob);
   zip.file('all-records.json', jBlob);
   zip.file('README.txt', 'KRSF Year Book ' + fy.label + (preview ? ' - PREVIEW, not closed' : '') + '\r\n' + (preview ? 'Counted on ' : 'Closed on ') + stamp.text +
-    '\r\nhouseholds.csv - every household on file; column "Beneficiary ' + fy.label + '" = Livelihood or received a benefit.\r\nscheme-lines.csv - every counted scheme line (the latest copy of each).\r\nall-records.json - every household and scheme record exactly as held.\r\n');
+    '\r\nhouseholds.csv - every household on file; column "Beneficiary ' + fy.label + '" = Livelihood enrolled in ' + fy.label + ' or received a benefit in ' + fy.label + '.\r\nscheme-lines.csv - every counted scheme line (the latest copy of each); "Received in year" = the year a received benefit counts in.\r\nall-records.json - every household and scheme record exactly as held.\r\n');
   const zblob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }, streamFiles: true });
   return { xlsx: xlsx, zip: zblob, xName: name + ' - summary.xlsx', zName: name + ' - full list.zip' };
 }
@@ -46650,18 +46661,18 @@ function _v292Tiles(T, label) {
   const N = _v261N, L = function (n) { return 'Rs ' + (n / 1e5).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + ' lakh'; };
   const C = function (n) { return 'Rs ' + (n / 1e7).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' crore'; };
   const t = function (bg, k, v, s) { return '<div style="background:' + bg + ';border-radius:12px;padding:12px"><div style="font-size:12px;color:#475569">' + k + '</div><div style="font-size:22px;font-weight:700;margin-top:4px">' + v + '</div>' + (s ? '<div style="font-size:12px;color:#475569">' + s + '</div>' : '') + '</div>'; };
-  return '<div style="background:#1E3A8A;color:#fff;border-radius:12px;padding:14px 16px;margin:12px 0"><div style="font-size:12px;color:#BFDBFE">BENEFICIARIES OF ' + label + ' - every Livelihood household + every household that received a benefit</div>'
+  return '<div style="background:#1E3A8A;color:#fff;border-radius:12px;padding:14px 16px;margin:12px 0"><div style="font-size:12px;color:#BFDBFE">BENEFICIARIES OF ' + label + ' - every Livelihood household enrolled in ' + label + ' + every household that received a benefit in ' + label + '</div>'
     + '<div style="font-size:32px;font-weight:700">' + N(T.yb) + '</div></div>'
     + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">'
-    + t('#DBEAFE', 'Households on file', N(T.hh)) + t('#DCFCE7', 'Livelihood households', N(T.liv), N(T.end) + ' with endline')
-    + t('#E0F2FE', 'Income added', L(T.inc)) + t('#EDE9FE', 'Advocacy beneficiaries', N(T.adv))
-    + t('#FCE7F3', 'People who received a benefit', N(T.rp), N(T.re) + ' benefits') + t('#FEF9C3', 'Value of benefits received', C(T.val)) + '</div>';
+    + t('#DBEAFE', 'Households on file', N(T.hh)) + t('#DCFCE7', 'Livelihood households enrolled in ' + label, N(T.liv), N(T.end) + ' with endline')
+    + t('#E0F2FE', 'Income added (enrolled in ' + label + ')', L(T.inc)) + t('#EDE9FE', 'Advocacy beneficiaries', N(T.adv))
+    + t('#FCE7F3', 'People who received a benefit in ' + label, N(T.rp), N(T.re) + ' benefits') + t('#FEF9C3', 'Value of benefits received in ' + label, C(T.val)) + '</div>';
 }
 function _v292Table(parts, T, label) {
   const N = _v261N, th = 'background:#1E3A8A;color:#fff;padding:7px;text-align:right;font-weight:600', td = 'padding:6px 7px;border-bottom:1px solid #E5E7EB;text-align:right';
   const r = function (p, b) { const s = td + (b ? ';font-weight:700;background:#E0E7FF' : ''); return '<tr><td style="' + s + ';text-align:left">' + escHtml(p.name) + '</td><td style="' + s + '">' + N(p.hh) + '</td><td style="' + s + ';font-weight:700">' + N(p.yb) + '</td><td style="' + s + '">' + N(p.liv) + '</td><td style="' + s + '">' + N(p.end) + '</td><td style="' + s + '">' + N(Math.round(p.inc)) + '</td><td style="' + s + '">' + N(p.adv) + '</td><td style="' + s + '">' + N(p.rp) + '</td><td style="' + s + '">' + N(p.re) + '</td><td style="' + s + '">' + N(Math.round(p.val)) + '</td></tr>'; };
   return '<div style="overflow-x:auto;margin-top:14px"><table style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr>'
-    + ['Partner', 'Households', 'Beneficiaries ' + label, 'Livelihood', 'Endline done', 'Income added (Rs)', 'Advocacy beneficiaries', 'Received (people)', 'Received (benefits)', 'Value (Rs)']
+    + ['Partner', 'Households', 'Beneficiaries ' + label, 'Livelihood enrolled in ' + label, 'Endline done', 'Income added (Rs)', 'Advocacy beneficiaries', 'Received in ' + label + ' (people)', 'Received in ' + label + ' (benefits)', 'Value received in ' + label + ' (Rs)']
       .map(function (h, i) { return '<th style="' + th + (i ? '' : ';text-align:left') + '">' + h + '</th>'; }).join('')
     + '</tr></thead><tbody>' + parts.map(function (p) { return r(p); }).join('') + r(Object.assign({}, T, { name: 'Total (' + parts.length + ' partners)' }), true) + '</tbody></table></div>';
 }
@@ -46672,7 +46683,7 @@ function renderYearBook() {
   const today = _v292Day(), st = _v292Store(), card = 'background:#fff;border:1px solid var(--border,#E5E7EB);border-radius:12px;padding:16px 18px;margin-bottom:16px';
   const btn = function (txt, on, act, light) { return '<button ' + (on ? 'onclick="' + act + '"' : 'disabled') + ' style="border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;margin:4px 6px 4px 0;cursor:' + (on ? 'pointer' : 'default') + ';' + (!on ? 'background:#E5E7EB;color:#9CA3AF;border:none' : light ? 'background:#fff;color:#1E3A8A;border:1px solid #1E3A8A' : 'background:#1E3A8A;color:#fff;border:none') + '">' + txt + '</button>'; };
   let h = '<div id="v292-yb" style="max-width:1200px"><h2 style="margin:0 0 4px;color:#1E3A8A">Year Book</h2>'
-    + '<div style="color:#6B7280;font-size:13px;margin-bottom:14px">Closes a financial year (1 April - 31 March): the figures as they stand are saved as two files on this laptop. Nothing is written to the database and no record changes. The figures cover everything on file on the day of closing.</div>';
+    + '<div style="color:#6B7280;font-size:13px;margin-bottom:14px">Closes a financial year (1 April - 31 March): the figures as they stand are saved as two files on this laptop. Nothing is written to the database and no record changes. Each year counts the Livelihood households enrolled in it and the benefits received in it; a benefit received in another year counts in that year.</div>';
   _v292Years(today).slice().reverse().forEach(function (fy) {
     const c = st[fy.label], due = today >= fy.end, cur = !c && !due;
     h += '<div style="' + card + '"><div style="font-size:18px;font-weight:700;color:#1E3A8A">' + fy.label + ' <span style="font-size:13px;color:#6B7280;font-weight:400">1 April ' + fy.start.slice(0, 4) + ' - 31 March ' + fy.end.slice(0, 4) + '</span></div>';
@@ -46681,7 +46692,7 @@ function renderYearBook() {
         + _v292Tiles(c.tot, fy.label) + '<div style="margin-top:10px">' + btn('Download summary again', true, "_v292Again('" + fy.label + "','x')") + btn('Download full list again', true, "_v292Again('" + fy.label + "','z')") + '</div>'
         + _v292Table(c.parts, c.tot, fy.label);
     } else {
-      h += '<div style="margin-top:8px;font-size:14px">' + (cur ? 'Open. "Close year" can be pressed from <b>31 March ' + fy.end.slice(0, 4) + '</b> - best at the end of that day.' : (today > fy.end ? '<b style="color:#B45309">Not closed yet - closing now counts everything as it stands today (' + today + '), including changes after 31 March.</b>' : '<b>Today is 31 March - the year can be closed.</b>')) + '</div>'
+      h += '<div style="margin-top:8px;font-size:14px">' + (cur ? 'Open. "Close year" can be pressed from <b>31 March ' + fy.end.slice(0, 4) + '</b> - best at the end of that day.' : (today > fy.end ? '<b style="color:#B45309">Not closed yet - closing now counts this year\'s benefits and enrolments as they stand today (' + today + '); benefits received and Livelihood households enrolled after 31 March count in the next year.</b>' : '<b>Today is 31 March - the year can be closed.</b>')) + '</div>'
         + '<div style="margin-top:10px">' + btn('Close year ' + fy.label, due && !_v292Busy, "_v292Go('" + fy.label + "',false)") + (cur ? btn('Preview now (nothing saved)', !_v292Busy, "_v292Go('" + fy.label + "',true)", true) : '') + '</div>';
     }
     h += '<div id="v292-out-' + fy.label + '">' + (_v292Busy && _v292BusyY === fy.label ? '<div style="margin-top:10px;color:#1E3A8A;font-weight:600">Working… keep this page open.</div>' : '') + '</div></div>';
@@ -46716,7 +46727,7 @@ async function _v292Go(label, preview) {
     _v292Msg(label, '<div style="margin-top:10px;color:#1E3A8A;font-weight:600">Counting ' + _v261N(have) + ' households… then making the files (about a minute; keep this page open).</div>');
     const now = Date.now(), stamp = { day: _v292Day(now), text: new Date(now).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
     const recs = _loadDataRaw(), adv = _loadAdvRaw();   // review r1: the files are made from the SAME lists that were counted
-    const res = await _v292Count(recs, adv);
+    const res = await _v292Count(recs, adv, fy);
     const f = await _v292Files(res, fy, stamp, preview, recs, adv);
     const by = (currentUser() || {}).fullName || (currentUser() || {}).username || 'office';
     let out;
