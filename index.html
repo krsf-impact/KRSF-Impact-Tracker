@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.3-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.4-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,24 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.4-LIVE (2026-12-17 - Field Audit Report: one short card per household;
+  owner's choice of 17 Dec 2026).
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Nothing saved changes. Undo = re-upload index-V29.3-LIVE.html.
+    + OFFICE ONLY, Field Audit -> Report, household list only. Each visit is
+      one white card: rating dot, name (opens the household), ID, village,
+      date, Sheet button; "Our program" + extra income a year (green up,
+      red down, grey not filled; "N box blank = Rs 0" when a box was empty);
+      "Schemes - X of N confirmed" + the family's amount; red lines only for
+      a problem (rated red with the reason, not received, flags); photos.
+    + Partner figures, whole-family income and the auditor-vs-partner tables
+      are no longer on the list; they stay on the Sheet, which is unchanged.
+    + Partner summary boxes at the top, filters, every figure: unchanged.
+    + FIREBASE: 0 reads, 0 writes, every role. Switch off on one device:
+      localStorage _v294Off = '1' (list as V29.3).
+    + Tests: 117 files
+
   V29.3-LIVE (2026-12-16 - Year Book counts each financial year on its own;
   owner's rule of 15 Dec 2026).
 
@@ -4952,7 +4970,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.3-LIVE';
+const APP_VERSION = 'V29.4-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -47390,6 +47408,11 @@ var _V288_CSS = '.v8t{width:100%;border-collapse:separate;border-spacing:0 3px;f
   + '.v8v b{display:block;font-size:22px;line-height:1.1}.v8v span{font-size:11px;font-weight:700}.v8v .G{background:#DCFCE7;color:#166534}.v8v .Y{background:#FEF3C7;color:#92400E}.v8v .R{background:#FEE2E2;color:#991B1B}.v8v .o{opacity:.45}'
   + '.v8h{padding:10px 0;border-top:1px solid #E5E7EB}.v8h.r{border-left:5px solid #EF4444;padding-left:9px;background:#FFF7F7}'
   + '.v8bad{background:#FEE2E2;color:#991B1B;font-weight:700;font-size:12.5px;border-radius:8px;padding:5px 9px;margin-top:3px}.v8ok{color:#166534;font-weight:700;font-size:12.5px;padding:2px 9px}'
+  + '.v8h.v294{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:10px 16px;margin-bottom:10px;max-width:820px}.v8h.v294.r{border-left:1px solid #E5E7EB;padding-left:16px;background:#fff}'
+  + '.v294t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.v294m{font-size:12px;color:#6B7280;margin:1px 0 0 17px}'
+  + '.v294r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid #F0F1F3;font-size:14px}.v294k{color:#4B5563;min-width:0}'
+  + '.v294x{font-weight:700;white-space:nowrap;text-align:right}.v294x i{display:block;font-style:normal;font-weight:400;font-size:11px;color:#6B7280}'
+  + '.v294w{font-size:12.5px;color:#DC2626;padding-top:2px}'   // V29.4
   + '.v8d{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}.v8k{color:#1D4ED8;font-weight:700;cursor:pointer}';
 function _v288Css() { try { if (document.getElementById('v288-css')) return; const s = document.createElement('style'); s.id = 'v288-css'; s.textContent = _V288_CSS; document.head.appendChild(s); } catch (_) {} }
 // the extra-income cell: green up, grey at 0, red down; 'q' = the plain (app) look
@@ -47484,6 +47507,7 @@ function _v288Flags(v) {
 }
 function _v288Tog(p) { _v288Op = (_v288Op === p) ? '' : p; const el = document.getElementById('v283-log'); if (el) { _v290Stop(el); const y = _v290Y(el, p); el.innerHTML = _v283LogHtml(); _v290Keep(el, p, y); } }   // V29.0
 function _v288Hh(v, withP) {
+  if (_v294On()) return _v294Hh(v, withP);   // V29.4
   const col = v.rating === 'Green' ? '#22C55E' : v.rating === 'Yellow' ? '#F59E0B' : v.rating === 'Red' ? '#EF4444' : '#9CA3AF';
   let h = '<div class="v8h' + (v.rating === 'Red' ? ' r' : '') + '" data-v8="' + _v283E(v.bid) + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><div style="min-width:0"><i class="v8d" style="background:' + col + '"></i>'
     + '<span class="v8k" onclick="_v288Card(\'' + _v2610js(v.bid) + '\')">' + _v283E(v.name) + '</span> <span style="font-size:12px;color:#6B7280">' + _v283E([v.rating, v.bid, v.village, withP ? v.p : '', v.iv || _v283TypeName(v.t), _v283Day(v.at), v.auName].filter(Boolean).join(' · ')) + '</span></div>'
@@ -47493,6 +47517,43 @@ function _v288Hh(v, withP) {
   const why = _v288Flags(v);
   if (v.rating === 'Red') h += '<div class="v8bad">Rated red by the auditor' + (v.why ? ': ' + _v283E(v.why) : '') + '</div>';
   if (why.length) h += '<div style="font-size:12px;color:#991B1B;margin-top:3px">' + _v283E(why.join(' · ')) + '</div>';
+  const th = _v285Thumbs(v, 3); if (th) h += '<div style="margin-top:6px">' + th + '</div>';
+  return h + '</div>';
+}
+// V29.4 (owner, 17 Dec 2026): the households list as short cards - our program and its amount, schemes and their amount.
+// Every figure comes from the same helpers as the V29.3 tables; the Sheet keeps every detail. Kill: localStorage _v294Off = '1'.
+function _v294On() { try { return localStorage.getItem('_v294Off') !== '1'; } catch (_) { return true; } }
+function _v294Row(k, x, c, sub) {
+  return '<div class="v294r"><span class="v294k">' + k + '</span><span class="v294x" style="color:' + c + '">' + x + (sub ? '<i>' + sub + '</i>' : '') + '</span></div>';
+}
+function _v294Hh(v, withP) {
+  const E = _v283E, GR = '#6B7280';
+  const col = v.rating === 'Green' ? '#22C55E' : v.rating === 'Yellow' ? '#F59E0B' : v.rating === 'Red' ? '#EF4444' : '#9CA3AF';
+  let h = '<div class="v8h v294' + (v.rating === 'Red' ? ' r' : '') + '" data-v8="' + E(v.bid) + '"><div class="v294t"><div style="min-width:0"><i class="v8d" style="background:' + col + '"></i>'
+    + '<span class="v8k" onclick="_v288Card(\'' + _v2610js(v.bid) + '\')">' + E(v.name) + '</span>'
+    + '<div class="v294m">' + E([v.bid, v.village, withP ? v.p : '', _v283Day(v.at)].filter(Boolean).join(' · ')) + '</div></div>'
+    + '<button class="btn" style="font-size:11px;padding:3px 8px;white-space:nowrap" onclick="_v283Sheet(\'' + _v2610js(v.bid) + '\',\'' + _v2610js(v.id) + '\')">Sheet</button></div>';
+  if (v.t !== 'A') {
+    if (_v284OldInc(v)) {   // a visit typed on the V28.3 form: its own income figure, as the V29.3 table showed it
+      const au = _v288Rows(v)[1], d = typeof au.d === 'number' ? Math.round(au.d) : null;
+      const nw = (d == null && typeof au.a === 'number') ? _v288Rs(au.a) + ' now' : '';   // r2: income typed, no baseline
+      h += _v294Row('Income · earlier form', d != null ? _v288Sg(d) + ' a year' : nw || 'not filled', d == null || d === 0 ? GR : d < 0 ? '#DC2626' : '#16A34A', nw ? 'no baseline' : '');
+    } else {
+      const I = _v288Inc(v), nm = I.our.length ? I.our.map(function (r) { return r.k; }).join(', ') : (v.iv || 'Livelihood');
+      const d = (I.o.n && !I.o.half) ? Math.round(I.o.d) : null;
+      const sub = I.o.half ? _v289Lw() : (d != null && I.o.blank) ? I.o.blank + ' box' + (I.o.blank === 1 ? '' : 'es') + ' blank = ₹ 0' : '';
+      if (I.rows.length && !I.our.length) h += _v294Row('Our program', 'no row marked', GR, 'see the Sheet');   // r2: only family rows
+      else h += _v294Row('Our program · ' + E(nm), I.o.half ? 'incomplete' : d == null ? 'not filled' : _v288Sg(d) + ' a year', d == null || d === 0 ? GR : d < 0 ? '#DC2626' : '#16A34A', sub);
+    }
+  }
+  if (v.t !== 'L') { const s = _v288Sch(v); if (s.n) {
+    const full = s.conf && s.miss < s.conf;
+    h += _v294Row('Schemes · ' + s.conf + ' of ' + s.n + ' confirmed', !s.conf ? (s.no ? 'none confirmed' : 'not answered') : !full ? 'amount not filled' : _v288Rs(s.fam), full ? '#111827' : GR,
+      (full && s.miss ? s.miss + ' amount' + (s.miss === 1 ? '' : 's') + ' not filled' : '') + (s.un && (s.conf || s.no) ? (full && s.miss ? ' · ' : '') + s.un + ' not answered' : ''));
+  } }
+  const why = _v288Flags(v);
+  if (v.rating === 'Red') h += '<div class="v294w">Rated red by the auditor' + (v.why ? ': ' + E(v.why) : '') + '</div>';
+  if (why.length) h += '<div class="v294w">' + E(why.join(' · ')) + '</div>';
   const th = _v285Thumbs(v, 3); if (th) h += '<div style="margin-top:6px">' + th + '</div>';
   return h + '</div>';
 }
