@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.5-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.6-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,22 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.6-LIVE (2026-12-19 - Alerts & Flags removed for every login, to
+  make the office faster; owner 19 Dec 2026: "No one is using it").
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Nothing saved changes. Undo = re-upload index-V29.5-LIVE.html.
+    + EVERY LOGIN: the Alerts & Flags menu item, the phone More button,
+      the red badge and the coordinator bell are hidden; an old link to
+      Alerts opens the Dashboard (coordinators: their list). The alert
+      list is no longer built anywhere (badge, bell, office opening count).
+    + SPEED: office Dashboard after a save 5.8 s -> 4.7 s; other screens
+      equal. Every figure identical (164 of 164); no counting rule changed.
+    + FIREBASE: 0 reads, 0 writes, every role (Alerts never read Firebase).
+    + Switch back on one device: localStorage _v296Off = '1' + reload =
+      Alerts exactly as V29.5.
+    + Tests: 117 files
+
   V29.5-LIVE (2026-12-19 - Admin -> Archive: choose a group and Preview it;
   nothing moves yet; owner's choice of 18 Dec 2026).
 
@@ -817,6 +833,8 @@ html,body{height:100%;font-family:var(--font);background:#EEF2F7;color:var(--tex
 .nav-btn.active{background:rgba(255,255,255,0.1);color:#fff;border-left-color:#60A5FA}
 .nav-btn svg{width:15px;height:15px;flex-shrink:0;opacity:.75}
 .badge-alert{margin-left:auto;background:#EF4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;line-height:1.6}
+/* V29.6: Alerts & Flags removed - every way in hidden (kill switch: localStorage _v296Off=1 puts class v296off on <html>) */
+html:not(.v296off) .nav-btn[data-v="alerts"],html:not(.v296off) #mob-nav-alerts,html:not(.v296off) #v296-mob-al,html:not(.v296off) #coord-alerts-btn{display:none !important}
 .sidebar-foot{padding:12px 18px;border-top:1px solid rgba(255,255,255,0.08);font-size:11px;color:rgba(255,255,255,0.35)}
 
 /* ── Main ─────────────────────────────────────────────────────── */
@@ -4489,7 +4507,7 @@ body.v290c[data-shell="coord"] .drawer.open{animation:v272Slide .24s cubic-bezie
     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
     <span>Field Map</span>
   </button>
-  <button class="mob-sheet-btn" onclick="closeMobMoreSheet();mobNav('alerts')">
+  <button class="mob-sheet-btn" id="v296-mob-al" onclick="closeMobMoreSheet();mobNav('alerts')">
     <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
     <span>Alerts &amp; Flags</span>
   </button>
@@ -4954,7 +4972,12 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.5-LIVE';
+const APP_VERSION = 'V29.6-LIVE';
+// V29.6: Alerts & Flags removed (owner 19 Dec 2026). The alert list is never built and nothing links to it.
+// Kill switch per device: localStorage _v296Off = '1' + reload = V29.5 exactly (menu, bell, badge, screen).
+const _V296_OFF = (function () { try { return localStorage.getItem('_v296Off') === '1'; } catch (_) { return false; } })();
+function _v296On() { return !_V296_OFF; }
+try { if (_V296_OFF) document.documentElement.classList.add('v296off'); } catch (_) {}
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -26212,6 +26235,11 @@ function _getAlertsInner() {
   return alerts;
 }
 function updateAlertBadge() {
+  if (_v296On()) {   // V29.6: Alerts removed - no badge, and the alert list is never built
+    try { const b = document.getElementById('alert-badge'); if (b) b.style.display = 'none'; } catch (_) {}
+    try { const m = document.getElementById('mob-alert-badge'); if (m) m.style.display = 'none'; } catch (_) {}
+    return;
+  }
   // Compute count once and update both desktop and mobile badges in the same
   // tick. Previous implementation used a setTimeout that re-read textContent
   // 50ms later, which was fragile: the mobile badge could see a stale value
@@ -37312,6 +37340,10 @@ function _v272Mark() {
   setTimeout(function () { kids.forEach(function (k) { k.classList.remove('v272-in'); }); }, 700);
 }
 window.nav=function(v){
+  if (v === 'alerts' && _v296On()) {   // V29.6: Alerts removed - coordinators to their list, everyone else to the Dashboard
+    const _m6 = (typeof currentUser === 'function') ? currentUser() : null;
+    v = (_m6 && _m6.role === 'coordinator') ? 'beneficiaries' : 'dashboard';
+  }
   // Guard admin routes — non-admins get bounced to dashboard
   if (v.startsWith('admin_') && !isAdmin()) { v = 'dashboard'; }
   // Guard coordinator routes — coordinators can only visit 'beneficiaries'.
@@ -46239,7 +46271,7 @@ async function _v283Count(why) {
       if (!(await same())) continue;
       _v224DashStep(2, A, list, advLatest);
       if (!(await same())) continue;
-      try { getAlerts(); } catch (_) {}
+      if (!_v296On()) { try { getAlerts(); } catch (_) {} }   // V29.6: no alert list to prepare
       if (!(await same())) continue;
       _v283Pre = { k: k, t: Date.now(), A: A, adv: advLatest, n: list.length, f: list[0], l: list[list.length - 1] };
       ok = true;
@@ -51383,6 +51415,7 @@ function _coordUpdateAlertBadge() {
   try {
     const badge = document.getElementById('coord-alert-badge');
     if (!badge) return;
+    if (_v296On()) { badge.style.display = 'none'; return; }   // V29.6: Alerts removed
     const alerts = getAlerts();
     const active = alerts.filter(a => a.type === 'red' || a.type === 'amber').length;
     if (active > 0) {
