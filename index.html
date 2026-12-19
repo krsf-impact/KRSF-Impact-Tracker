@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.4-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.5-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,28 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.5-LIVE (2026-12-19 - Admin -> Archive: choose a group and Preview it;
+  nothing moves yet; owner's choice of 18 Dec 2026).
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Nothing saved changes. Undo = re-upload index-V29.4-LIVE.html.
+    + OFFICE ONLY, laptop menu Admin -> Archive. Choose: partner, programme
+      (Livelihood / Advocacy / both), enrolled before a date, Finished,
+      Need to Apply older than N days, Applied waiting longer than N days,
+      leave out households edited in the last N days (default 7), "move
+      anyway". Preview counts; Download gives the list as a file.
+    + EACH HOUSEHOLD IS JUDGED ON ITS OWN RECORD (owner 18 Dec); a family
+      head and member may fall on different sides.
+    + Five boxes: would move, would stay, and why they stay (something
+      still open / edited lately / outside the choice); the reasons add up
+      to "would stay". Table per partner. Refused until "All
+      records loaded"; warns if the laptop's list is short or changed after
+      the count.
+    + NO ARCHIVE BUTTON YET: no record changes, nothing stored on the laptop.
+    + FIREBASE: 0 reads, 0 writes, every role. Switch off on one device:
+      localStorage _v295Off = '1' (menu item hidden).
+    + Tests: 117 files
+
   V29.4-LIVE (2026-12-17 - Field Audit Report: one short card per household;
   owner's choice of 17 Dec 2026).
 
@@ -622,49 +644,6 @@
       (4) the next evening press each Update once more: a phone or partner
       that saved from an older copy may have put a blank back, and only
       such rows are written again.
-
-  V27.8-LIVE (2026-11-20 - i Khedut benefits clean-up; contains V27.7).
-
-    + Advocacy Management -> "Audit Scheme Names" (office only) has a new
-      part, "i Khedut remarks", made like the scheme-name audit above it:
-      one line per old i Khedut remark with Rows, Benefits Received, the
-      suggested benefit (V27.7's 32 names; pre-selected only when the
-      match is clear, e.g. "sagardan" -> Cattle feed) and a Fix button for
-      that line. A search box filters the lines. Fix + confirm puts the
-      short English name in front of the WHOLE old remark ("sagardan 2
-      bag" -> "Cattle feed · sagardan 2 bag"; owner, 21 Nov: no word is
-      ever taken out, so the meaning cannot change). Nothing changes
-      without a Fix on a line.
-    + Only the Remarks text changes: status, amount, dates and every other
-      field stay as they are. Rows with the same old text in one record
-      move together, and a text whose new name the household already has
-      is left alone, so no two rows ever merge and every count, amount and
-      report stays the same. Rows with no remark are not touched.
-    + Each record is changed in one step on the database (as the scheme
-      name Fix), so a change made meanwhile is kept. Partners', donors',
-      team leaders' and coordinators' phones get the changed records on
-      their next Refresh. The change history notes each Fix, and a list of
-      every change (household, old, new) is saved to the office computer.
-    + A scheme change waiting on a coordinator's phone (no signal) that
-      was made before the Fix lands on the renamed row when it sends,
-      not as a second row (i Khedut rows only). A change waiting on a
-      phone still on V27.7 or older cannot be told from a new row: run
-      the Fix only after coordinators are on V27.8 (Admin -> Users ->
-      Login adoption -> Versions in use) and their waiting changes have
-      gone out.
-    + A household with more than one scheme record is left alone (10 Nov
-      data: none). Remarks naming several benefits get no suggestion. A
-      result over 200 letters is left alone (longest old remark: 85).
-    + Firebase: opening reads nothing new. Writes only when Fix is pressed:
-      measured on the 10 Nov data, fixing all groups (1,866 rows in 1,360
-      records) = 0.78 MB written once; partners, donors and team leaders
-      download 3.0 MB once in total on their next Refresh; each of the 71
-      coordinators touched downloads its own list once at its next check
-      (~40 MB in all, at most 1.5 MB a phone) - ~44 MB once in total
-      (owner accepted this, 21 Nov). Do every Fix in ONE evening: a phone
-      touched on two days downloads twice. Nothing daily.
-    + Kill switch per device (localStorage, then reload): _v278Off = '1'
-      (the new part is hidden).
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -3771,6 +3750,11 @@ body.v290c[data-shell="coord"] .drawer.open{animation:v272Slide .24s cubic-bezie
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2.5h8.5a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 1 3 12zM3 12a1.5 1.5 0 0 1 1.5-1.5H13M6 5.5h4"/></svg>
       Year Book
     </button>
+    <!-- V29.5: Archive (choose + preview only). Admin only. -->
+    <button data-admin-only class="nav-btn" data-v="admin_archive" onclick="nav('admin_archive')" style="display:none">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v3H2zM3 6v7h10V6M6.5 9h3"/></svg>
+      Archive
+    </button>
     <!-- V310-S3: Photo migration entry point. Admin only. One-shot tool to
          move existing base64 photos to Firebase Storage. -->
     <button data-admin-only data-sidebar-hidden="true" class="nav-btn" data-v="admin_photo_migration" onclick="nav('admin_photo_migration')" style="display:none">
@@ -4970,7 +4954,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.4-LIVE';
+const APP_VERSION = 'V29.5-LIVE';
 
 // ── V13.1: dates are IST, not UTC ──────────────────────────────────────────
 // Every date in this app was stamped with new Date().toISOString(), which is
@@ -36992,7 +36976,7 @@ function renderReports() {
 }
 
 // ── Nav ───────────────────────────────────────────────────────────────────
-const _navRoutes_v32={admin_field_audit:renderFieldAudit,admin_yearbook:renderYearBook,reports:renderReports,dashboard:renderDashboard,beneficiaries:renderAllBeneficiaries,list:renderLivelihood,ngo:renderNGO,alerts:renderAlerts,map:renderMap,integrated:renderIntegrated,advocacy:renderAdvocacy,admin_partners:renderAdminPartners,admin_users:renderAdminUsers,admin_livelihoods:renderAdminLivelihoods,admin_schemes:renderAdminSchemes,admin_audit:renderAdminAuditLog,admin_import:renderAdminImport,admin_photo_migration:renderAdminPhotoMigration,admin_advocacy_backfill:renderAdminAdvocacyBackfill,admin_dedup_ids:renderAdminDedupIds,admin_delete_dupes:renderAdminDeleteDupes,admin_scheme_rename:renderAdminSchemeRename,admin_user_import:renderAdminUserImport,admin_partner_stamps:renderAdminStampFix,admin_scheme_owners:renderAdminSchemeOwners,admin_date_fix:renderAdminDateFix,admin_partner_move:renderAdminPartnerMove,admin_bandwidth:renderAdminBandwidth};
+const _navRoutes_v32={admin_field_audit:renderFieldAudit,admin_yearbook:renderYearBook,admin_archive:renderArchive,reports:renderReports,dashboard:renderDashboard,beneficiaries:renderAllBeneficiaries,list:renderLivelihood,ngo:renderNGO,alerts:renderAlerts,map:renderMap,integrated:renderIntegrated,advocacy:renderAdvocacy,admin_partners:renderAdminPartners,admin_users:renderAdminUsers,admin_livelihoods:renderAdminLivelihoods,admin_schemes:renderAdminSchemes,admin_audit:renderAdminAuditLog,admin_import:renderAdminImport,admin_photo_migration:renderAdminPhotoMigration,admin_advocacy_backfill:renderAdminAdvocacyBackfill,admin_dedup_ids:renderAdminDedupIds,admin_delete_dupes:renderAdminDeleteDupes,admin_scheme_rename:renderAdminSchemeRename,admin_user_import:renderAdminUserImport,admin_partner_stamps:renderAdminStampFix,admin_scheme_owners:renderAdminSchemeOwners,admin_date_fix:renderAdminDateFix,admin_partner_move:renderAdminPartnerMove,admin_bandwidth:renderAdminBandwidth};
 
 // ── V357: tab-render cache (admin Lite Mode) ──────────────────────────────
 // Memoises each _navRoutes_v32 renderer's output keyed on
@@ -37194,7 +37178,7 @@ function _v361LoadingSkeleton(viewName) {
 // HTML is a decision about a file that is no longer loaded - a replayed
 // preview would offer to create accounts that already exist. The cache is
 // enabled for admins only, which is exactly who reaches this screen.
-const _v357NeverCache = new Set(['map', 'admin_user_import', 'admin_field_audit', 'admin_yearbook']);   // V28.3: drawn in two steps (the log arrives later); V29.2: Year Book draws its own results
+const _v357NeverCache = new Set(['map', 'admin_user_import', 'admin_field_audit', 'admin_yearbook', 'admin_archive']);   // V28.3: drawn in two steps (the log arrives later); V29.2: Year Book draws its own results
 
 function _v357WrapRoute(view, originalFn) {
   const wrapped = function() {
@@ -37387,12 +37371,12 @@ window.nav=function(v){
   const mobMap=(_mobUser&&_mobUser.role==='admin')
     ? {dashboard:'dashboard',beneficiaries:'beneficiaries',advocacy:'advocacy',list:'livelihood',integrated:'livelihood',
        map:'more',alerts:'more',ngo:'more',admin_partners:'more',admin_users:'more',admin_livelihoods:'more',
-       admin_schemes:'more',admin_import:'more',admin_audit:'more',admin_bandwidth:'more',admin_field_audit:'more',admin_yearbook:'more'}
+       admin_schemes:'more',admin_import:'more',admin_audit:'more',admin_bandwidth:'more',admin_field_audit:'more',admin_yearbook:'more',admin_archive:'more'}
     : {dashboard:'dashboard',list:'list',beneficiaries:'list',advocacy:'list',integrated:'list',map:'map',alerts:'alerts',ngo:'ngo'};
   const mobKey=mobMap[v];
   document.querySelectorAll('.mob-nav-item').forEach(b=>b.classList.remove('active'));
   if (mobKey) { const mb=document.getElementById('mob-nav-'+mobKey); if(mb)mb.classList.add('active'); }
-  const titles={dashboard:'Dashboard',beneficiaries:'All Beneficiaries',list:'Livelihood',ngo:'NGO Partners',alerts:'Alerts & Flags',map:'Field Map',integrated:'Integrated View',advocacy:'Advocacy',admin_partners:'Partner Management',admin_users:'User Management',admin_livelihoods:'Livelihood Management',admin_schemes:'Advocacy Management',admin_audit:'Audit Log',admin_partner_move:'Move Records Between Partners',admin_bandwidth:'Bandwidth Usage',admin_field_audit:'Field Audit',admin_yearbook:'Year Book',reports:'Reports',admin_import:'Import Data',admin_photo_migration:'Photo Migration',admin_advocacy_backfill:'Advocacy Backfill',admin_dedup_ids:'Duplicate IDs',admin_delete_dupes:'Delete Duplicates',admin_scheme_rename:'Rename a Scheme',admin_user_import:'Import Users',admin_partner_stamps:'Scheme Records by Partner',admin_scheme_owners:'Scheme Records by Coordinator',admin_date_fix:'Dates Saved as Numbers'};
+  const titles={dashboard:'Dashboard',beneficiaries:'All Beneficiaries',list:'Livelihood',ngo:'NGO Partners',alerts:'Alerts & Flags',map:'Field Map',integrated:'Integrated View',advocacy:'Advocacy',admin_partners:'Partner Management',admin_users:'User Management',admin_livelihoods:'Livelihood Management',admin_schemes:'Advocacy Management',admin_audit:'Audit Log',admin_partner_move:'Move Records Between Partners',admin_bandwidth:'Bandwidth Usage',admin_field_audit:'Field Audit',admin_yearbook:'Year Book',admin_archive:'Archive',reports:'Reports',admin_import:'Import Data',admin_photo_migration:'Photo Migration',admin_advocacy_backfill:'Advocacy Backfill',admin_dedup_ids:'Duplicate IDs',admin_delete_dupes:'Delete Duplicates',admin_scheme_rename:'Rename a Scheme',admin_user_import:'Import Users',admin_partner_stamps:'Scheme Records by Partner',admin_scheme_owners:'Scheme Records by Coordinator',admin_date_fix:'Dates Saved as Numbers'};
   // For NGO logins the "ngo" page shows their team (FCs), not partners — retitle.
   const _navUser = (typeof currentUser === 'function') ? currentUser() : null;
   if (v === 'ngo' && _navUser && (_navUser.role === 'ngo' || _navUser.role === 'scopedViewerByFc')) titles.ngo = 'Team Report';
@@ -46777,6 +46761,283 @@ async function _v292Again(label, k) {
   let f = null; try { f = await _v292Get(label); } catch (_) {}
   if (!f) { toast('The files of ' + label + ' are not kept on this laptop - use the copies saved when the year was closed.', 'error'); return; }
   if (k === 'x') _v292Save(f.xlsx, f.xName); else _v292Save(f.zip, f.zName);
+}
+// ═══════════════════════════════════════════════════════════════════════════
+// V29.5 (owner, 18 Dec 2026): ARCHIVE, STEP 1 - CHOOSE AND PREVIEW ONLY. Admin -> Archive (office login).
+// The office chooses who would go to the store room (partner, programme, enrolled before, Finished / Need to Apply
+// older than N days / Applied and waiting older than N days) and the page COUNTS it from what this laptop already
+// holds, with the list as a file. NOTHING MOVES: no record is changed, nothing is written to or read from
+// Firebase, nothing is kept on the laptop. The Archive button itself comes in a later version
+// (_specs/year-change/BUILD-PLAN.md). Rules agreed with the owner (18 Dec): the whole household, never half; a
+// household with anything still open stays unless "move anyway" is ticked; a household edited in the last N days
+// (default 7) stays. EACH HOUSEHOLD IS JUDGED ON ITS OWN RECORD (owner, 18 Dec: "each individual is separate") -
+// a family (headId) is NOT kept together: a finished head may move while a member with an open line stays.
+// (The together-or-not-at-all version is kept as v295-fns.r9.js.) Counting uses the app's own helpers only
+// (_advLatestRowsAll, _advNormStatus, _v19IsLivelihood, _v19HasEndline, _rptStampOk). The time is the server's; the
+// result keeps only the ids (the file is built from the records as they stand when Download is pressed). "Need to Apply older than N days" is
+// counted from the enrolment date (a scheme line carries no date for it); "Applied" from the line's applied date,
+// else the enrolment date. Kill switch per device: localStorage _v295Off = '1'.
+// ═══════════════════════════════════════════════════════════════════════════
+var _v295Sel = null, _v295Res = null, _v295Busy = false, _v295Filing = false, _v295Names = [], _v295Note = '', _v295Uid = '';
+function _v295On() { try { return localStorage.getItem('_v295Off') !== '1'; } catch (_) { return true; } }
+function _v295Def() { return { all: true, parts: [], prog: 'both', before: '', fin: true, nta: false, ntaT: '90', app: false, appT: '180', quietT: '7', anyway: false }; }
+function _v295Age(d, now) {   // days since a YYYY-MM-DD date; anything else (no date, another shape, 31 February) has no age
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?!\d)/.exec(String(d || '')); if (!m) return null;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), x = new Date(t);
+  return (x.getUTCMonth() !== +m[2] - 1 || x.getUTCDate() !== +m[3]) ? null : (now - t) / 864e5;
+}
+// OUTSIDE the choice? p = other partner; d / g = enrolled later / other programme - each household's own
+function _v295Scope(b, rows, sel) {
+  if (sel.before && !(_v295Age(b.enrollDate, 0) != null && String(b.enrollDate).slice(0, 10) < sel.before)) return 'd';   // only a real calendar date can be "before"
+  if (sel.prog === 'liv' && !_v19IsLivelihood(b)) return 'g';
+  if (sel.prog === 'adv' && !rows.length) return 'g';
+  return '';
+}
+// why ONE household inside the choice still stays ('' = it may move): q = edited lately; l/n/a/x/u = something on it
+// is still open (or its status is not ticked)
+function _v295Why(b, rows, last, sel, now) {
+  if (sel.quiet > 0 && last > now - sel.quiet * 864e5) return 'q';
+  if (sel.anyway) return '';
+  const liv = _v19IsLivelihood(b);
+  if (liv && !_v19HasEndline(b)) return 'l';
+  if (liv && !sel.fin) return 'u';
+  if (!liv && !rows.length) return 'x';
+  const age = _v295Age(b.enrollDate, now);
+  for (let i = 0; i < rows.length; i++) {
+    const s = _advNormStatus(rows[i]);
+    if (s === 'Benefits Received' || s === 'Rejected') { if (!sel.fin) return 'u'; }
+    else if (s === 'Need to Apply') { if (!sel.nta || age == null || age <= sel.ntaDays) return 'n'; }
+    else {
+      const d = _v295Age(_rptStampOk(rows[i]._aAt), now), e = d == null ? age : d;   // the applied date as every other screen reads it
+      if (!sel.app || e == null || e <= sel.appDays) return 'a';
+    }
+  }
+  return '';
+}
+function _v295Stamp(v) { if (v == null || v === '') return 0; const n = Number(v); return n > 0 ? n : Infinity; }   // a stamp that cannot be read counts as "edited now"
+function _v295Sig(recs, adv) {   // a fingerprint of the two lists: how many, and the sum of every edit time. Any save or arriving record moves it; a plain redraw does not.
+  let x = 0;
+  const add = function (v) { const t = Number(v); if (t > 0 && isFinite(t)) x = (x + t) % 1e15; };
+  for (let i = 0; i < recs.length; i++) if (recs[i]) add(recs[i]._lastEditedAt);
+  for (let i = 0; i < adv.length; i++) if (adv[i]) add(adv[i]._lastEditedAt);
+  return recs.length + '|' + adv.length + '|' + x;
+}
+async function _v295Count(records, advRecords, sel, now) {
+  const CH = 8000, rowsBy = new Map(), last = new Map(), byP = Object.create(null);
+  const all = _advLatestRowsAll(advRecords);
+  for (let i = 0; i < all.length; i++) {
+    if (i > 0 && i % CH === 0) await _v400Yield();
+    const r = all[i];
+    if (!r || !r.scheme || r._deleted) continue;
+    const a = rowsBy.get(r.__bid); if (a) a.push(r); else rowsBy.set(r.__bid, [r]);
+  }
+  for (let i = 0; i < advRecords.length; i++) {
+    const a = advRecords[i]; if (!a || !a.bid) continue;
+    const t = _v295Stamp(a._lastEditedAt); if (t > (last.get(a.bid) || 0)) last.set(a.bid, t);
+  }
+  const NONE = [], byId = new Map();
+  for (let i = 0; i < records.length; i++) { const b = records[i]; if (b && b.id) byId.set(b.id, b); }
+  const tot = { hh: 0, move: 0, out: 0, open: 0, quiet: 0 }, list = [];
+  for (let i = 0; i < records.length; i++) {
+    if (i > 0 && i % 4000 === 0) await _v400Yield();
+    const b = records[i];
+    if (!b || !b.id || byId.get(b.id) !== b) continue;   // a second record under one id is not counted twice
+    const rows = rowsBy.get(b.id) || NONE, pn = b.ngo || '(no partner)', p = byP[pn] || (byP[pn] = { name: pn, hh: 0, move: 0 });
+    let w = (!sel.all && sel.parts.indexOf(pn) < 0) ? 'p' : _v295Scope(b, rows, sel);
+    if (!w) w = _v295Why(b, rows, Math.max(_v295Stamp(b._lastEditedAt), last.get(b.id) || 0), sel, now);
+    p.hh++; tot.hh++;
+    if (!w) { p.move++; tot.move++; list.push(b.id); }
+    else if (w === 'p' || w === 'd' || w === 'g') tot.out++; else if (w === 'q') tot.quiet++; else tot.open++;
+  }
+  if (tot.move + tot.out + tot.open + tot.quiet !== tot.hh) throw new Error('the boxes do not add up');
+  const parts = Object.keys(byP).map(function (k) { return byP[k]; }).sort(function (a, b) { return b.move - a.move || b.hh - a.hh || (a.name < b.name ? -1 : 1); });
+  if (parts.reduce(function (s, p) { return s + p.move; }, 0) !== tot.move) throw new Error('partner rows do not add up');
+  return { tot: tot, parts: parts, list: list };   // list = ids only: nothing big is kept after the count
+}
+function _v295Text(sel) {   // the choice in words
+  const t = [];
+  if (sel.anyway) t.push('every household in the choice (move anyway)');
+  else {
+    if (sel.fin) t.push('Finished');
+    if (sel.nta) t.push('Need to Apply older than ' + sel.ntaDays + ' days');
+    if (sel.app) t.push('Applied and waiting older than ' + sel.appDays + ' days');
+  }
+  return (sel.all ? 'All partners' : sel.parts.length + ' partner' + (sel.parts.length === 1 ? '' : 's')) + ' · '
+    + (sel.prog === 'liv' ? 'Livelihood' : sel.prog === 'adv' ? 'Advocacy' : 'Both programmes')
+    + (sel.before ? ' · enrolled before ' + sel.before : '') + ' · ' + t.join(' + ')
+    + (sel.quiet > 0 ? ' · not edited in the last ' + sel.quiet + ' days' : '');
+}
+function _v295PartnerNames() {
+  const recs = _loadDataRaw(), s = Object.create(null);
+  for (let i = 0; i < recs.length; i++) { const b = recs[i]; if (b && b.id) s[b.ngo || '(no partner)'] = 1; }
+  if (_v295Sel && _v295Sel.parts) _v295Sel.parts.forEach(function (nm) { s[nm] = 1; });   // a ticked partner stays listed even while none of its households is on the laptop
+  _v295Names = Object.keys(s).sort(function (a, b) { const x = a.toLowerCase(), y = b.toLowerCase(); return x < y ? -1 : x > y ? 1 : a < b ? -1 : 1; });
+  return _v295Names;
+}
+function _v295Grab() {   // what is on the form now -> _v295Sel, exactly as typed (no checking). False when the form is not on screen.
+  const g = function (id) { return document.getElementById(id); };
+  if (!g('v295-all') || !g('v295-quiet')) return false;
+  const sel = _v295Def();
+  sel.all = !!g('v295-all').checked;
+  sel.parts = [];
+  document.querySelectorAll('#v295-arch input[data-p]').forEach(function (c) { if (c.checked) sel.parts.push(c.getAttribute('data-p')); });   // the name is on the box itself
+  sel.prog = ['both', 'liv', 'adv'].indexOf(g('v295-prog').value) >= 0 ? g('v295-prog').value : 'both';
+  sel.before = String(g('v295-before').value || '').trim();
+  sel.fin = !!g('v295-fin').checked; sel.nta = !!g('v295-nta').checked; sel.app = !!g('v295-app').checked;
+  sel.anyway = !!g('v295-any').checked;
+  sel.ntaT = String(g('v295-ntad').value).trim().slice(0, 8); sel.appT = String(g('v295-appd').value).trim().slice(0, 8); sel.quietT = String(g('v295-quiet').value).trim().slice(0, 8);
+  _v295Sel = sel;
+  return true;
+}
+function _v295Read() {   // the form -> a checked choice with numbers; { err } when something is wrong
+  if (!_v295Grab()) return { err: 'The page is not ready - open Archive again.' };
+  const sel = JSON.parse(JSON.stringify(_v295Sel)), bad = [];
+  const num = function (t, what) { if (!/^\d{1,4}$/.test(t)) { bad.push(what + ': type a whole number of days (0 to 9999).'); return 0; } return +t; };
+  sel.ntaDays = (sel.nta && !sel.anyway) ? num(sel.ntaT, 'Need to Apply') : 0;   // a box that is not used is not checked
+  sel.appDays = (sel.app && !sel.anyway) ? num(sel.appT, 'Applied and waiting') : 0;
+  sel.quiet = num(sel.quietT, 'Not edited in the last');
+  if (bad.length) return { err: bad[0] };
+  const bx = document.getElementById('v295-before');
+  if ((bx && bx.validity && bx.validity.badInput) || (sel.before && !/^\d{4}-\d{2}-\d{2}$/.test(sel.before))) return { err: 'Enrolled before: choose a date from the calendar, or leave it empty.' };
+  if (!sel.all && !sel.parts.length) return { err: 'Tick at least one partner, or tick "All partners".' };
+  if (!sel.fin && !sel.nta && !sel.app && !sel.anyway) return { err: 'Tick at least one status (Finished, Need to Apply, Applied and waiting).' };
+  return { sel: sel };
+}
+function _v295All(on) {
+  document.querySelectorAll('#v295-arch input[data-p]').forEach(function (c) { c.disabled = !!on; });
+}
+function renderArchive() {
+  const el = document.getElementById('content'); if (!el) return;
+  const u = currentUser();
+  if (!u || u.role !== 'admin' || !_v295On()) {   // this page never shows one login's choice or count to another (they stay in memory until an office login opens Archive, or the tab closes)
+    _v295Sel = null; _v295Res = null; _v295Note = ''; _v295Uid = '';
+    el.innerHTML = '<div class="empty" style="padding:48px 0">' + (u && u.role === 'admin' ? 'Archive is switched off on this laptop.' : 'Archive is for the office login.') + '</div>'; return;
+  }
+  const mine = _v295Uid === u.userId;
+  if (!mine) { _v295Sel = null; _v295Res = null; _v295Note = ''; _v295Uid = u.userId; }   // another office login starts clean
+  const was = _v295Names.join('\u001f'), had = mine && !!document.getElementById('v295-arch') && _v295Grab();   // what is typed is kept
+  const sel = _v295Sel || (_v295Sel = _v295Def()), N = _v261N, names = _v295PartnerNames();
+  if (_v295Res && _v295Res.uid !== u.userId) _v295Res = null;
+  const keep = had && names.join('\u001f') === was;   // review 2: a redraw by the app (Refresh, hourly update) leaves the form itself alone - the caret, an open calendar and the scroll stay
+  const card = 'background:#fff;border:1px solid var(--border,#E5E7EB);border-radius:12px;padding:16px 18px;margin-bottom:16px';
+  const lab = 'display:block;font-size:12px;color:#475569;margin-bottom:4px', inp = 'border:1px solid #CBD5E1;border-radius:8px;padding:7px 9px;font-size:14px;background:#fff';
+  const ck = function (id, on, txt, extra) { return '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px;flex-wrap:wrap"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + (extra || '') + '> ' + txt + '</label>'; };
+  const days = function (id, v) { return '<input id="' + id + '" type="text" inputmode="numeric" maxlength="4" value="' + escHtml(v) + '" style="' + inp + ';width:64px;text-align:center;padding:4px 6px">'; };
+  let h = '<div id="v295-arch" onchange="_v295Grab()" oninput="_v295Grab()" style="max-width:1100px"><h2 style="margin:0 0 4px;color:#1E3A8A">Archive</h2>'
+    + '<div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px"><b>Preview only.</b> This page counts who would go to the store room. Nothing moves, no record changes and nothing is written to the database. The Archive button comes in a later version.</div>';
+  h += '<div style="' + card + '"><div style="font-size:16px;font-weight:700;color:#1E3A8A;margin-bottom:10px">1. Choose who to archive</div>'
+    + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px">'
+    + '<div><span style="' + lab + '">Partner</span>' + ck('v295-all', sel.all, '<b>All partners</b>', ' onchange="_v295All(this.checked)"')
+    + '<div style="max-height:170px;overflow:auto;border:1px solid #E5E7EB;border-radius:8px;padding:4px 10px">'
+    + names.map(function (nm, i) { return ck('v295-p-' + i, sel.parts.indexOf(nm) >= 0, escHtml(nm), ' data-p="' + escHtml(nm) + '"' + (sel.all ? ' disabled' : '')); }).join('') + '</div></div>'
+    + '<div><span style="' + lab + '">Programme</span><select id="v295-prog" style="' + inp + ';width:100%">'
+    + [['both', 'Both'], ['liv', 'Livelihood'], ['adv', 'Advocacy']].map(function (o) { return '<option value="' + o[0] + '"' + (sel.prog === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
+    + '<span style="' + lab + ';margin-top:12px">Enrolled before (empty = any date)</span><input id="v295-before" type="date" value="' + escHtml(sel.before) + '" style="' + inp + ';width:100%"></div>'
+    + '<div><span style="' + lab + '">Status</span>'
+    + ck('v295-fin', sel.fin, 'Finished (all received or rejected, endline done)')
+    + ck('v295-nta', sel.nta, 'Need to Apply, older than ' + days('v295-ntad', sel.ntaT) + ' days')
+    + ck('v295-app', sel.app, 'Applied and waiting, older than ' + days('v295-appd', sel.appT) + ' days')
+    + '<div style="font-size:12px;color:#6B7280">"Need to Apply" days are counted from the enrolment date.</div></div></div>'
+    + '<div style="border-top:1px solid #E5E7EB;margin-top:12px;padding-top:8px">'
+    + '<div style="margin:6px 0;font-size:14px">Leave out households edited in the last ' + days('v295-quiet', sel.quietT) + ' days (0 = no such rule)</div>'
+    + ck('v295-any', sel.anyway, 'Move anyway, even if something on the household is still open')
+    + '</div><div style="margin-top:10px"><button id="v295-go" onclick="_v295Go()"' + (_v295Busy || _v295Filing ? ' disabled' : '') + ' style="border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;border:none;cursor:pointer;background:' + (_v295Busy || _v295Filing ? '#E5E7EB;color:#9CA3AF' : '#1E3A8A;color:#fff') + '">Preview</button>'
+    + '<span id="v295-msg" style="margin-left:12px;font-size:13px;font-weight:600;color:#B91C1C">' + escHtml(_v295Note) + '</span></div></div>';
+  let o = '';
+  if (_v295Busy) o += '<div style="' + card + ';color:#1E3A8A;font-weight:600">Counting… keep this page open.</div>';
+  else if (_v295Res) {
+    const R = _v295Res, T = R.tot;
+    const box = function (bg, k, v, s) { return '<div style="background:' + bg + ';border-radius:12px;padding:12px"><div style="font-size:12px;color:#475569">' + k + '</div><div style="font-size:22px;font-weight:700;margin-top:4px">' + N(v) + '</div><div style="font-size:12px;color:#475569">' + s + '</div></div>'; };
+    const td = 'padding:6px 10px;border-bottom:1px solid #EEF2F7;text-align:right;font-size:13px';
+    o += '<div style="' + card + '"><div style="font-size:16px;font-weight:700;color:#1E3A8A">2. Preview <span style="font-size:13px;color:#6B7280;font-weight:400">(nothing has moved) · counted ' + escHtml(R.at) + '</span></div>'
+      + '<div style="font-size:13px;color:#475569;margin:4px 0 10px">' + escHtml(R.text) + '</div>'
+      + (R.short ? '<div id="v295-short" style="background:#FEF3C7;border:1px solid #F59E0B;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600;color:#92400E;margin-bottom:10px">This laptop holds ' + N(R.short[0]) + ' households but the office figures say ' + N(R.short[1]) + '. This count and its list are SHORT - use Refresh, wait for "All records loaded" and press Preview again.</div>' : '')
+      + (R.unchk ? '<div id="v295-unchk" style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:8px 10px;font-size:13px;color:#92400E;margin-bottom:10px">The office figures have not been checked yet on this laptop, so this page cannot tell whether the list is whole. Wait a few minutes and press Preview again.</div>' : '')
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">'
+      + box('#DCFCE7', 'Would move to the store room', T.move, 'of ' + N(T.hh) + ' households on file')
+      + box('#DBEAFE', 'Would stay in the daily list', T.hh - T.move, 'all reasons together')
+      + box('#F1F5F9', 'Stay: something still open', T.open, 'or its status is not ticked')
+      + box('#F1F5F9', 'Stay: edited lately', T.quiet, R.quiet > 0 ? 'in the last ' + R.quiet + ' days' : 'rule switched off')
+      + box('#F1F5F9', 'Outside this choice', T.out, 'other partner, programme or date')
+      + '</div>'
+      + '<div style="overflow-x:auto;margin-top:14px"><table id="v295-tab" style="border-collapse:collapse;width:100%;min-width:480px"><thead><tr>'
+      + ['Partner', 'Households today', 'Would move', 'Would stay'].map(function (x, i) { return '<th style="' + td + ';font-size:12px;color:#475569;border-bottom:2px solid #CBD5E1' + (i ? '' : ';text-align:left') + '">' + x + '</th>'; }).join('') + '</tr></thead><tbody>'
+      + R.parts.map(function (p) { return '<tr><td style="' + td + ';text-align:left">' + escHtml(p.name) + '</td><td style="' + td + '">' + N(p.hh) + '</td><td style="' + td + ';font-weight:700">' + N(p.move) + '</td><td style="' + td + '">' + N(p.hh - p.move) + '</td></tr>'; }).join('')
+      + '<tr><td style="' + td + ';text-align:left;font-weight:700;background:#E0E7FF">Total (' + R.parts.length + ' partners)</td><td style="' + td + ';font-weight:700;background:#E0E7FF">' + N(T.hh) + '</td><td style="' + td + ';font-weight:700;background:#E0E7FF">' + N(T.move) + '</td><td style="' + td + ';font-weight:700;background:#E0E7FF">' + N(T.hh - T.move) + '</td></tr></tbody></table></div>'
+      + '<div style="margin-top:12px"><button id="v295-csv" onclick="_v295File()"' + (T.move && !_v295Filing ? '' : ' disabled') + ' style="border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer;background:#fff;color:#1E3A8A;border:1px solid #1E3A8A">' + (_v295Filing ? 'Making the list…' : 'Download the list (' + N(T.move) + ' households, opens in Excel)') + '</button></div>'
+      + '<div style="font-size:12px;color:#6B7280;margin-top:8px">Every total in the app stays as it is: this page only counts. Press Preview again after changing a choice.</div></div>';
+  }
+  if (keep) {
+    const go = document.getElementById('v295-go'), msg = document.getElementById('v295-msg'), out = document.getElementById('v295-out');
+    if (go && msg && out) {
+      const off = _v295Busy || _v295Filing;
+      go.disabled = off; go.style.background = off ? '#E5E7EB' : '#1E3A8A'; go.style.color = off ? '#9CA3AF' : '#fff';
+      msg.textContent = _v295Note; out.innerHTML = o; return;
+    }
+  }
+  el.innerHTML = h + '<div id="v295-out">' + o + '</div></div>';
+}
+async function _v295Go() {
+  if (_v295Busy || _v295Filing) return;
+  const here = function () { return typeof currentView === 'undefined' || currentView === 'admin_archive'; };
+  const rd = _v295Read();
+  if (rd.err) { _v295Note = rd.err; if (here()) renderArchive(); return; }
+  if (!_v292Ready()) { _v295Note = 'Wait until "All records loaded", then press Preview again.'; if (here()) renderArchive(); return; }
+  _v295Note = '';
+  const recs = _loadDataRaw(), adv = _loadAdvRaw(), sel = rd.sel, now = _v19ServerNow(), uid = (currentUser() || {}).userId;
+  const short = (_v292Prev > 0 && recs.length < _v292Prev * 0.98) ? [recs.length, _v292Prev] : null;
+  if (short) toast('This laptop holds ' + _v261N(recs.length) + ' households but the office figures say ' + _v261N(_v292Prev) + '. Use Refresh and wait for "All records loaded" for a full count.', 'error');
+  const sig = _v295Sig(recs, adv);   // the lists exactly as counted
+  _v295Busy = true; _v295Res = null;
+  try {
+    if (here()) renderArchive();
+    const r = await _v295Count(recs, adv, sel, now);
+    r.sel = sel; r.now = now; r.quiet = sel.quiet; r.text = _v295Text(sel); r.uid = uid; r.sig = sig;
+    const pv = _v292Prev;   // read once, after the count: the office figures may have arrived while it ran
+    r.short = (pv > 0 && recs.length < pv * 0.98) ? [recs.length, pv] : null; r.unchk = !(pv > 0);
+    r.at = new Date(now).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    _v295Res = r;
+  } catch (e) {
+    _v295Res = null; _v295Note = 'Not counted: ' + (e && e.message || e) + '. Try again.';
+  } finally { _v295Busy = false; }
+  if (here()) renderArchive();
+}
+async function _v295File() {   // the households that would move, as a CSV file made on this laptop from the records as they stand now
+  const R = _v295Res;
+  if (!R || !R.list.length || _v295Busy || _v295Filing) return;
+  if (!_v292Ready()) { toast('Wait until "All records loaded", then press Download again.', 'error'); return; }
+  const here = function () { return typeof currentView === 'undefined' || currentView === 'admin_archive'; };
+  _v295Filing = true;
+  try {
+    if (here()) renderArchive();
+    let newer = 0;
+    const out = ['\ufeff' + _v292Csv(['Household ID', 'Name', 'Village', 'Taluka', 'District', 'Partner', 'Coordinator', 'Enrolled', 'Programme', 'Need to Apply', 'Applied', 'Received', 'Rejected', 'Last edited', 'Family head ID'])];
+    const want = new Set(R.list), cnt = new Map(), last = new Map(), all = _advLatestRowsAll(_loadAdvRaw()), adv = _loadAdvRaw(), recs = _loadDataRaw();
+    for (let i = 0; i < all.length; i++) {
+      if (i > 0 && i % 8000 === 0) await _v400Yield();
+      const r = all[i]; if (!r || !r.scheme || r._deleted || !want.has(r.__bid)) continue;
+      const c = cnt.get(r.__bid) || cnt.set(r.__bid, { n: 0, a: 0, b: 0, r: 0 }).get(r.__bid), s = _advNormStatus(r);
+      if (s === 'Need to Apply') c.n++; else if (s === 'Rejected') c.r++; else if (s === 'Benefits Received') c.b++; else c.a++;
+    }
+    for (let i = 0; i < adv.length; i++) { const a = adv[i]; if (!a || !want.has(a.bid)) continue; const t = _v295Stamp(a._lastEditedAt); if (t > (last.get(a.bid) || 0)) last.set(a.bid, t); }
+    const Z = { n: 0, a: 0, b: 0, r: 0 }, lastOf = new Map();
+    for (let i = 0; i < recs.length; i++) { const b = recs[i]; if (b && want.has(b.id)) lastOf.set(b.id, b); }   // two records under one id: the one the count judged
+    for (let i = 0; i < recs.length; i++) {
+      if (i > 0 && i % 4000 === 0) await _v400Yield();
+      const b = recs[i]; if (!b || lastOf.get(b.id) !== b) continue;
+      want.delete(b.id);
+      const c = cnt.get(b.id) || Z, liv = _v19IsLivelihood(b), lines = c.n + c.a + c.b + c.r, t = Math.max(_v295Stamp(b._lastEditedAt), last.get(b.id) || 0);
+      if (isFinite(t) && t > R.now) newer++;
+      let day = ''; if (t > 0 && isFinite(t)) { try { day = _v292Day(t); } catch (_) {} }
+      out.push(_v292Csv([b.id, b.name, b.village, b.taluka, b.district, b.ngo, b.createdByName || b.coord, b.enrollDate,
+        liv && lines ? 'Livelihood + Advocacy' : liv ? 'Livelihood' : lines ? 'Advocacy' : 'None', c.n, c.a, c.b, c.r, day, b.headId || '']));
+    }
+    _v292Save(new Blob(out, { type: 'text/csv;charset=utf-8' }), 'KRSF-archive-preview-' + _v292Day(R.now) + '.csv');
+    const moved = _v295Sig(recs, adv) !== R.sig;   // a download, an update from the office or a save reached this laptop after the count (also one typed before it)
+    if (want.size || newer || moved) toast((moved ? 'The records on this laptop changed after this count. ' : '') + (want.size ? _v261N(want.size) + ' household(s) of this count are no longer on file. ' : '') + (newer ? _v261N(newer) + ' household(s) in the file were changed after the count. ' : '') + 'Press Preview again for a fresh count.', 'error');
+  } catch (e) { toast('The list could not be made: ' + (e && e.message || e), 'error'); }
+  finally { _v295Filing = false; }
+  if (here()) renderArchive();
 }
 // ── the office: Admin -> Field Audit ──────────────────────────────────────────
 var _v283Draft = null, _v283Log = null, _v283LogBusy = false;
