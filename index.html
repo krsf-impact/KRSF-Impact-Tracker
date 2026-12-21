@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.6-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.7-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,26 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.7-LIVE (2026-12-21 - "one door" for counting, first step of the
+  store room with dated notes; owner 19-20 Dec 2026: "I need date").
+
+    + RELEASE: upload index.html only. No rules change. sw.js and manifest
+      unchanged. Nothing saved changes. Undo = re-upload index-V29.6-LIVE.html.
+    + NOTHING MOVES: the store room is built into the app but stays EMPTY
+      in this version (nothing can fill it yet). Every screen, figure and
+      Excel file is exactly as V29.6 (969 screens same, 164 figures same).
+    + EVERY COUNTING PLACE now reads working households + store-room notes
+      through one door: Dashboard, Reports and its 4 Excel files, NGO
+      Partners, filter line, Year Book, stored figures, donor Reports,
+      admin counts, coordinator Home/Reports/Badges/"N enrolled". List rows,
+      forms, saves, sync and office tools still read the working list only.
+      Tested with a third of all households moved into the store room (test
+      copy only): every number on every screen and login stayed identical.
+    + FIREBASE: 0 reads, 0 writes, every role (real working day: partner,
+      team leader, donor identical to the byte; office download identical).
+    + Switch off on one device: localStorage _v297Off = '1' + reload.
+    + Tests: 117 files
+
   V29.6-LIVE (2026-12-19 - Alerts & Flags removed for every login, to
   make the office faster; owner 19 Dec 2026: "No one is using it").
 
@@ -4972,7 +4992,41 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.6-LIVE';
+const APP_VERSION = 'V29.7-LIVE';
+// ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
+// The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
+// scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
+// lists, forms, saves, sync and office tools keep reading the working list only.
+// ⛔ V29.7: the store room is EMPTY and nothing in this version fills it (V29.8, after the rules).
+// ⛔ The lines live OUTSIDE RecordCache and FB.last*: a line can never be saved, synced or sent as a delete.
+// ⛔ A working record always wins over a line with the same id/key (a household brought back is never counted twice).
+// ⛔ Whoever changes the store room must bump _v297Store.v AND _v357DataVersion and call _invalidateAdvCache(),
+//    _v361InvalidateAggCache(), _v367InvalidateIndex(), _v357InvalidateTabCache() - every remembered count depends on it.
+// Kill switch per device: localStorage _v297Off = '1' + reload = the door ignores the store room (V29.6 counting).
+const _V297_OFF = (function () { try { return localStorage.getItem('_v297Off') === '1'; } catch (_) { return false; } })();
+const _v297Store = { b: new Map(), a: new Map(), v: 0 };
+function _v297Has() { return !_V297_OFF && (_v297Store.b.size > 0 || _v297Store.a.size > 0); }
+let _v297LbMemo = null, _v297LaMemo = null;
+// the household lines not shadowed by a working record (remembered per store version and data version)
+function _v297LinesB() {
+  if (!_v297Has()) return [];
+  const k = _v297Store.v + ':' + (typeof _v357DataVersion !== 'undefined' ? _v357DataVersion : 0) + ':' + RecordCache.benef.size;
+  if (_v297LbMemo && _v297LbMemo.k === k) return _v297LbMemo.l;
+  const out = [];
+  for (const [id, l] of _v297Store.b) if (l && !RecordCache.benef.has(id)) out.push(l);
+  _v297LbMemo = { k: k, l: out };
+  return out;
+}
+// the scheme-record lines not shadowed by a working record or a working household
+function _v297LinesA() {
+  if (!_v297Has()) return [];
+  const k = _v297Store.v + ':' + (typeof _v357DataVersion !== 'undefined' ? _v357DataVersion : 0) + ':' + RecordCache.adv.size + ':' + RecordCache.benef.size;
+  if (_v297LaMemo && _v297LaMemo.k === k) return _v297LaMemo.l;
+  const out = [];
+  for (const [key, l] of _v297Store.a) if (l && !RecordCache.adv.has(key) && !(l.bid && RecordCache.benef.has(l.bid))) out.push(l);
+  _v297LaMemo = { k: k, l: out };
+  return out;
+}
 // V29.6: Alerts & Flags removed (owner 19 Dec 2026). The alert list is never built and nothing links to it.
 // Kill switch per device: localStorage _v296Off = '1' + reload = V29.5 exactly (menu, bell, badge, screen).
 const _V296_OFF = (function () { try { return localStorage.getItem('_v296Off') === '1'; } catch (_) { return false; } })();
@@ -10786,7 +10840,7 @@ function _coordRenderSummaryV341() {
   if (pagEl) pagEl.style.display = 'none';
   const listEl = document.getElementById('coord-list');
   if (!listEl) return;
-  const count = (typeof FB.fcCount === 'number') ? FB.fcCount : null;
+  const count = (typeof FB.fcCount === 'number') ? FB.fcCount + _v297LinesB().length : null;   // V29.7: + the store room's lines
   const countTxt = (count === null) ? '—' : count.toLocaleString('en-IN');
   const label = (count === 1) ? 'beneficiary enrolled by you' : 'beneficiaries enrolled by you';
   listEl.innerHTML = _v219WaitingNoteHtml() +   // V21.9
@@ -14920,6 +14974,38 @@ function _loadDataRaw() {
   _ensureCachePrimed();
   return Array.from(RecordCache.benef.values());
 }
+// V29.7 ONE DOOR: every household this device holds for COUNTING = working + store-room lines (read only, live refs).
+// Store room empty -> exactly _loadDataRaw().
+function _v297AllB() {
+  const w = _loadDataRaw();
+  if (!_v297Has()) return w;
+  const L = _v297LinesB();
+  return L.length ? w.concat(L) : w;
+}
+// = getData() for counting (role scope), as live refs. Store room empty -> getData() itself (a copy, as before).
+function _v297ScopedB() {
+  if (!_v297Has()) return getData();
+  return _v297ScopeOf(_v297AllB());
+}
+// the role scope getData() applies, on any list
+function _v297ScopeOf(all) {
+  const u = currentUser();
+  if (!u) return [];
+  if (u.role === 'admin') return all;
+  if (u.role === 'ngo') return all.filter(b => b.ngo === u.ngo);
+  if (u.role === 'scopedViewer') { const a = _v375AllowedNgoSet(u); if (!a || a.size === 0) return []; return all.filter(b => a.has(b.ngo)); }
+  if (u.role === 'scopedViewerByFc') { const a = _v376FcScopeSet(u); if (!a || a.size === 0) return []; return all.filter(b => a.has(b.createdBy)); }
+  if (u.role === 'coordinator') return all.filter(b => b.createdBy ? b.createdBy === u.userId : (b.coord && b.coord === u.fullName));
+  return [];
+}
+// every scheme record this device holds for COUNTING = working + lines. Store room empty -> exactly _loadAdvRaw().
+function _v297AllA() {
+  const w = _loadAdvRaw();
+  if (!_v297Has()) return w;
+  const L = _v297LinesA();
+  return L.length ? w.concat(L) : w;
+}
+function _v297Lists() { return { b: _v297AllB(), a: _v297AllA() }; }
 
 async function saveData(arr) {
   // V375 [Fix #2 — audit critical]: hard role guard against scopedViewer.
@@ -19064,7 +19150,7 @@ function _refreshDateFilterSummary() {
   if (parts.length === 0) { el.textContent = ''; return; }
   // Count matches for user confidence
   let count = 0;
-  try { count = filteredAll().length; } catch(_) {}
+  try { count = _v297FilteredAll(filteredAll()).length; } catch(_) {}   // V29.7: counted through the door
   el.textContent = parts.join(' · ') + '  (' + count + ' match' + (count === 1 ? '' : 'es') + ')';
 }
 let currentView = 'dashboard';
@@ -25644,7 +25730,7 @@ function renderNGO() {
   //   ngo admin   → one row per field coordinator within their NGO (FC-wise)
   //   coordinator → one row, their own (kept consistent with prior behaviour)
   const u = currentUser();
-  const data = filteredAll();
+  const data = _v297FilteredAll(filteredAll());   // V29.7: counted through the door
   const advAll = _v271On() ? _v177AdvRead() : loadAdv();   // V27.1: only _advLatestRowsAll reads it
 
   // Branch on role to decide what each row represents.
@@ -28012,13 +28098,15 @@ function _v274RowsOf(recs) {
 function _advLatestRowsAll(allAdv) {
   const src = allAdv || loadAdv();
   const isFull = !!(allAdv && typeof RecordCache === 'object' && RecordCache.adv && src.length === RecordCache.adv.size);
+  const _v297L = isFull ? _v297LinesA() : null;   // V29.7 ONE DOOR: the whole database = working + store-room lines
   // Cache hit: same array length means same data (advocacy rarely changes mid-session)
   if (isFull) {
     if (_v202FullRowsCache && src.length === _v202FullRowsCacheLen) return _v202FullRowsCache;
   } else if (_advLatestRowsCache && allAdv && src.length === _advLatestRowsCacheLen && _v260SameList(src, _v260RowsSrc)) {   // V26.0: same records, not just as many
     return _advLatestRowsCache;
   }
-  const recs = src.slice();
+  let recs = src.slice();
+  if (_v297L && _v297L.length) { const _in = new Set(src); for (const l of _v297L) if (!_in.has(l)) recs.push(l); }   // V29.7: never a line twice
   recs.sort((a,b) => (a.createdAt||'') < (b.createdAt||'') ? -1 : (a.createdAt||'') > (b.createdAt||'') ? 1 : 0);
   // V27.4: the remembered answer per record (office / partner / donor / team leader)
   let _v274R = null;
@@ -30601,13 +30689,24 @@ function filteredAll() {
   // filter, exception). On null, fall through to the V366 scan code below.
   const _fp = _v367TryFastPath();
   if (_fp !== null) return _fp;
-
+  return _v297Scan(_readCacheDirect());
+}
+// V29.7 ONE DOOR: the households in view for COUNTING = filteredAll() + the store-room lines that pass the same role
+// scope and every filter. Store room empty -> exactly filteredAll().
+// (r2: callers write _v297FilteredAll(filteredAll()) so the filtered list is visible at the call site - review 2, old text tests rptverify/rptfilter)
+function _v297FilteredAll(base) {
+  if (base === undefined) base = filteredAll();
+  if (!_v297Has()) return base;
+  const L = _v297LinesB();
+  return L.length ? base.concat(_v297Scan(L)) : base;
+}
+// V29.7: the V366 scan path on a given list (filteredAll hands it the working list, the door also the lines)
+function _v297Scan(cache) {
   // ── V366 scan path (unchanged below) ──
   // V325 perf: use _readCacheDirect() instead of getData() to avoid
   // cloning ~10K records on every render. Records are read-only here.
   const u = currentUser();
   if (!u) return [];
-  const cache = _readCacheDirect();
   // Role scoping (mirrors getData)
   let d;
   if (u.role === 'admin') {
@@ -30720,7 +30819,8 @@ function getAdvocacyBids() {
   //   Now: Set.has() lookup = O(1), total ops drop to ~200K → ~50ms.
   //   ~47,000x speedup. Verified via Chrome Performance profile that
   //   getAdvocacyBids was consuming 141 sec out of 150 sec of recording.
-  const filteredSet = new Set(filteredAll().map(b => b.id));
+  const filteredSet = new Set(_v297FilteredAll(filteredAll()).map(b => b.id));   // V29.7: every caller counts (CALLERS.md section 3)
+  if (_v297Has()) return _v297AllA().filter(a => filteredSet.has(a.bid));
   return _v177AdvRead().filter(a => filteredSet.has(a.bid));
 }
 
@@ -31974,7 +32074,7 @@ function _v224DashAgg(list, advLatest) {
 }
 function renderDashboard() {
   if (_v282SnapShow(_v357GetMainEl())) return;   // V28.2 (A)
-  const allB   = filteredAll();
+  const allB   = _v297FilteredAll(filteredAll());   // V29.7: counted through the door
   // Livelihood beneficiaries = anyone with a non-Advocacy intervention.
   // Works automatically for admin-added types without requiring a hardcoded list.
   const livB   = allB.filter(_v19IsLivelihood);
@@ -32717,7 +32817,11 @@ function renderList() { renderLivelihood(); }
 
 function renderLivelihood(sub) {
   if (sub !== undefined) livSubTab = sub;
-  const allB     = getLivelihoodData();
+  // V29.7 ONE DOOR: the store room's livelihood households in view are COUNTED (cards, chips) but never listed
+  const _v297W   = getLivelihoodData();
+  const _v297In  = _v297Has() ? _v297Scan(_v297LinesB()).filter(_v19IsLivelihood) : null;
+  const _v297Ids = (_v297In && _v297In.length) ? new Set(_v297In.map(b => b.id)) : null;
+  const allB     = _v297Ids ? _v297W.concat(_v297In) : _v297W;
   const total    = allB.length;
   // V17.4: these three feed the filter CHIPS, and the filter itself now reads
   // _v174Stage. If the counts kept reading b.status the chip would say 12 and
@@ -32744,13 +32848,13 @@ function renderLivelihood(sub) {
   ]);
 
   document.getElementById('page-count').textContent = _v261N(allB.length)+' beneficiaries';
-  document.getElementById('content').innerHTML = strip + _livBenTabFull(allB);
+  document.getElementById('content').innerHTML = strip + _livBenTabFull(allB, _v297Ids);   // V29.7
   _restoreSearchFocus('liv-search-input');
 }
 
 function _livSetStage(s) { livStage=s; livCurrentPage=1; renderLivelihood(); }
 
-function _livBenTabFull(allB) {
+function _livBenTabFull(allB, _v297Ids) {
   // Read current livelihood types dynamically — admin-added types (e.g.
   // Carpentry, Piggery) appear as filter chips automatically. Legacy types
   // attached to existing records but removed from admin will still appear
@@ -32767,6 +32871,7 @@ function _livBenTabFull(allB) {
   const LIV_TYPES_DISPLAY = [...LIV_TYPES, ...Object.keys(ic).filter(k => !LIV_TYPES.includes(k))];
   const base = livInterv ? allB.filter(b=>(b.interventions||[]).includes(livInterv)) : allB;
   let list = [...base];
+  if (_v297Ids) list = list.filter(b => !_v297Ids.has(b.id));   // V29.7: rows = the working list only
   if (livSearch) { const _lq=livSearch.toLowerCase(); list=list.filter(b=>(b.name||'').toLowerCase().includes(_lq)||(b.id||'').toLowerCase().includes(_lq)||(b.village||'').toLowerCase().includes(_lq)); }
   if (livStage)  list=list.filter(b=>_v174Stage(b)===livStage);
 
@@ -33256,6 +33361,10 @@ function renderIntegrated(sub) {
     intCurrentPage = 1;
   }
   const allB = filteredAll(), allAdv = _v177AdvRead();   // V23.1: read-only, was a full copy per keystroke
+  // V29.7 ONE DOOR: the store room's households in view are COUNTED (cards, totals) but never listed (rows = working list)
+  const _v297In = _v297Has() ? _v297Scan(_v297LinesB()) : null;
+  const _v297Ids = (_v297In && _v297In.length) ? new Set(_v297In.map(b => b.id)) : null;
+  const _v297B = _v297Ids ? allB.concat(_v297In) : allB;
 
   // Compute latest-row-per-(bid,scheme) so Integrated counts match Advocacy dashboards.
   const latestAll = _advLatestRowsAll(allAdv);
@@ -33265,9 +33374,9 @@ function renderIntegrated(sub) {
   // filteredAll() hands back a NEW array each call, so the key is a
   // fingerprint of what is in it: every household's edit stamp, the count and
   // both ends. Any save, delete, arrival or filter change moves it. ~3 ms.
-  let _v231Sig = allB.length;
-  for (let i = 0; i < allB.length; i++) { const _b = allB[i]; _v231Sig = (_v231Sig * 31 + (((_b && _b._lastEditedAt) || 0) % 1000003)) % 2147483629; }
-  _v231Sig = _v231Sig + '|' + ((allB[0] && allB[0].id) || '') + '|' + ((allB[allB.length - 1] && allB[allB.length - 1].id) || '');
+  let _v231Sig = _v297B.length;   // V29.7: _v297B = allB while the store room is empty
+  for (let i = 0; i < _v297B.length; i++) { const _b = _v297B[i]; _v231Sig = (_v231Sig * 31 + (((_b && _b._lastEditedAt) || 0) % 1000003)) % 2147483629; }
+  _v231Sig = _v231Sig + '|' + ((_v297B[0] && _v297B[0].id) || '') + '|' + ((_v297B[_v297B.length - 1] && _v297B[_v297B.length - 1].id) || '');
   if (_v231IntMemo && _v231IntMemo.sig === _v231Sig && _v231IntMemo.rows === latestAll) {
     ({ bList, livOnlyBids, dualBids, advOnlyBids, totalInc, totalBen } = _v231IntMemo);
   } else {
@@ -33275,7 +33384,7 @@ function renderIntegrated(sub) {
     latestAll.forEach(r => { (latestByBid[r.__bid] = latestByBid[r.__bid] || []).push(r); });
 
     // Enrich each beneficiary with program membership + impact numbers.
-    bList = allB.map(b => {
+    bList = _v297B.map(b => {   // V29.7
       const schemeRows = latestByBid[b.id] || [];
       const hasLiv = (b.interventions||[]).some(i => i !== 'Advocacy (Govt. Schemes)');
       const hasAdv = schemeRows.length > 0;   // V26.0: ONE RULE - a counted entry, not the tag
@@ -33313,6 +33422,7 @@ function renderIntegrated(sub) {
   if (intSubTab === 'livOnly') list = livOnlyBids;
   else if (intSubTab === 'dual') list = dualBids;
   else if (intSubTab === 'advOnly') list = advOnlyBids;
+  if (_v297Ids) list = list.filter(b => !_v297Ids.has(b.id));   // V29.7: rows = the working list only
   // Text search
   if (intSearch2) list = list.filter(b =>
        (b.name||'').toLowerCase().includes(intSearch2.toLowerCase())
@@ -33638,6 +33748,10 @@ function _allBCacheKey(allB, advArr) {
 
 function renderAllBeneficiaries() {
   const allB=filteredAll();
+  // V29.7 ONE DOOR: the store room's households in view are COUNTED (cards, totals) but never listed (rows = working list)
+  const _v297In = _v297Has() ? _v297Scan(_v297LinesB()) : null;
+  const _v297Ids = (_v297In && _v297In.length) ? new Set(_v297In.map(b => b.id)) : null;
+  const _v297B = _v297Ids ? allB.concat(_v297In) : allB;
   // ⛔ V23.1: THE READ-ONLY READER, NOT A COPY. loadAdv() deep-copies every
   // scheme record, and this ran on EVERY KEYSTROKE of the search box just to
   // build the cache key below: 139,422 copies, 0.6-1.2 s frozen per letter,
@@ -33647,7 +33761,7 @@ function renderAllBeneficiaries() {
 
   // V323: Memoize the expensive enrichment pass. Re-compute only when the
   // underlying data has actually changed (different count or boundary IDs).
-  const cacheKey = _allBCacheKey(allB, advArr);
+  const cacheKey = _allBCacheKey(_v297B, advArr);   // V29.7
   let enriched;
   if (_allBEnrichedCache && _allBEnrichedCacheKey === cacheKey) {
     enriched = _allBEnrichedCache;
@@ -33658,7 +33772,7 @@ function renderAllBeneficiaries() {
         (latestByBid[r.__bid] = latestByBid[r.__bid] || []).push(r);
       });
     }
-    enriched = allB.map(b => {
+    enriched = _v297B.map(b => {   // V29.7
       const hasLiv = (b.interventions||[]).some(i => i && i !== 'Advocacy (Govt. Schemes)');
       const schemeRows = latestByBid[b.id] || [];
       const hasAdv = schemeRows.length > 0;   // V26.0: ONE RULE - a counted entry, not the tag or any record
@@ -33701,6 +33815,7 @@ function renderAllBeneficiaries() {
   // THEIR beneficiaries have a photo, never a figure that leaks across NGOs.
   const photoCount = enriched.reduce((n, b) => n + (b.hasPhoto ? 1 : 0), 0);
   if (allBPhotoFilter) list = list.filter(b => b.hasPhoto);
+  if (_v297Ids) list = list.filter(b => !_v297Ids.has(b.id));   // V29.7: rows = the working list only
 
   if (allBSearch) { const q=allBSearch.toLowerCase(); list=list.filter(b=>(b.name||'').toLowerCase().includes(q)||(b.id||'').toLowerCase().includes(q)||(b.village||'').toLowerCase().includes(q)||(b.ngo||'').toLowerCase().includes(q)); }
 
@@ -35302,7 +35417,7 @@ window.rptExportFc = function () {
   // V21.6: read once, so the row scope is built from exactly the records the
   // aggregate counted.
   const _v256X = _v256ExpA();   // V25.6: a donor's own figures
-  const _v216B = _v256X ? [] : filteredAll();
+  const _v216B = _v256X ? [] : _v297FilteredAll(filteredAll());   // V29.7: counted through the door
   const A = _v256X || _rptAggregate(_v216B, loadAdv(), _rptScopedUsers(), _w212.now, _w212.win, _w212.ceil);
   const _v216Scope = _v256X ? _v256RowScope(_v256X) : _v216RowScope(_v216B);
   // V12.6: these MUST be the windowed keys, matching _rptRenderFc exactly. They
@@ -35376,7 +35491,7 @@ window.rptExportNgo = function () {
   // why the check is here and not only in the markup.
   if (!_rptIsFleet() && !_v256IsDonor()) return;   // V25.6: + donors
   const _w212 = _v212Win();   // V21.2: month or day-window, decided in one place
-  const A = _v256ExpA() || _rptAggregate(filteredAll(), loadAdv(), _rptScopedUsers(), _w212.now, _w212.win, _w212.ceil);
+  const A = _v256ExpA() || _rptAggregate(_v297FilteredAll(filteredAll()), loadAdv(), _rptScopedUsers(), _w212.now, _w212.win, _w212.ceil);   // V29.7
   // V25: the screen's rows in the screen's order - the same keys
   const rows = _rptSortRows(_v25PartnerAgg(A), _V25_NGO_KEYS[rptNgoSort] || _V25_NGO_KEYS[1], rptNgoDir).map(r => [
     r.ngo,
@@ -35572,7 +35687,7 @@ function _v246SchemeCard(A) {
 window.rptExportSchemes = function () {
   if (!_rptCanView() && !_v256IsDonor()) return;   // V25.6: + donors
   const _w = _v212Win();
-  const A = _v256ExpA() || _rptAggregate(filteredAll(), loadAdv(), _rptScopedUsers(), _w.now, _w.win, _w.ceil);
+  const A = _v256ExpA() || _rptAggregate(_v297FilteredAll(filteredAll()), loadAdv(), _rptScopedUsers(), _w.now, _w.win, _w.ceil);   // V29.7
   const agg = A.__v256sch || _v246SchemeAgg(A.latestRows, A.bById, A);   // V25.6
   const official = new Set((typeof getSchemes === 'function' ? getSchemes() : []) || []);
   const rows = [];
@@ -35802,7 +35917,7 @@ function _v25FunnelCard(A) {
 window.rptExportFunnel = function () {
   if (!_rptCanView() && !_v256IsDonor()) return;   // V25.6: + donors
   const _w = _v212Win();
-  const A = _v256ExpA() || _rptAggregate(filteredAll(), loadAdv(), _rptScopedUsers(), _w.now, _w.win, _w.ceil);
+  const A = _v256ExpA() || _rptAggregate(_v297FilteredAll(filteredAll()), loadAdv(), _rptScopedUsers(), _w.now, _w.win, _w.ceil);   // V29.7
   const rows = _v25PartnerAgg(A).filter(r => r.livelihood)
     .slice().sort((a, b) => b.livelihoodWin - a.livelihoodWin || a.ngo.localeCompare(b.ngo))
     .map(r => [r.ngo, r.livelihoodWin, r.interventionWin, r.endlineWin, r.livelihood, r.intervention, r.endline]);
@@ -36399,7 +36514,7 @@ async function _v256WriteDonorReportsNow(force) {
   let wrote = 0, bytes = 0;
   try {
     const byNgo = new Map(), owner = new Map(), held = new Set();
-    RecordCache.benef.forEach(b => {
+    _v297AllB().forEach(b => {   // V29.7: counted through the door
       if (!b) return;
       if (b.createdBy) held.add(b.createdBy);
       if (!ngos.has(b.ngo)) return;
@@ -36408,7 +36523,7 @@ async function _v256WriteDonorReportsNow(force) {
     });
     // a scheme record goes with its HOUSEHOLD's partner, never its own copy (V18.9)
     const advBy = new Map();
-    RecordCache.adv.forEach(a => {
+    _v297AllA().forEach(a => {   // V29.7: counted through the door
       const n = a && a.bid && owner.get(a.bid);
       if (!n) return;
       let l = advBy.get(n); if (!l) { l = []; advBy.set(n, l); }
@@ -36806,7 +36921,7 @@ function renderReports() {
       return;
     }
   }
-  const allB = _v256D ? [] : filteredAll();                 // topbar State/NGO filters apply here
+  const allB = _v256D ? [] : _v297FilteredAll(filteredAll());           // topbar State/NGO filters apply here (V29.7: through the door)
   // ⚠️ NOT loadUsers(). See _rptScopedUsers — the roster is the only Reports
   // input that is not already scoped by the Firebase query.
   const users = _v256D ? [] : _rptScopedUsers(u);
@@ -37610,7 +37725,7 @@ async function savePartners(arr) {
 function renderAdminPartners() {
   const partners = loadPartners();
   const users = loadUsers();
-  const allB = _v271On() ? _readCacheDirect() : loadData();   // V27.1: counts only
+  const allB = (_v271On() || _v297Has()) ? _v297AllB() : loadData();   // V27.1: counts only (V29.7: through the door)
   // Count coordinators + NGO users + beneficiaries per partner
   const coordCount = {}, ngoUserCount = {}, benefCount = {};
   partners.forEach(p => { coordCount[p.name] = 0; ngoUserCount[p.name] = 0; benefCount[p.name] = 0; });
@@ -38144,7 +38259,7 @@ function renderAdminUsers() {
   const allUsers = loadUsers();
   const me = currentUser();
   // Count beneficiaries owned per user for the "records" column
-  const allB = _v271On() ? _readCacheDirect() : loadData();   // V27.1: counts only
+  const allB = (_v271On() || _v297Has()) ? _v297AllB() : loadData();   // V27.1: counts only (V29.7: through the door)
   const ownedCount = {};
   allB.forEach(b => { if (b.createdBy) ownedCount[b.createdBy] = (ownedCount[b.createdBy]||0)+1; });
 
@@ -38769,7 +38884,7 @@ async function adminDeleteUser(id) {
 }
 function renderAdminLivelihoods() {
   const types = getLivTypes();
-  const allB = loadData();
+  const allB = _v297Has() ? _v297AllB() : loadData();   // V29.7: counted through the door
   const usage = {};
   types.forEach(t => { usage[t] = allB.filter(b => (b.interventions||[]).includes(t)).length; });
 
@@ -38885,7 +39000,7 @@ function renderAdminSchemes() {
   const allAdv = _v271On() ? _v177AdvRead() : ((typeof loadAdv === 'function') ? loadAdv() : []);   // V27.1: counts only
   const usage = {};
   schemes.forEach(s => { usage[s] = 0; });
-  allAdv.forEach(rec => {
+  (_v297Has() ? _v297AllA() : allAdv).forEach(rec => {   // V29.7: counted through the door
     (rec.schemeRows||[]).forEach(r => {
       if (usage[r.scheme] != null) usage[r.scheme]++;
     });
@@ -46256,7 +46371,7 @@ async function _v283Count(why) {
       if (!(await same())) continue;
       // the same households and scheme rows renderDashboard will count (it checks: _v283Take)
       const advLatest = _advLatestRowsAll(_v177AdvRead());
-      const allB = filteredAll();
+      const allB = _v297FilteredAll(filteredAll());   // V29.7: the same households renderDashboard counts
       let list = allB;
       if (progFilter === 'livelihood') list = allB.filter(_v19IsLivelihood);
       if (progFilter === 'advocacy') {
@@ -46760,7 +46875,7 @@ async function _v292Go(label, preview) {
   try {
     _v292Msg(label, '<div style="margin-top:10px;color:#1E3A8A;font-weight:600">Counting ' + _v261N(have) + ' households… then making the files (about a minute; keep this page open).</div>');
     const now = Date.now(), stamp = { day: _v292Day(now), text: new Date(now).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) };
-    const recs = _loadDataRaw(), adv = _loadAdvRaw();   // review r1: the files are made from the SAME lists that were counted
+    const recs = _v297AllB(), adv = _v297AllA();   // review r1: the files are made from the SAME lists that were counted (V29.7: the door)
     const res = await _v292Count(recs, adv, fy);
     const f = await _v292Files(res, fy, stamp, preview, recs, adv);
     const by = (currentUser() || {}).fullName || (currentUser() || {}).username || 'office';
@@ -50193,8 +50308,8 @@ async function _v362WriteAllSummaries() {
     // mutate records — cloning all 43K each call was a ~50 MB GC hit per write.
     let records, adv;
     try {
-      records = (typeof _loadDataRaw === 'function') ? _loadDataRaw() : ((typeof loadData === 'function') ? loadData() : []);
-      adv     = (typeof _loadAdvRaw  === 'function') ? _loadAdvRaw()  : ((typeof loadAdv  === 'function') ? loadAdv()  : []);
+      records = _v297AllB();   // V29.7: the stored figures are counted through the door (empty store room = _loadDataRaw())
+      adv     = _v297AllA();   // (empty store room = _loadAdvRaw())
     } catch(_) { return; }
 
     // -------- COORDINATOR: write just their own slice --------
@@ -51795,8 +51910,8 @@ function _coordAdditionalIncome(b) {
 // letting the Badges tab hand its copies over halves the work when both are
 // computed together. Called with no arguments it behaves exactly as before.
 function _coordComputeReportsData(preList, preAdv) {
-  const list = preList || getData();
-  const advAll = preAdv || loadAdv();
+  const list = preList || _v297ScopedB();   // V29.7: counted through the door (empty store room = getData())
+  const advAll = preAdv || (_v297Has() ? _v297AllA() : loadAdv());
   // V8 BUGFIX: scope advocacy rows to THIS coordinator's own beneficiaries.
   // getData() is scoped by the BENEFICIARY's createdBy, but loadAdv() is not
   // role-scoped at all — RecordCache.adv is filled by a query on the ADVOCACY
@@ -52207,8 +52322,8 @@ function _coordActiveDayCount(list, advAll) {
 }
 
 function _coordComputeBadgeStats() {
-  const list = getData();
-  const advAll = loadAdv();
+  const list = _v297ScopedB();   // V29.7: counted through the door (empty store room = getData())
+  const advAll = _v297Has() ? _v297AllA() : loadAdv();
   // V26.0: narrowed to the coordinator's own households, exactly as the carousel
   // (_coordComputeReportsData) - a household handed to someone else no longer counts here.
   const _v260Own = new Set(list.map(function(b) { return b && b.id; }));
@@ -52654,7 +52769,7 @@ function coordRenderList() {
   // ── Summary strip — 4 program-overlap cards, counts from unfiltered dataset
   // so totals remain stable as the user flips between cards. Same semantics
   // as Admin/NGO's renderIntegrated() but styled for small-screen coord shell.
-  const all = getData();
+  const all = _v297ScopedB();   // V29.7: counted through the door (empty store room = getData())
   // Classify all records (not just the filtered `list`) for the summary counts.
   const allProg = {};
   all.forEach(b => { allProg[b.id] = _coordClassifyProg(b, advByBid); });
