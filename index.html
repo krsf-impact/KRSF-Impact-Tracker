@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.7-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.8-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,30 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.8-LIVE (2026-12-22 - every login understands the store room; it stays
+  EMPTY in this version; owner 21 Dec 2026: "Yes, start V29.8").
+
+    + RELEASE: publish Rules-V298 FIRST, then upload index.html only. sw.js
+      and manifest unchanged. Undo = re-upload index-V29.7-LIVE.html (safe
+      while nothing is stored). Once households are stored (V29.9), do NOT go
+      back below V29.8: older versions would show and send too-low figures.
+    + NOTHING MOVES, nothing looks different: every screen and figure is as
+      V29.7 (figures 164 of 164, 969 screens, 70 test files).
+    + READY FOR V29.9: when the office stores a household, each login learns
+      it from the settings it reads anyway (config/archV), reads the short
+      notes of its own partner / coordinators once, then only newer ones.
+      The household leaves the lists and stays in every figure. A line above
+      the lists says how many are in the store room. A change waiting on a
+      phone waits for the bring back; a new enrolment of a stored household
+      is noticed; its number is never given out again.
+    + BROUGHT BACK: counted by its note until its own record has arrived, so
+      no figure dips and nothing can be taken for a delete.
+    + Tested with a third of all households stored (test copy only): every
+      number on every screen, five logins, identical.
+    + FIREBASE: nothing stored = 0 reads, 0 writes (3-hour day: same as V29.7).
+    + The switch _v297Off is gone; there is none for V29.8, on purpose.
+    + Tests: 117 files
+
   V29.7-LIVE (2026-12-21 - "one door" for counting, first step of the
   store room with dated notes; owner 19-20 Dec 2026: "I need date").
 
@@ -628,58 +652,6 @@
       laptops - owner accepted ("A", 28 Nov). Nothing else differs. Kill switch
       for all of V27.10's office parts: localStorage _v2710Off='1'.
     + Tests: 117 files. The V27.10 checks are in _specs/v2710.
-
-  V27.9-LIVE (2026-11-24 - sub-schemes with their own amounts; safe Update
-  Benefits for every scheme).
-
-    + Advocacy Management: a scheme can hold sub-schemes, each with its own
-      amount. i Khedut is the first (its 32 benefits); any other scheme
-      (DSAG ...) gets them with "+ Sub-scheme". The row opens and closes;
-      inside: search, Benefits Received, No amount, Amount, Update Benefits,
-      "+ Add sub-scheme". The whole-scheme amount and button are not shown
-      on such a scheme. A scheme that has one whole amount (Aadhaar) cannot
-      get sub-schemes until that amount is cleared, and works as before.
-    + The sub-scheme is the part of a row's remark before " · " (its name, or
-      its Gujarati name typed in full). Update Benefits fills received rows
-      with NO amount. A row with another amount is changed only if that
-      amount is ticked; a row whose remark may name a second benefit only if
-      ticked. Only the rows the reports count are counted or changed (an
-      older copy of the same row is not). The scheme name must match exactly,
-      as in Reports. The amount is saved in the row, so every report, summary
-      and Excel reads it exactly as for any other scheme.
-    + New rows: a coordinator choosing the benefit on a Benefits Received row
-      gets its amount; an amount typed is never replaced. Quick status and
-      Bulk Update do the same; Bulk's single override amount is refused for
-      such a scheme. The V27.8 i Khedut clean-up leaves a remark that is an
-      added sub-scheme name alone.
-    + Update Benefits, for EVERY scheme: each record is now changed in one
-      step on the database's latest copy and only the amount changes. It used
-      to save the office's whole copy, which could put back an older version
-      of a record a coordinator had changed meanwhile. Rows already at the
-      amount are not rewritten. A list of every change is saved. Before
-      saving an amount or updating, the office reads that scheme's list
-      (tens of bytes); an amount changed on another device stops the Update.
-    + Firebase (owner chose near-zero): the lists live in their OWN node
-      subSchemes/<scheme> (one short text each), NOT in `config`. config
-      carries one small number, config/subV (about 10 bytes an open), that
-      the office raises after each change. Office, partner and coordinator
-      logins read the lists (tens of bytes a scheme) only when that number
-      moved; donors and team leaders never read them (reports read the
-      amount saved in the row). 0 until the first amount is entered. Each
-      Update is once: the changed records (each read once, then written),
-      partners' change notes, and those coordinators' own lists on their
-      next open. RULES STEP: Rules-V279 = live V276 + the subSchemes node
-      (office writes, signed-in logins read). Before it is published the
-      office's amount is refused with a message and nothing is written.
-      Kill switch per device: _v279Off.
-    + OPERATING RULES: (1) every office device on V27.9 before any amount is
-      entered (an office device on V27.8 can still type one whole i Khedut
-      amount); (2) Audit -> Fix the i Khedut names first; (3) enter the
-      amounts and press every Update in ONE evening (each coordinator's
-      phone then re-downloads its own list once, not once per Update);
-      (4) the next evening press each Update once more: a phone or partner
-      that saved from an older copy may have put a blank back, and only
-      such rows are written again.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4992,7 +4964,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.7-LIVE';
+const APP_VERSION = 'V29.8-LIVE';
 // ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
 // The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
 // scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
@@ -5002,8 +4974,7 @@ const APP_VERSION = 'V29.7-LIVE';
 // ⛔ A working record always wins over a line with the same id/key (a household brought back is never counted twice).
 // ⛔ Whoever changes the store room must bump _v297Store.v AND _v357DataVersion and call _invalidateAdvCache(),
 //    _v361InvalidateAggCache(), _v367InvalidateIndex(), _v357InvalidateTabCache() - every remembered count depends on it.
-// Kill switch per device: localStorage _v297Off = '1' + reload = the door ignores the store room (V29.6 counting).
-const _V297_OFF = (function () { try { return localStorage.getItem('_v297Off') === '1'; } catch (_) { return false; } })();
+const _V297_OFF = false;   // V29.8: no switch any more - a device ignoring the store room would show and send too-low figures
 const _v297Store = { b: new Map(), a: new Map(), v: 0 };
 function _v297Has() { return !_V297_OFF && (_v297Store.b.size > 0 || _v297Store.a.size > 0); }
 let _v297LbMemo = null, _v297LaMemo = null;
@@ -5023,9 +4994,378 @@ function _v297LinesA() {
   const k = _v297Store.v + ':' + (typeof _v357DataVersion !== 'undefined' ? _v357DataVersion : 0) + ':' + RecordCache.adv.size + ':' + RecordCache.benef.size;
   if (_v297LaMemo && _v297LaMemo.k === k) return _v297LaMemo.l;
   const out = [];
-  for (const [key, l] of _v297Store.a) if (l && !RecordCache.adv.has(key) && !(l.bid && RecordCache.benef.has(l.bid))) out.push(l);
+  for (const [key, l] of _v297Store.a) if (l && !RecordCache.adv.has(key) && !(l.bid && RecordCache.benef.has(l.bid) && !_v298.back.has(l.bid))) out.push(l);   // V29.8: one on its way back counts until its own record is here
   _v297LaMemo = { k: k, l: out };
   return out;
+}
+// V29.8 COUNTING NOTE (the dated line kept for each household in the store room): household + its scheme records -> one short
+// text, and back into two read-only records the existing counting code reads. No name, no phone, no photo, no notes.
+// ⛔ The two word tables are FROZEN: only ever ADD at the end (stored notes hold positions).
+const _V298_SCH = ['Ayushman Bharat', 'E-Shram Card', 'PAN Card', 'Suraksha/Jivan Vima Yojana', 'Caste Certificate', 'Aadhar Card', 'Birth Certificate', 'Ration Card (NFSA)', 'Income Certificate', 'VBGRAMG (NREGA) Job Card', 'i Khedut', 'Election Card', 'Bank Account', 'PM-KISAN', 'महासारथी', 'Vrudhdha Pension Yojana', 'महिला शेतकरी प्रमाणपत्र', 'Ujjwala Yojana', 'एसटी स्मार्ट कार्ड', 'PM Awas Yojana', 'ABHA Card', 'Vidhva Sahay', 'National Common Mobility Card', 'Farmer ID', 'Vahali Dikari Yojana', 'बांधकाम कामगार योजना', 'MMUA', 'Maha ID', 'Manav Kalyan Yojana Toolkit', 'Community Investment Fund (CIF)', 'Disability Certificate (UDID)'];
+const _V298_ST = ['Need to Apply', 'Applied', 'Approved', 'Benefits Received', 'Rejected'];
+const _V298_IV = ['Advocacy (Govt. Schemes)', 'Agriculture', 'Piggery / Goatery', 'Poultry / Duckery', 'Fisheries', 'Dairy (Cow / Buffalo)', 'Weaving', 'Eri and Muga Silk Value Chain', 'Artisan', 'Micro-enterprise', 'Bee-keeping', 'Vermi-composting'];
+const _V298_BF = ['id', 'ngo', 'createdBy', 'coord', 'district', 'village', 'enrollDate', 'baseIncome', 'endIncome', 'endlineDate', 'status', 'inProgressDate', 'state', 'program'];   // id and ngo travel in the path
+const _V298_AF = ['createdAt', 'updatedAt', '_lastEditedAt'];
+function _v298Trim(a) { while (a.length && a[a.length - 1] === null) a.pop(); return a; }
+function _v298Code(t, x) { if (x === undefined || x === null) return null; const i = t.indexOf(x); return i >= 0 ? i : x; }
+function _v298Word(t, c) { return typeof c === 'number' ? t[c] : c; }
+// what is only ever asked as yes / no: 1 phone, 2 photo, 4 location (the value itself stays in the full record)
+function _v298Flags(b) { return (b.phone ? 1 : 0) + (b.photoUrl || b.photo || b.endlinePhotoUrl || b.endlinePhoto || (Array.isArray(b.photos) && b.photos.length) ? 2 : 0) + (b.lat != null ? 4 : 0); }
+// EVERY deleted scheme row stays, marked: it cancels an earlier live row with the same scheme + remarks (_advLatestRowsAll keeps the
+// last entry), and the office's "in use" counts on the Schemes page count it (12,383 rows, < 1 B per household on average).
+function _v298Rows(list) { return list.filter(Boolean); }
+// the days (IST, as day numbers) on which the household's own coordinator worked on it - the same signals as _coordActiveDayCount.
+// who = { id, name } of the coordinator (name = username, or the id when there is none)
+function _v298Days(b, recs, who) {
+  if (!who || !who.id) return 0;
+  const S = new Set(), add = function (v) { if (v === null || v === undefined || v === '') return; const t = typeof v === 'number' ? v : Date.parse(v); if (t === t) S.add(Math.floor((t + 19800000) / 86400000)); };
+  for (const p of Object.values(b.photos || {})) if (p && p.by === who.id) add(p.t);
+  for (const e of Object.values(b.incomeLog || {})) if (e) { if (e.addedBy === who.id) add(e.addedAt); if (e.editedBy === who.id) add(e.editedAt); }
+  if (b._lastEditedBy && b._lastEditedBy === who.name) add(b._lastEditedAt);
+  for (const x of recs) { const a = x[1]; if (a.createdBy === who.id) { add(a.createdAt); add(a.updatedAt); } if (a._lastEditedBy && a._lastEditedBy === who.name) add(a._lastEditedAt); }
+  return S.size ? Array.from(S).sort(function (p, q) { return p - q; }) : 0;
+}
+function _v298Line(b, recs, who) {
+  const nn = x => x === undefined ? null : x;
+  const B = _V298_BF.slice(2).map(f => nn(b[f]));
+  const iv = Object.values(b.interventions || {}).map(x => _v298Code(_V298_IV, x));
+  const log = Object.values(b.incomeLog || {}).map(e => e ? _v298Trim([nn(e.date), nn(e.amount), nn(e.addedAt)]) : null);
+  const A = recs.map(([key, r]) => {
+    const rows = _v298Rows(Object.values(r.schemeRows || {})).map(x => _v298Trim([_v298Code(_V298_SCH, x.scheme), _v298Code(_V298_ST, x.status),
+      x.benefitRecd === 'Yes' ? 1 : x.benefitRecd === 'No' ? 0 : nn(x.benefitRecd), nn(x.benefitAmt), x.remarks ? x.remarks : null, nn(x._aAt), nn(x._bAt), x._deleted ? 1 : null]));
+    return _v298Trim([key.indexOf(b.id) === 0 ? key.slice(b.id.length) : '=' + key, rows, r.createdBy === b.createdBy ? null : r.createdBy ? r.createdBy : 0, r.ngo === b.ngo ? null : r.ngo ? r.ngo : 0].concat(_V298_AF.map(f => nn(r[f]))));
+  });
+  return JSON.stringify([1, iv, A, log.length ? log : 0, _v298Flags(b), _v298Days(b, recs, who)].concat(_v298Trim(B)));
+}
+function _v298Unline(id, ngo, text) {
+  const L = JSON.parse(text); if (L[0] !== 1) return null;
+  const b = { id: id, ngo: ngo, interventions: L[1].map(c => _v298Word(_V298_IV, c)) };
+  for (let i = 6; i < L.length; i++) if (L[i] !== null) b[_V298_BF[i - 4]] = L[i];
+  if (L[5]) b._v298Days = L[5];
+  if (L[4] & 1) b.phone = '-'; if (L[4] & 2) b.photo = '-'; if (L[4] & 4) b.lat = 0;   // yes / no only; lat 0 = counted as located, never drawn on a map
+  if (L[3]) b.incomeLog = L[3].map(e => { const o = {}; if (!e) return null; if (e[0] != null) o.date = e[0]; if (e[1] != null) o.amount = e[1]; if (e[2] != null) o.addedAt = e[2]; return o; });
+  const a = L[2].map(r => {
+    const o = { bid: id, createdBy: r[2] === 0 ? undefined : r[2] != null ? r[2] : b.createdBy, ngo: r[3] === 0 ? undefined : r[3] != null ? r[3] : ngo, schemeRows: r[1].map(x => {
+      const q = { scheme: _v298Word(_V298_SCH, x[0]), status: _v298Word(_V298_ST, x[1]), benefitRecd: x[2] === 1 ? 'Yes' : x[2] === 0 ? 'No' : x[2], benefitAmt: x[3], remarks: x[4] || '' };
+      if (x[5] != null) q._aAt = x[5]; if (x[6] != null) q._bAt = x[6]; if (x[7]) q._deleted = true;
+      for (const k in q) if (q[k] === undefined || q[k] === null) delete q[k];
+      return q; }) };
+    _V298_AF.forEach((f, i) => { if (r[4 + i] != null) o[f] = r[4 + i]; });
+    return [r[0][0] === '=' ? r[0].slice(1) : id + r[0], o];
+  });
+  return { b: b, a: a };
+}
+// ── V29.8: EVERY LOGIN UNDERSTANDS THE STORE ROOM ─────────────────────────────────
+// config/archV (inside the config read every start already makes) = server time of the last move / bring back. ABSENT until the first
+// move: then nothing here reads, writes, stores or filters anything.
+// A device whose notes are older reads only its own scope (archive/p/<partner> or archive/n/<coordinator>), newer than last time.
+// ⛔ A stored household leaves RecordCache AND FB.last* together (a key left in the last map = a real delete at the next save).
+// ⛔ A household brought back is counted by its line until its real record is here (back), then the line goes for good. Its record may arrive BEFORE
+//    its note: the lists refuse it but keep it aside (heldB / heldA) - never a key in FB.last* without its record in the list (= a real delete).
+// ⛔ No kill switch on purpose: once households are stored, a device ignoring the store room would show and send too-low figures.
+const _v298 = { uid: '', want: 0, have: 0, seen: 0, ids: new Set(), keys: new Map(), light: new Map(), notes: new Map(), load: null, pull: null, hooked: false,
+  back: new Map(), turn: new Set(), heldB: new Map(), heldA: new Map(), was: new Map(), bad: new Set(), paths: new Set(), asked: new Set(), miss: false, timer: null, fails: 0, saveT: null, fetchT: null, hot: new Map(), keep: new Set() };
+function _v298Busy() { return _v247SaveOpen(); }   // a save is on its way, its checks included
+const _V298_LATE = 3 * 86400000;
+const _V298_OVERLAP = 10 * 60000;
+function _v298Stored(id) { return _v298.ids.size > 0 && _v298.ids.has(id); }
+function _v298StoredKey(k) {   // household id, or scheme-record key <id>__x
+  if (!_v298.ids.size || typeof k !== 'string') return false;
+  if (_v298.ids.has(k)) return true;
+  const l = _v297Store.a.get(k); if (l && _v298.ids.has(l.bid)) return true;
+  const i = k.indexOf('__'); return i > 0 && _v298.ids.has(k.slice(0, i));
+}
+function _v298H(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0) + ':' + (b >>> 0) + ':' + s.length; }
+function _v298Need() { return _v298.want > 0 && (_v298.have < _v298.want || _v298.miss); }   // something to read
+function _v298Ok() { return !_v298Need() && !_v298.bad.size; }   // may this device's figures be sent?
+function _v298Meta() { return _v298.have ? { archV: _v298.have } : {}; }
+function _v298Flag(uid) { try { return Number(localStorage.getItem('krsf_v298_' + uid)) || 0; } catch (_) { return 0; } }
+function _v298Reset() {
+  _v298.uid = ''; _v298.have = _v298.seen = 0; _v298.load = _v298.pull = null;
+  _v298.ids = new Set(); _v298.keys = new Map(); _v298.light = new Map(); _v298.notes = new Map();
+  ['back', 'heldB', 'heldA', 'was', 'hot'].forEach(function (k) { _v298[k] = new Map(); }); ['turn', 'bad', 'paths', 'asked', 'keep'].forEach(function (k) { _v298[k] = new Set(); });
+  _v298.miss = false; _v298.timer = _v298.saveT = _v298.fetchT = null; _v298.fails = 0;
+  if (_v297Store.b.size || _v297Store.a.size) { _v297Store.b = new Map(); _v297Store.a = new Map(); _v298Bump(); }
+}
+function _v298Bump() {
+  _v297Store.v++;
+  try { _invalidateAdvCache(); } catch (_) {}
+  try { _v361InvalidateAggCache(); } catch (_) {}
+  try { _v367InvalidateIndex(); } catch (_) {}
+  try { _v357InvalidateTabCache(); } catch (_) {}
+}
+// the working lists refuse a stored household from every door (installed only when something is stored)
+function _v298Hook() {
+  if (_v298.hooked) return; _v298.hooked = true;
+  const S = Map.prototype.set;
+  // a record saved after its note = it was brought back and its new note is not read yet: kept aside for _v298Turn
+  const aside = function (H, k, bid, v) { const n = _v298.notes.get(bid); if (n && v && Number(v._lastEditedAt) > Number(n.t)) H.set(k, v); };
+  RecordCache.benef.set = function (k, v) {
+    if (_v298Stored(k)) { aside(_v298.heldB, k, k, v); return this; }
+    S.call(this, k, v); if (_v298.back.size && _v298.back.has(k)) _v298Came(k); return this;
+  };
+  RecordCache.adv.set = function (k, v) {
+    if (_v298StoredKey(k) || (v && _v298Stored(v.bid))) { if (v) aside(_v298.heldA, k, v.bid, v); return this; }
+    S.call(this, k, v); if (_v298.back.size) { const l = _v297Store.a.get(k); if (l && _v298.back.has(l.bid)) _v298Came(l.bid, k); } return this;
+  };
+}
+// a brought-back record is here (k = scheme-record key, none = the household): its line goes
+function _v298Came(id, k) {
+  if (k === undefined) _v297Store.b.delete(id); else _v297Store.a.delete(k);
+  _v297Store.v++;
+  if (_v297Store.b.has(id) || (_v298.keys.get(id) || []).some(function (x) { return _v297Store.a.has(x); })) return;
+  const n = _v298.notes.get(id) || {};
+  if (n.l) _v298.hot.set(id, n);   // kept on the device WITH its line until the record itself is surely in the saved copy
+  _v298.back.delete(id); _v298.keys.delete(id); _v298.light.delete(id); _v298.notes.set(id, { t: n.t, n: n.n, x: 1 });
+  _v298SaveSoon();
+}
+function _v298SaveSoon() {
+  if (!_v298.saveT) { const u = _v298.uid, T = _v298.saveT = {}; setTimeout(function () { if (_v298.saveT !== T) return; _v298.saveT = null; if (_v298.uid !== u) return;
+    Array.from(_v298.hot.keys()).forEach(function (id) { if (!_v298.keep.has(id)) _v298.hot.delete(id); }); _v298Save(u); }, 120000); }
+}
+function _v298Take(id) {   // forget one note
+  _v298.ids.delete(id); _v298.light.delete(id); _v297Store.b.delete(id);
+  ['back', 'turn', 'heldB', 'bad', 'hot', 'keep'].forEach(function (k) { _v298[k].delete(id); });
+  (_v298.keys.get(id) || []).forEach(function (k) { _v297Store.a.delete(k); _v298.heldA.delete(k); }); _v298.keys.delete(id);
+}
+function _v298Lines(id, n) {   // the counting lines of one note; false = this version cannot read it
+  let r = null; try { r = _v298Unline(id, n.n, n.l); } catch (_) {}
+  if (!r) return false;
+  _v298Take(id); _v297Store.b.set(id, r.b);
+  const ks = []; r.a.forEach(function (e) { e[1].__fbk = e[0]; _v297Store.a.set(e[0], e[1]); ks.push(e[0]); }); _v298.keys.set(id, ks);
+  if (typeof n.s === 'string') { try { _v298.light.set(id, JSON.parse(n.s)); } catch (_) {} }
+  return true;
+}
+function _v298Put(id, n) {
+  if (!id || !n) return;
+  const old = _v298.notes.get(id); if (old && Number(old.t) > Number(n.t)) return;   // an older answer never replaces a newer one
+  if (old && Number(old.t) === Number(n.t) && !old.x === !n.x && (_v298.ids.has(id) || _v298.back.has(id) || _v298.bad.has(id))) return;   // the overlap: known already
+  if (n.x) {   // brought back: the line is kept (old.l) until the record is here
+    _v298.bad.delete(id);
+    const l = n.l || (old && old.l), m = { t: n.t, n: n.n, x: 1 }; if (l) m.l = l; if (l && (n.s || (old && old.s))) m.s = n.s || old.s;
+    _v298.notes.set(id, m);
+    if (_v298.ids.has(id)) _v298.turn.add(id);   // _v298Turn does it, never during a save
+    else if (l && !_v298.back.has(id)) { if (_v298Lines(id, m)) _v298.back.set(id, m.t); else delete m.l; }
+    return;
+  }
+  _v298.notes.set(id, n);
+  if (typeof n.l !== 'string' || !_v298Lines(id, n)) { _v298.bad.add(id); return; }   // never counted half, never asked for again; figures held back (_v298Ok)
+  _v298.ids.add(id);
+}
+// brought back: out of the stored ones, still counted by its line; a record kept aside goes into the list and the last map together
+function _v298Turn() {
+  const T = _v298.turn; if (!T.size) return;
+  _v298.turn = new Set();
+  T.forEach(function (id) { _v298.ids.delete(id); _v298.back.set(id, _v298.notes.get(id).t); if (FB.lastBenef && !RecordCache.benef.has(id)) delete FB.lastBenef[id]; });
+  if (FB.lastAdv) for (const k of Object.keys(FB.lastAdv)) { const i = k.indexOf('__'), l = _v297Store.a.get(k); if ((T.has(i > 0 ? k.slice(0, i) : k) || (l && T.has(l.bid))) && !RecordCache.adv.has(k)) delete FB.lastAdv[k]; }
+  const put = { ids: new Set(), b: [], a: [] };
+  T.forEach(function (id) { const v = _v298.heldB.get(id); _v298.heldB.delete(id); if (v) { put.ids.add(id); put.b.push(id); _v298.keep.add(id); _v298In(id, v); } });
+  Array.from(_v298.heldA).forEach(function (e) { if (T.has(e[1].bid)) { _v298.heldA.delete(e[0]); put.ids.add(e[1].bid); put.a.push(e[0]); _v298.keep.add(e[1].bid); _v298In(e[0], e[1], true); } });
+  if (put.ids.size) _v298Copy(put);
+}
+// records put in here go into the saved copies too (the catch-up that brought them has already moved on); until then their lines stay on the device
+// ⛔ only THESE records are added to what is saved, never the lists in memory (they can be cleared or half loaded), and never over a newer copy
+async function _v298Copy(put, again) {
+  const uid = _v298.uid;
+  const one = async function (read, write, key, map, ks) {
+    if (!ks.length) return true;
+    const g = write._v265Gen || 0, o = await read(uid); if (!o || !Array.isArray(o.records) || _v298.uid !== uid) return false;
+    const M = new Map(); let all = true; o.records.forEach(function (r) { if (r && r[key]) M.set(r[key], r); }); ks.forEach(function (k) { const r = map.get(k); if (r) M.set(k, r); else if (!M.has(k)) all = false; });
+    return (await _v265GuardedWrite(write, g, function () { return write(uid, Array.from(M.values()), o.lastSyncTs); })) && all;   // one no longer in memory was not saved
+  };
+  let ok = false;
+  try {
+    ok = !_v298Busy() && await one(_pantryRead, _pantryWrite, 'id', RecordCache.benef, put.b);
+    ok = await one(_advPantryRead, _advPantryWrite, '__fbk', RecordCache.adv, put.a) && ok;
+  } catch (_) { ok = false; }
+  if (_v298.uid !== uid) return;
+  if (!ok) { if ((again || 0) < 5) setTimeout(function () { if (_v298.uid === uid) _v298Copy(put, (again || 0) + 1); }, 60000); return; }   // the line stays on the device meanwhile
+  put.ids.forEach(function (id) { _v298.keep.delete(id); }); _v298SaveSoon();
+}
+function _v298In(k, v, adv) {
+  const L = adv ? 'lastAdv' : 'lastBenef'; if (!FB[L]) FB[L] = {};
+  if (!adv && typeof FB.fcCount === 'number' && _v297Store.b.has(k) && !RecordCache.benef.has(k)) FB.fcCount++;   // Home: its line goes, the household itself counts now
+  try { _v2710Note(adv ? 'a' : 'b', k, FB[L][k]); } catch (_) {}   // V27.10: a list taken before this moment must not delete it
+  (adv ? RecordCache.adv : RecordCache.benef).set(k, v); FB[L][k] = fbHash(v);
+}
+// stored households leave the working lists - only while no save is on its way (else again in 3 s)
+function _v298Drop() {
+  if (!_v298.ids.size && !_v298.back.size) return;
+  _v298Hook();
+  if (_v298Busy()) { setTimeout(_v298Drop, 3000); return; }
+  _v298Turn();
+  let c = 0;
+  _v298.ids.forEach(function (id) {
+    const h = FB.lastBenef && FB.lastBenef[id]; if (h) _v298.was.set(id, _v298H(h));   // a list taken before this moment may still hold it (fbDiff)
+    if (RecordCache.benef.delete(id)) c++;
+    if (FB.lastBenef) delete FB.lastBenef[id];
+  });
+  for (const k of Array.from(RecordCache.adv.keys())) { const v = RecordCache.adv.get(k); if (_v298StoredKey(k) || (v && _v298Stored(v.bid))) { RecordCache.adv.delete(k); c++; } }
+  if (FB.lastAdv) for (const k of Object.keys(FB.lastAdv)) if (_v298StoredKey(k)) { if (FB.lastAdv[k]) _v298.was.set(k, _v298H(String(FB.lastAdv[k]))); delete FB.lastAdv[k]; }
+  _v298.back.forEach(function (t, id) { if (RecordCache.benef.has(id)) _v298Came(id); (_v298.keys.get(id) || []).slice().forEach(function (k) { if (RecordCache.adv.has(k)) _v298Came(id, k); }); });
+  if (typeof FB.fcCount === 'number' && c && RecordCache.benef.size && !FB.benefCachePartial) FB.fcCount = RecordCache.benef.size;
+  _v298Bump();
+}
+async function _v298Save(uid) {
+  const o = {}, v = _v298.have; _v298.notes.forEach(function (n, id) { o[id] = _v298.hot.get(id) || n; });
+  if (await _idbSet('v298-notes-' + uid, { v: v, seen: _v298.seen, notes: o, p: Array.from(_v298.paths) }) !== false) { try { localStorage.setItem('krsf_v298_' + uid, String(v)); } catch (_) {} }
+}
+// a brought-back household that no catch-up delivered in 3 days: read once by its ID (at most 50 a session), or its line goes if it is no longer there
+function _v298FetchSoon(ms) { if (_v298.fetchT || !_v298.back.size) return; const T = _v298.fetchT = {}; setTimeout(function () { if (_v298.fetchT === T) { _v298.fetchT = null; _v298Fetch(); } }, ms); }
+async function _v298Fetch() {
+  const uid = _v298.uid; if (!_v298.back.size) return;
+  if (!FB.db || !FB.online || _v298Busy() || !RecordCache.benef.size) { _v298FetchSoon(600000); return; }   // no read: only looks again later
+  const put = { ids: new Set(), b: [], a: [] }, sc = _v247DeltaScope(currentUser()); let n = 0;
+  for (const e of Array.from(_v298.back)) {
+    const id = e[0]; if (_v298.asked.has(id) || !(_v19ServerNow() - e[1] > _V298_LATE)) continue;
+    if (++n > 50) break; _v298.asked.add(id);
+    const one = async function (path, k) {
+      let v = null, no = false; try { v = (await fbRef(path).once('value')).val(); no = !v; } catch (x) { if (/permission/i.test(String(x && (x.code || x.message)))) { try { await fbRef('config/archV').once('value'); no = true; } catch (_) {} } }   // refused, while this login reads what everybody may: no longer its own
+      if (_v298.uid !== uid || !_v298.back.has(id)) return;
+      if (no) { _v298Came(id, k); return; }   // deleted, or no longer this login's
+      if (!v || _v298Busy()) { _v298.asked.delete(id); return; }
+      if (sc && !(k === undefined ? sc.b(v) : sc.a(v))) { _v298Came(id, k); return; }   // moved to another partner / coordinator meanwhile
+      if (k !== undefined) { if (typeof fbStampAdvKey === 'function') v = fbStampAdvKey(v); }
+      put.ids.add(id); if (k === undefined) put.b.push(id); else put.a.push(k); _v298.keep.add(id);
+      _v298In(k === undefined ? id : k, v, k !== undefined);
+    };
+    const ks = (_v298.keys.get(id) || []).filter(function (k) { return _v297Store.a.has(k); });
+    if (_v297Store.b.has(id)) await one('beneficiaries/' + id);
+    for (const k of ks) await one('advocacy/' + k, k);
+  }
+  if (!n) return;
+  if (put.ids.size) await _v298Copy(put);
+  _v298Bump(); try { renderCurrentView(); } catch (_) {}
+}
+// the notes kept on this device - before any saved copy is opened. No flag = no wait and no storage read.
+function _v298Ready(uid) {
+  if (!uid) return null;
+  if (_v298.uid !== uid) { if (_v298.uid) _v298Reset(); _v298.uid = uid; _v298.load = null; }
+  if (_v298.load) return _v298.load;
+  if (!_v298Flag(uid)) { if (_v298.want) setTimeout(_v298Kick, 0); return null; }
+  _v298.want = Math.max(_v298.want, _v298Flag(uid));
+  _v298.load = (async function () {
+    let o = null; try { o = await _idbGet('v298-notes-' + uid); } catch (_) {}
+    if (_v298.uid !== uid) return;
+    try {
+      if (o && o.v && o.notes) { for (const id in o.notes) _v298Put(id, o.notes[id]); _v298.have = o.v; _v298.seen = o.seen || 0; _v298.paths = new Set(o.p || []); _v298Scope(); _v298Drop(); }
+    } catch (e) { console.warn('[V29.8] saved notes not usable:', e && e.message); _v298Reset(); _v298.uid = uid; }
+    setTimeout(_v298Kick, 0); _v298FetchSoon(90000);
+  })();
+  return _v298.load;
+}
+function _v298Adopt(v) {   // the number seen in a read that was made anyway
+  v = Number(v) || 0; if (!(v > 0) || v <= _v298.want) return;
+  _v298.want = v; _v298.timer = null; _v298Kick();
+}
+// this login's scope against what was read: a new partner / coordinator is read whole, one taken away is forgotten
+function _v298Scope() {
+  const u = (typeof currentUser === 'function') ? currentUser() : null, p = u && u.userId === _v298.uid ? _v298Paths(u) : null;
+  _v298.miss = false; if (!p || !_v298.have) return;
+  const now = new Set(p); _v298.miss = p.some(function (x) { return !_v298.paths.has(x); });
+  if (!Array.from(_v298.paths).some(function (x) { return !now.has(x); })) return;
+  const byFc = u.role === 'coordinator' || u.role === 'scopedViewerByFc';
+  Array.from(_v298.notes).forEach(function (e) { const b = _v297Store.b.get(e[0]); if (!now.has(byFc ? 'archive/n/' + (b && b.createdBy) : 'archive/p/' + _v363SafeKey(e[1].n))) { _v298Take(e[0]); _v298.notes.delete(e[0]); } });
+  _v298.paths = new Set(p.filter(function (x) { return _v298.paths.has(x); })); _v298Bump();
+}
+function _v298Kick() {   // one read at a time, one retry waiting at most
+  if (_v298.timer || !_v298.want) return;
+  const u = (typeof currentUser === 'function') ? currentUser() : null; if (!u || !u.userId || u.role === 'auditor') return;
+  if (_v298.uid === u.userId) _v298Scope();
+  if (!_v298Need()) return;
+  _v298Sync(u).then(function () { _v298.fails = 0; }, function (e) {
+    if (_v298.timer) return; console.warn('[V29.8] store room not read:', e && e.message);
+    const off = e && e.message === 'no connection'; if (!off) _v298.fails++;
+    const T = _v298.timer = {}; setTimeout(function () { if (_v298.timer === T) { _v298.timer = null; _v298Kick(); } }, off ? 60000 : Math.min(3600000, 60000 * Math.pow(2, _v298.fails - 1)));
+  });
+}
+function _v298Paths(u) {
+  if (u.role === 'admin') return null;
+  if (u.role === 'coordinator') return ['archive/n/' + u.userId];
+  if (u.role === 'scopedViewerByFc') return Array.from(_v376FcScopeSet(u) || []).map(function (x) { return 'archive/n/' + x; });
+  const set = u.role === 'ngo' ? [u.ngo] : Array.from(_v375AllowedNgoSet(u) || []);
+  return Array.from(new Set(set.filter(Boolean).map(function (n) { return 'archive/p/' + _v363SafeKey(n); })));
+}
+function _v298Sync(u) {
+  if (_v298.pull) return _v298.pull;
+  const uid = u.userId, p = (async function () {
+    await _v298Ready(uid);
+    _v298Scope(); if (!_v298Need()) return;
+    if (!FB.db || !FB.online) throw new Error('no connection');
+    const want = _v298.want, from = _v298.have ? Math.max(1, _v298.seen - _V298_OVERLAP) : 0, got = [];
+    const mine = _v298Paths(u); let paths = mine;
+    if (!paths && !from) { const all = (await fbRef('archive/p').once('value')).val() || {}; for (const k in all) got.push(all[k]); paths = []; }
+    if (!paths) { const N = new Set(); (loadPartners() || []).forEach(function (x) { if (x) N.add(x.name); }); _v298.notes.forEach(function (x) { N.add(x.n); }); RecordCache.benef.forEach(function (b) { if (b) N.add(b.ngo); });
+      paths = Array.from(new Set(Array.from(N).filter(Boolean).map(function (n) { return 'archive/p/' + _v363SafeKey(n); }))); }
+    const late = !mine ? paths : paths.filter(function (x) { return !_v298.paths.has(x) || _v298.have < want; });   // a new path only, when nothing else is newer
+    for (let i = 0; i < late.length; i += 8) (await Promise.all(late.slice(i, i + 8).map(function (x) {
+      const r = fbRef(x); return (from && (!mine || _v298.paths.has(x)) ? r.orderByChild('t').startAt(from) : r).once('value'); }))).forEach(function (s) { const v = s.val(); if (v) got.push(v); });
+    if (_v298.uid !== uid) return;
+    let top = _v298.seen;
+    got.forEach(function (g) { for (const id in g) { _v298Put(id, g[id]); if (Number(g[id].t) > top) top = Number(g[id].t); } });
+    _v298.seen = top; _v298.have = want; _v298.paths = new Set(mine || []); _v298.miss = false; if (!_v298.load) _v298.load = Promise.resolve(); _v298Drop(); _v298Bump();
+    await _v298Save(uid);
+    _v298FetchSoon(90000);
+    if (u.role === 'coordinator' && (!RecordCache.benef.size || FB.benefCachePartial) && typeof FB.fcCount === 'number') { try {
+      if (!RecordCache.benef.size) await _fcShallowCount(uid);
+      else { const p = await _pantryRead(uid); if (p && _v298.uid === uid) { const S = new Set(p.records.map(function (r) { return r && r.id; }).filter(function (x) { return !_v297Store.b.has(x); })); RecordCache.benef.forEach(function (r, id) { S.add(id); }); FB.fcCount = S.size; try { coordRenderList(); } catch (_) {} } }   // + those still waiting to be sent
+    } catch (_) {} }   // Home counted the saved copy before these notes
+    try { renderCurrentView(); } catch (_) {}
+  })();
+  _v298.pull = p; const done = function () { if (_v298.pull === p) _v298.pull = null; if (_v298Need() && _v298.uid === uid) setTimeout(_v298Kick, 5000); };
+  p.then(done, function () { if (_v298.pull === p) _v298.pull = null; });
+  return p;
+}
+// the database refused a write: is the household in the store room? (one tiny read, only after a refusal)
+async function _v298Suspect(bid) {   // stored, but not in this login's notes = counted as a try
+  if (!_v298.want) return false;   // nothing stored anywhere, as far as this device knows: nothing is read
+  try { const v = Number((await fbRef('archive/s/' + bid).once('value')).val()) || 0; if (!v) return false; if (v <= _v298.have && !_v298Stored(bid)) return false; _v298Adopt(v); return true; } catch (_) { return false; }
+}
+// waiting line: a change for a stored household waits for the bring back - no try counted, and one stopped only for that reason is released
+async function _v298Wait(uid, iid, item) {
+  const bid = item && (item.bid || (item.benef && item.benef.id));
+  if (!bid) return false;
+  if (!_v298Stored(bid)) { if (item.v298w) { delete item.v298w; await _idbSet(_v196ItemKey(uid, iid), item); } return false; }
+  if (!item.v298w) { item.v298w = 1; item.tries = 0;
+    if (item.blocked && /refused|tried|no longer exists/.test(String(item.blockedReason || ''))) { delete item.blocked; delete item.blockedReason; }
+    await _idbSet(_v196ItemKey(uid, iid), item); }
+  return true;
+}
+function _v298Filter(list, key) {
+  if (_v298.back.size) list.forEach(function (r) { if (!r) return; if (key === 'id') { if (!RecordCache.benef.size && _v298.back.has(r.id) && _v297Store.b.has(r.id)) _v298Came(r.id); } else if (!RecordCache.adv.size) { const l = _v297Store.a.get(r[key]); if (l && _v298.back.has(l.bid)) _v298Came(l.bid, r[key]); } });
+  return _v298.ids.size ? list.filter(function (r) { return !(r && (_v298StoredKey(r[key]) || (r.bid && _v298Stored(r.bid)))); }) : list;
+}
+// "already enrolled": name, village, phone, head of the stored households (coordinators hold these)
+function _v298Dup(test) {
+  for (const e of _v298.light) { const s = e[1], b = _v297Store.b.get(e[0]) || {}; const r = { id: e[0], name: s[0] || '', village: s[1] || '', phone: s[2] || '', headId: s[3] || null, ngo: b.ngo, district: b.district, enrollDate: b.enrollDate };
+    if (test(r)) return r; }
+  return undefined;
+}
+// one line above every list: how many stored households these filters count but do not list; a search names the stored ones it matches
+function _v298Banner(search, kind) {   // kind: 'liv' / 'adv' = only that page's own households
+  const coord = document.body && document.body.dataset && document.body.dataset.shell === 'coord';
+  let el = document.getElementById('v298-line');
+  let L = _v297Has() ? _v297Scan(_v297LinesB()).filter(function (b) { return !_v298.back.has(b.id); }) : [];
+  if (L.length && kind === 'liv') L = L.filter(_v19IsLivelihood);
+  if (L.length && kind === 'adv') { const k = _v297Store.v + ':' + _v357DataVersion; if (!_v298.advB || _v298.advB.k !== k) _v298.advB = { k: k, s: new Set(_advLatestRowsAll(_v297LinesA()).map(function (r) { return r.__bid; })) }; L = L.filter(function (b) { return _v298.advB.s.has(b.id); }); }
+  if (!L.length) { if (el) el.remove(); return; }
+  const host = document.getElementById(coord ? 'coord-count-bar' : 'v261-fc-banner'); if (!host) return;
+  if (!el || el.nextSibling !== host) { if (el) el.remove(); el = document.createElement('div'); el.id = 'v298-line'; host.parentNode.insertBefore(el, host);
+    el.style.cssText = 'margin:8px 12px;padding:8px 12px;border-radius:8px;background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A;font-size:13px;line-height:1.4'; }
+  let h = '+ <b>' + _v261N(L.length) + '</b> in the store room \u2014 counted in the figures, not listed here.';
+  const q = String(search || '').trim().toLowerCase();
+  if (q.length > 2) {
+    const m = []; for (const b of L) { const s = _v298.light.get(b.id) || []; if (String(b.id).toLowerCase().includes(q) || String(s[0] || '').toLowerCase().includes(q) || String(b.village || '').toLowerCase().includes(q)) { m.push(escHtml((s[0] ? s[0] + ' \u00b7 ' : '') + b.id + (b.village ? ' \u00b7 ' + b.village : ''))); if (m.length > 5) break; } }
+    if (m.length) h += '<br>Matching in the store room: ' + m.slice(0, 5).join('; ') + (m.length > 5 ? ' and more' : '') + '. To change one, ask the office to bring it back.';
+  }
+  el.innerHTML = h;
+}
+function _v298BannerOff() { const el = document.getElementById('v298-line'); if (el) el.remove(); }
+// after every screen change and redraw (a remembered screen is shown without drawing it again)
+function _v298Page() {
+  if (document.body && document.body.dataset && document.body.dataset.shell === 'coord') return;
+  const P = { list: function () { return [livSearch, 'liv']; }, livelihood: function () { return [livSearch, 'liv']; }, advocacy: function () { return [advSearch2, 'adv']; }, integrated: function () { return [intSearch2]; }, beneficiaries: function () { return [allBSearch]; } }[currentView];
+  if (P) { const a = P(); _v298Banner(a[0], a[1]); } else _v298BannerOff();
 }
 // V29.6: Alerts & Flags removed (owner 19 Dec 2026). The alert list is never built and nothing links to it.
 // Kill switch per device: localStorage _v296Off = '1' + reload = V29.5 exactly (menu, bell, badge, screen).
@@ -5148,6 +5488,7 @@ class SaveError extends Error {
       'tombstone-cap': 'Save blocked by the mass-delete safety cap. Use the bulk-delete tool for large deletions, or refresh the app and try again.',
       // V24.7: see _v247CheckFresh. Not a network error, so it is never queued.
       // V27: the database itself said no (permission) - not a connection problem
+      'in-store':     'This household is in the store room, so it was NOT changed. Please ask the office to bring it back first.',
       'refused':      'The database refused this change - it was NOT saved. Please tell the office.',
       'stale-copy':   'Not saved: someone changed this record after the copy on this device was saved. The latest version is now on screen \u2014 please make your change again.',
     })[reason] || 'Save failed. Please try again.';
@@ -5449,7 +5790,7 @@ function _v281Heal(stored, have) {
     if (bShort && !_v281FromCopy.b) { try { localStorage.setItem(nk, String(stored)); } catch (_) {} return false; }
     let no = null; try { no = localStorage.getItem(nk); } catch (_) {}
     const bAsk = bShort && no !== String(stored);
-    const aHave = RecordCache.adv ? RecordCache.adv.size : 0;
+    const aHave = (RecordCache.adv ? RecordCache.adv.size : 0) + _v297LinesA().length;   // V29.8: + the store room
     const ak = 'krsf_v281_noheal_a_' + u.userId, aLow = aHave < (bAsk ? stored : have) * 0.8;
     // (real data 10 Nov: 1,98,637 scheme records for 2,00,397 households) - a scheme list downloaded whole in this
     // session that is still below the line is how this database is: remembered, never asked about on this device
@@ -5831,7 +6172,7 @@ function _v196BlockTake(code) {
       const map = raw ? JSON.parse(raw) : {};
       taken = (map[candidate] && map[candidate] > Date.now()) || _pendingIds.has(candidate);
     } catch (_) {}
-    try { if (!taken && RecordCache.benef.has(candidate)) taken = true; } catch (_) {}
+    try { if (!taken && (RecordCache.benef.has(candidate) || _v297Store.b.has(candidate))) taken = true; } catch (_) {}   // V29.8
     if (taken) continue;   // another tab got there first - take the next one
     try { _claimId(candidate); } catch (_) {}
     return candidate;
@@ -5863,6 +6204,7 @@ function _v196LocalMax(code) {
   // array first cost ~50 ms per code on the export - twice, on the login
   // path, on the first boot of every office device.
   try { for (const id of RecordCache.benef.keys()) scan(id); } catch (_) {}
+  try { _v297Store.b.forEach((l, id) => scan(id)); } catch (_) {}   // V29.8
   try { for (const [pid] of _pendingIds.entries()) scan(pid); } catch (_) {}
   try {
     const b = _v196BlockRead(code);
@@ -6902,6 +7244,7 @@ async function _v196Pump() {
   try {
     for (const iid of ids) {
       const item = await _idbGet(_v196ItemKey(u.userId, iid));
+      if (await _v298Wait(u.userId, iid, item)) continue;   // V29.8
       // V19.7: a queued SCHEME CHANGE - merged into the server's own copy,
       // never replayed over it.
       if (item && item.kind === 'advRows') {
@@ -6929,6 +7272,7 @@ async function _v196Pump() {
         let res = 'retry';
         try { res = await _v197SendRows(item); }
         catch (e) {
+          if (e && (e.reason === 'refused' || e.reason === 'in-store') && await _v298Suspect(item.bid)) continue;   // V29.8
           item.tries = (item.tries || 0) + 1;
           item.v27Refused = !!(e && (e.reason === 'refused' || _v266Denied(e)));   // V27 (a later failure that is only the connection clears it)
           window._v196Counters.failed += 1;
@@ -6938,6 +7282,7 @@ async function _v196Pump() {
           continue;
         }
         if (res === 'retry') break;              // no signal - try again later
+        if (res === 'blocked' && await _v298Suspect(item.bid)) continue;   // V29.8: not gone - in the store room
         if (res === 'blocked') {
           item.blocked = true;
           item.blockedReason = 'that beneficiary no longer exists';
@@ -7122,6 +7467,7 @@ async function _v196Pump() {
         if (g.timedOut) break;
         if (_v265PS) _v265PS.benef.push(rec.id);   // V26.5
       } catch (e) {
+        if (e && (e.reason === 'refused' || e.reason === 'in-store') && await _v298Suspect(bid)) continue;   // V29.8
         item.tries = (item.tries || 0) + 1;
         item.v27Refused = !!(e && (e.reason === 'refused' || _v266Denied(e)));   // V27 (a later failure that is only the connection clears it)
         window._v196Counters.failed += 1;
@@ -7794,6 +8140,7 @@ async function _v197SendRows(item) {
 
 async function _pantryRead(userId) {
   if (!userId) return null;
+  const _v298w = _v298Ready(userId); if (_v298w) await _v298w;   // V29.8: this device's notes before its saved copy
   const o = await _idbGet(_pantryKey(userId));
   if (!o || o.userId !== userId || o.schemaVersion !== PANTRY_SCHEMA_VERSION) return null;
   if (!Array.isArray(o.records)) return null;
@@ -7802,7 +8149,7 @@ async function _pantryRead(userId) {
   // (admin showed 0 records while 112k sat in Firebase). Treat empty as stale so
   // every caller re-fetches. Mirrors the users-pantry `users.length > 0` guard.
   const stale = (o.records.length === 0) || ((Date.now() - (o.ts || 0)) > _PANTRY_TTL_MS);
-  return { stale: stale, records: o.records, lastSyncTs: o.lastSyncTs || 0 };
+  return { stale: stale, records: _v298Filter(o.records, 'id'), lastSyncTs: o.lastSyncTs || 0 };   // V29.8
 }
 async function _pantryClear(userId) {
   if (userId) await _idbDelete(_pantryKey(userId));
@@ -7821,13 +8168,14 @@ async function _advPantryWrite(userId, records, lastSyncTs) {
 }
 async function _advPantryRead(userId) {
   if (!userId) return null;
+  const _v298w = _v298Ready(userId); if (_v298w) await _v298w;   // V29.8: this device's notes before its saved copy
   const o = await _idbGet(_advPantryKey(userId));
   if (!o || o.userId !== userId || o.schemaVersion !== PANTRY_SCHEMA_VERSION) return null;
   if (!Array.isArray(o.records)) return null;
   // V398: empty advocacy cache = treat as stale → force a real fetch (root-cause
   // fix for the "admin Advocacy shows 0 while 112k records exist" bug).
   const stale = (o.records.length === 0) || ((Date.now() - (o.ts || 0)) > _PANTRY_TTL_MS);
-  return { stale: stale, records: o.records, lastSyncTs: o.lastSyncTs || 0 };
+  return { stale: stale, records: _v298Filter(o.records, '__fbk'), lastSyncTs: o.lastSyncTs || 0 };   // V29.8
 }
 async function _advPantryClear(userId) {
   if (userId) await _idbDelete(_advPantryKey(userId));
@@ -8602,6 +8950,7 @@ async function _v266AdminRepair() {
     // Two laptops at once: the later "checked to" may be the smaller - that only
     // makes the next repair note a little more, never less.
     if (next) {
+      if (_v298.want) next.av = _v298.want;   // V29.8
       await fbRef('_pchg/_m').set(next); _v266Admin.cold = false;
       try { await _idbSet('v266-cov-' + u.userId, { b: cv.disk.b, a: cv.disk.a, cold: false }); } catch (_) {}
     }
@@ -8856,6 +9205,7 @@ async function _v266Refresh(u, own, est) {
     // that is "no notes", never a failed Refresh
     let m = null;
     try { m = (await fbRef('_pchg/_m').once('value')).val(); } catch (_) { return null; }
+    if (m && m.av) _v298Adopt(m.av);   // V29.8
     if (!m || typeof m !== 'object' || !m.ep || !(Number(m.on) > 0) || !(Number(m.rep) > 0)) return null;
     const now = _v247Now();   // (already the database's clock)
     if (now - Number(m.rep) > _V266_REP_MAX_AGE_MS) return null;   // the office has not checked for a week
@@ -9260,6 +9610,7 @@ async function _v27Refresh6f(u, own, est, atOpen) {
     // that is "no notes", never a failed Refresh
     let m = null;
     try { m = (await fbRef('_pchg/_m').once('value')).val(); } catch (e) { if (_v266Denied(e)) return null; return { ok: false, reason: 'error', error: 'the change notes could not be read' }; }   // V27: no signal is not 'no notes'
+    if (m && m.av) _v298Adopt(m.av);   // V29.8
     if (!m || typeof m !== 'object' || !m.ep || !(Number(m.on) > 0) || !(Number(m.rep) > 0)) return null;
     const now = _v247Now();   // (already the database's clock)
     if (now - Number(m.rep) > _V266_REP_MAX_AGE_MS) console.warn('[V27] the office has not checked the notes for a week - using them anyway');
@@ -11917,6 +12268,7 @@ function fbAttachListeners() {
 // listeners (audit, partners, config) stay attached — they aren't
 // role-scoped and carry no PII for the next user.
 function fbBenefDetachOnLogout() {
+  try { _v298Reset(); } catch (_) {}   // V29.8
   try { _v281Sess++; _v281Dl.b = _v281Dl.a = false; _v281Bad.b = _v281Bad.a = false; _v281FromCopy.b = _v281FromCopy.a = false; _v281Hide = false;
     const _e = document.getElementById('v281-short'); if (_e) _e.remove(); } catch (_) {}   // V28.1
   try { if (typeof _v224ForgetSession === 'function') _v224ForgetSession(); } catch (_) {}
@@ -12039,6 +12391,7 @@ function _attachNonBenefListeners() {
       _v235AdoptRenames(cfgAll.renames);
       if (_v235ApplyRenames()) { try { renderCurrentView(); } catch (_) {} }
     } catch (_) {}
+    try { _v298Adopt(cfgAll.archV); } catch (_) {}   // V29.8: absent until something is stored
     try { if (snap.exists && snap.exists()) _v279Adopt(cfgAll.subV); } catch (_) {}   // V27.9: one small number; the lists are read only when it moves
     const v = cfgAll.schemes;
     if (snap.exists && snap.exists()) _v236Fresh.flags = true;   // V23.6
@@ -14002,6 +14355,10 @@ function _isUserMidEdit() {
 //   removes      → ids to delete
 function fbDiff(newArr, lastMap, idField) {
   const newMap = fbToMap(newArr, idField);
+  if (_v298.ids.size && (idField === 'id' || idField === '__fbk')) {   // V29.8: a stored household is never a delete, and a change to it is refused aloud
+    for (const k in newMap) if (_v298StoredKey(k)) { if (!(lastMap && lastMap[k] === newMap[k]) && _v298.was.get(k) !== _v298H(newMap[k])) throw new SaveError('in-store'); delete newMap[k]; }
+    if (lastMap) for (const k of Object.keys(lastMap)) if (_v298StoredKey(k)) delete lastMap[k];
+  }
   const writes = [];
   const deletes = [];
   for (const k in newMap) {
@@ -14595,6 +14952,7 @@ async function fbWriteChangedRecords(coll, changed, idField, lastMapRef, cacheSe
   if (!FB.online)    throw new SaveError('offline');
   if (!FB.db)        throw new SaveError('no-db');
   if (!changed || changed.length === 0) return 0;
+  if (_v298.ids.size && changed.some(function (r) { return r && (_v298StoredKey(r[idField]) || (r.bid && _v298Stored(r.bid))); })) throw new SaveError('in-store');   // V29.8
   // V24.7: a caller writing from this device's copy without the person having
   // saved anything (the income-log tidy-up on opening Log Income) asks for the
   // check too, quietly: a newer database version simply wins.
@@ -18740,6 +19098,7 @@ async function _genIdCore(district) {
   // their ids. Inside a bulk import genId runs once per row, so that clone was
   // being made thousands of times. Nothing here mutates what it reads.
   const localIds = _readCacheDirect().map(b => b.id);
+  _v297Store.b.forEach((l, id) => localIds.push(id));   // V29.8
   let localMaxN = 0;
   for (const id of localIds) {
     if (typeof id === 'string' && id.startsWith(prefix)) {
@@ -22750,10 +23109,11 @@ async function _submitEnrollInner() {
     const phoneDigits = phoneRaw.replace(/\D/g, '');
     if (phoneDigits && phoneDigits !== _dupMobileConfirmedFor) {
       const all = loadData();
-      const existing = all.find(b => {
-        const p = (b.phone || '').replace(/\D/g, '');
+      const _v298T = b => {
+        const p = String(b.phone || '').replace(/\D/g, '');
         return p && p === phoneDigits;
-      });
+      };
+      const existing = all.find(_v298T) || _v298Dup(_v298T);   // V29.8: + the store room
       if (existing) {
         _dupMobileExistingId = existing.id;
         const warn = document.getElementById('dup-mobile-warn');
@@ -22785,12 +23145,12 @@ async function _submitEnrollInner() {
     const dupKey = `${name.toLowerCase()}|${village.toLowerCase()}|${ngoVal.toLowerCase()}`;
     if (dupKey !== _dupNameConfirmedFor) {
       const all = loadData();
-      const existing = all.find(b =>
+      const _v298T = b =>
         b.name && b.village &&
         b.name.trim().toLowerCase() === name.toLowerCase() &&
         b.village.trim().toLowerCase() === village.toLowerCase() &&
-        (b.ngo || '').trim().toLowerCase() === ngoVal.toLowerCase()
-      );
+        (b.ngo || '').trim().toLowerCase() === ngoVal.toLowerCase();
+      const existing = all.find(_v298T) || _v298Dup(_v298T);   // V29.8: + the store room
       if (existing) {
         _dupNameExistingId = existing.id;
         const warn = document.getElementById('dup-name-warn');
@@ -28097,7 +28457,8 @@ function _v274RowsOf(recs) {
 }
 function _advLatestRowsAll(allAdv) {
   const src = allAdv || loadAdv();
-  const isFull = !!(allAdv && typeof RecordCache === 'object' && RecordCache.adv && src.length === RecordCache.adv.size);
+  const isFull = !!(allAdv && typeof RecordCache === 'object' && RecordCache.adv && src.length === RecordCache.adv.size)
+    && (!_v297Has() || src.every(function (r) { return !!r && RecordCache.adv.has(r.__fbk); }));   // V29.8: a filtered list with store-room lines can be exactly as long
   const _v297L = isFull ? _v297LinesA() : null;   // V29.7 ONE DOOR: the whole database = working + store-room lines
   // Cache hit: same array length means same data (advocacy rarely changes mid-session)
   if (isFull) {
@@ -32816,6 +33177,7 @@ let livCurrentPage = 1;
 function renderList() { renderLivelihood(); }
 
 function renderLivelihood(sub) {
+  try { _v298Banner(livSearch, 'liv'); } catch (_) {}   // V29.8
   if (sub !== undefined) livSubTab = sub;
   // V29.7 ONE DOOR: the store room's livelihood households in view are COUNTED (cards, chips) but never listed
   const _v297W   = getLivelihoodData();
@@ -33076,6 +33438,7 @@ function _v361GetAdvAgg() {
 
 let _v231BidsByMemo = null;   // V23.1 - see inside renderAdvocacy
 function renderAdvocacy(sub) {
+  try { _v298Banner(advSearch2, 'adv'); } catch (_) {}   // V29.8
   if (sub !== undefined) advSubTab = sub;
   // V361: use cached aggregations if available — turns ~250K iterations into
   // O(1) lookups for repeat renders. Falls through to original computation
@@ -33354,6 +33717,7 @@ var intCurrentPage = 1;
 
 let _v231IntMemo = null;   // V23.1 - see inside renderIntegrated
 function renderIntegrated(sub) {
+  try { _v298Banner(intSearch2); } catch (_) {}   // V29.8
   if (sub !== undefined) {
     intSubTab = sub;
     // V373-fix2: reset pagination when sub-tab changes — avoids landing on
@@ -33747,6 +34111,7 @@ function _allBCacheKey(allB, advArr) {
 }
 
 function renderAllBeneficiaries() {
+  try { _v298Banner(allBSearch); } catch (_) {}   // V29.8
   const allB=filteredAll();
   // V29.7 ONE DOOR: the store room's households in view are COUNTED (cards, totals) but never listed (rows = working list)
   const _v297In = _v297Has() ? _v297Scan(_v297LinesB()) : null;
@@ -34033,6 +34398,7 @@ async function _hydrateAdvForBeneficiary(bid) {
 // "bid" to the index is recommended for clean operation.
 
 window.openDrawer = function(id) {
+  if (_v298Stored(id)) { toast(id + ' is in the store room. It is counted in every figure. To open or change it, ask the office to bring it back.', 'info'); return; }   // V29.8
   _openDrawer_base(id);
   // Capture id in closure; a rapid second open() could have superseded it.
   const capturedId = id;
@@ -34188,7 +34554,7 @@ function _v216RowScope(allB) {
   // review. One pass over the cache, and only when a filter is set.
   if (s.ngo || s.fc || stateFilter) {
     s.held = new Set();
-    const all = _readCacheDirect();
+    const all = _v297Has() ? _v297AllB() : _readCacheDirect();   // V29.8
     for (let i = 0; i < all.length; i++) { const b = all[i]; if (b && b.createdBy) s.held.add(b.createdBy); }
   }
   return s;
@@ -37543,6 +37909,7 @@ window.nav=function(v){
   // need reapplied because the topbar DOM persists but selection state doesn't).
   _applyRoleVisibility();
   try { _v261FcBanner(); } catch (_) {}   // V26.1
+  try { _v298Page(); } catch (_) {}   // V29.8
 };
 // V26.1: WHILE ONE COORDINATOR IS CHOSEN, EVERY SCREEN SAYS SO. Clicking a coordinator
 // in Reports narrows the whole app to them, and nothing outside Reports said so: the
@@ -37625,6 +37992,7 @@ window.renderCurrent=function(){
   // match count stays accurate as other filters (state/NGO) also tighten.
   try { _refreshDateFilterSummary(); } catch(_){}
   try { _v261FcBanner(); } catch (_) {}   // V26.1
+  try { _v298Page(); } catch (_) {}   // V29.8
 };
 
 // ── ADMIN PANEL RENDERERS ───────────────────────────────────────────────────
@@ -46004,7 +46372,7 @@ function _v362ComputeOneSummary(records, advRecords, ngoScope, prefiltered) {
       try { return _v401TodayStats(recs, ngoScope ? advRecords.filter(a => a && scopedBidSet.has(a.bid)) : advRecords); }   // V26.2 (review C)
       catch (e) { console.warn('[V22.4] today payload failed:', e && e.message); return null; }
     })(),
-    meta: { computedAt: Date.now(), scope: ngoScope || 'global', recordsInScope: recs.length },
+    meta: Object.assign({ computedAt: Date.now(), scope: ngoScope || 'global', recordsInScope: recs.length }, _v298Meta()),   // V29.8
     dashboard: {
       total: recs.length,
       states: statesSet.size,
@@ -46776,7 +47144,7 @@ async function _v292Files(res, fy, stamp, preview, recs, adv) {
   zip.file('scheme-lines.csv', lBlob);
   zip.file('all-records.json', jBlob);
   zip.file('README.txt', 'KRSF Year Book ' + fy.label + (preview ? ' - PREVIEW, not closed' : '') + '\r\n' + (preview ? 'Counted on ' : 'Closed on ') + stamp.text +
-    '\r\nhouseholds.csv - every household on file; column "Beneficiary ' + fy.label + '" = Livelihood enrolled in ' + fy.label + ' or received a benefit in ' + fy.label + '.\r\nscheme-lines.csv - every counted scheme line (the latest copy of each); "Received in year" = the year a received benefit counts in.\r\nall-records.json - every household and scheme record exactly as held.\r\n');
+    '\r\nhouseholds.csv - every household on file; column "Beneficiary ' + fy.label + '" = Livelihood enrolled in ' + fy.label + ' or received a benefit in ' + fy.label + '.\r\nscheme-lines.csv - every counted scheme line (the latest copy of each); "Received in year" = the year a received benefit counts in.\r\nall-records.json - every household and scheme record exactly as held.\r\n' + (_v297LinesB().length ? _v297LinesB().length + ' households are in the store room: every number of theirs is counted, but their name, phone and some details are blank in these files.\r\n' : ''));   // V29.8
   const zblob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }, streamFiles: true });
   return { xlsx: xlsx, zip: zblob, xName: name + ' - summary.xlsx', zName: name + ' - full list.zip' };
 }
@@ -46863,7 +47231,8 @@ async function _v292Go(label, preview) {
   if (!_v292Ready()) { red('Wait until "All records loaded", then press again.'); return; }
   // review r1: the whole list must be here - compared with the office's stored overall count (read by the figures
   // write that already runs; nothing extra is read)
-  const have = _loadDataRaw().length, prev = _v292Prev;
+  if (!_v298Ok()) { _v298Kick(); red('The store room is still being read. Wait a minute, then press again.'); return; }   // V29.8
+  const have = _v297AllB().length, prev = _v292Prev;
   if (!preview && !(prev > 0)) { red('Wait a few minutes after opening (the office figures check has not run yet on this laptop), then press again. (The office figures are counted about every 5 minutes once "All records loaded" shows.)'); return; }
   if (prev > 0 && have < prev * 0.98) {
     const t = 'This laptop holds ' + _v261N(have) + ' households but the office figures say ' + _v261N(prev) + '. Use Refresh (or "Download full list") and wait for "All records loaded".';
@@ -47132,8 +47501,9 @@ async function _v295Go() {
   if (!_v292Ready()) { _v295Note = 'Wait until "All records loaded", then press Preview again.'; if (here()) renderArchive(); return; }
   _v295Note = '';
   const recs = _loadDataRaw(), adv = _loadAdvRaw(), sel = rd.sel, now = _v19ServerNow(), uid = (currentUser() || {}).userId;
-  const short = (_v292Prev > 0 && recs.length < _v292Prev * 0.98) ? [recs.length, _v292Prev] : null;
-  if (short) toast('This laptop holds ' + _v261N(recs.length) + ' households but the office figures say ' + _v261N(_v292Prev) + '. Use Refresh and wait for "All records loaded" for a full count.', 'error');
+  const _v298N = recs.length + _v297LinesB().length;   // V29.8
+  const short = (_v292Prev > 0 && _v298N < _v292Prev * 0.98) ? [_v298N, _v292Prev] : null;
+  if (short) toast('This laptop holds ' + _v261N(_v298N) + ' households but the office figures say ' + _v261N(_v292Prev) + '. Use Refresh and wait for "All records loaded" for a full count.', 'error');
   const sig = _v295Sig(recs, adv);   // the lists exactly as counted
   _v295Busy = true; _v295Res = null;
   try {
@@ -47141,7 +47511,7 @@ async function _v295Go() {
     const r = await _v295Count(recs, adv, sel, now);
     r.sel = sel; r.now = now; r.quiet = sel.quiet; r.text = _v295Text(sel); r.uid = uid; r.sig = sig;
     const pv = _v292Prev;   // read once, after the count: the office figures may have arrived while it ran
-    r.short = (pv > 0 && recs.length < pv * 0.98) ? [recs.length, pv] : null; r.unchk = !(pv > 0);
+    r.short = (pv > 0 && _v298N < pv * 0.98) ? [_v298N, pv] : null; /* V29.8 */ r.unchk = !(pv > 0);
     r.at = new Date(now).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     _v295Res = r;
   } catch (e) {
@@ -49389,7 +49759,7 @@ async function _v400ComputeAllSummaries(records, advRecords) {
           return null;
         }
       })(),
-      meta: { computedAt: Date.now(), scope: _scopeName, recordsInScope: c.n },
+      meta: Object.assign({ computedAt: Date.now(), scope: _scopeName, recordsInScope: c.n }, _v298Meta()),   // V29.8
       dashboard: { total: c.n, states: c.states.size, districts: c.dists.size,
         totalIncomeAdded: c.totalIncome, totalSchemeBenefits: rc.totalAmt,
         totalImpact: c.totalIncome + rc.totalAmt, livelihoodCount: c.liv,
@@ -49910,6 +50280,7 @@ function _v2711KeyOk(k) {
 async function _v2711GlobalMeta() {
   const snap = await fbRef('_summary/global/meta').once('value');
   const m = snap.val();
+  if (m && m.archV) _v298Adopt(m.archV);   // V29.8
   return (m && typeof m === 'object') ? { meta: m } : null;
 }
 // fills `map` (stored key -> recordsInScope) for the per-partner checks; throws = leave it empty
@@ -50181,7 +50552,7 @@ function _v363ComputeFcSlice(records, advAll, user) {
   const ngoBreakdown = Object.values(fcNgoMap);
 
   return {
-    meta: { computedAt: Date.now(), fcUid: user.userId, fcName: user.fullName || user.username || user.userId, ngo: user.ngo || null },
+    meta: Object.assign({ computedAt: Date.now(), fcUid: user.userId, fcName: user.fullName || user.username || user.userId, ngo: user.ngo || null }, _v298Meta()),   // V29.8
     count: recs.length,
     livelihoodCount: livRecs.length,
     advocacyCount: advRecsCount,
@@ -50312,6 +50683,7 @@ async function _v362WriteAllSummaries() {
       adv     = _v297AllA();   // (empty store room = _loadAdvRaw())
     } catch(_) { return; }
 
+    if (!_v298Ok()) { _v298Kick(); return; }   // V29.8: no figures from a half-read store room, any login
     // -------- COORDINATOR: write just their own slice --------
     if (u.role === 'coordinator' && u.userId) {
       if (!Array.isArray(records) || records.length === 0) return;
@@ -50383,8 +50755,10 @@ async function _v362WriteAllSummaries() {
       // V374 [Fix #2]: cache-size sanity floor. Refuse if RecordCache.benef
       // has fewer than 100 records — catches edge cases where flags are
       // misreported (e.g., manual JS state mutation in dev tools).
-      const cacheBenefSize = (typeof RecordCache !== 'undefined' && RecordCache.benef)
-        ? RecordCache.benef.size : 0;
+      if (!_v298Ok()) { console.log('[V29.8] figures not written - the store room is not read yet'); _v298Kick(); return; }
+      const _v298V = _v298.have;
+      const cacheBenefSize = ((typeof RecordCache !== 'undefined' && RecordCache.benef)
+        ? RecordCache.benef.size : 0) + _v297LinesB().length;   // V29.8: + the store room
       if (cacheBenefSize < 100) {
         console.warn('[V374 guard #2] admin summary write blocked — cache has only '
           + cacheBenefSize + ' records (sanity floor: 100)');
@@ -50548,6 +50922,7 @@ async function _v362WriteAllSummaries() {
         // V28.2: the counting now takes longer - check again just before sending: same office login, still up to date
         if (_v282On()) { const _u2 = currentUser(); if (!_u2 || _u2.role !== 'admin' || (_u2.userId || _u2.id) !== (u.userId || u.id) || !_v2710Ready()) {
           console.log('[V28.2] figures not written - signed out or catching up again since the counting began'); try { if (!_v2710Ready()) _v2710Kick(); } catch (_) {} return; } }
+        if (_v298.have !== _v298V || !_v298Ok()) { console.log('[V29.8] figures not written - the store room changed during the count'); return; }
         await fbRef('').update(update);
         _v400LastAdminSummaryWrite = Date.now();
         try { _v256Schedule(false); } catch (_) {}   // V25.6: donors' Reports, at most hourly, in the background
@@ -50555,6 +50930,7 @@ async function _v362WriteAllSummaries() {
           + Math.round(JSON.stringify(update).length/1024) + ' KB) via bucketed compute');
       } catch (e) {
         console.warn('[V363] admin summary write failed:', e && e.message);
+        if (_v298.want && e && /permission/i.test(String(e.code || e.message))) { try { _v298Adopt((await fbRef('config/archV').once('value')).val()); } catch (_) {} }   // V29.8: another office laptop stored something
       }
     }
   } finally {
@@ -52312,6 +52688,7 @@ function _coordActiveDayCount(list, advAll) {
       if (e.editedBy === myId) add(e.editedAt);
     });
     if (b._lastEditedBy && b._lastEditedBy === myName) add(b._lastEditedAt);
+    if (b._v298Days && b.createdBy === myId) b._v298Days.forEach(function (d) { days[new Date(d * 86400000).toISOString().slice(0, 10)] = 1; });   // V29.8
   });
   (advAll || []).forEach(function(a) {
     if (!a) return;
@@ -52641,6 +53018,7 @@ function _coordCloseWaSheet() {
 }
 
 function coordRenderList() {
+  try { _v298Banner((_searchDebounceVal && _searchDebounceVal.coord) || ''); } catch (_) {}   // V29.8
   // V347: coordinator default = summary view.
   try {
     const _u341 = (typeof currentUser === 'function') ? currentUser() : null;
