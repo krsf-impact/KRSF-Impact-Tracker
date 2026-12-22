@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.8-LIVE
+  KRSF Beneficiary Impact Tracker  -  V29.9-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,34 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V29.9-LIVE (2026-12-23 - the office Archive button, History and Bring back;
+  owner 22 Dec 2026: "Yes, start V29.9").
+
+    + RELEASE: publish Rules-V299 FIRST, then upload index.html only. sw.js
+      and manifest unchanged. Raise _minVersion to V29.9-LIVE before the
+      first Archive (the button refuses until then). Undo = re-upload
+      index-V29.8-LIVE.html; never below V29.8 once anything is stored.
+    + ARCHIVE (office, Admin -> Archive): Preview -> "Get ready" (every check,
+      every figure counted twice, nothing written) -> tick "backup taken",
+      type the number -> Archive. 100 households a write, all or nothing.
+      A household stays if edited after Get ready, on a Field Audit list,
+      or odd (no partner, no edit time, two scheme records).
+    + STORED HOUSEHOLDS stay in every figure on every screen for every
+      login; they leave the lists only.
+    + BRING BACK: office any household or a whole group (History); a
+      coordinator their own - from the enrolment form (same phone, or same
+      name + village + partner), the search line, or by opening it. Same ID,
+      the full record as it was, working days kept.
+    + Office tools that rename or delete a partner, scheme, livelihood type,
+      user or move a coordinator wait while stored households use the name.
+    + FIREBASE: nothing stored = 0 extra (3-hour day: coordinator, partner,
+      team leader, donor identical to the byte; office -0.1 KB). Archive
+      itself: one write per 100 households, office only.
+    + Tested on the full 2.57-lakh copy: Get ready + Archive for three
+      choices, every figure identical before and after; a third stored,
+      five logins, every number identical.
+    + Tests: 117 files
+
   V29.8-LIVE (2026-12-22 - every login understands the store room; it stays
   EMPTY in this version; owner 21 Dec 2026: "Yes, start V29.8").
 
@@ -4964,7 +4992,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.8-LIVE';
+const APP_VERSION = 'V29.9-LIVE';
 // ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
 // The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
 // scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
@@ -5019,6 +5047,7 @@ function _v298Rows(list) { return list.filter(Boolean); }
 function _v298Days(b, recs, who) {
   if (!who || !who.id) return 0;
   const S = new Set(), add = function (v) { if (v === null || v === undefined || v === '') return; const t = typeof v === 'number' ? v : Date.parse(v); if (t === t) S.add(Math.floor((t + 19800000) / 86400000)); };
+  if (b._v299Days && b._v299Days.u === who.id) Object.values(b._v299Days.d || {}).forEach(function (d) { if (d > 0) S.add(d); });   // V29.9: from an earlier stay
   for (const p of Object.values(b.photos || {})) if (p && p.by === who.id) add(p.t);
   for (const e of Object.values(b.incomeLog || {})) if (e) { if (e.addedBy === who.id) add(e.addedAt); if (e.editedBy === who.id) add(e.editedAt); }
   if (b._lastEditedBy && b._lastEditedBy === who.name) add(b._lastEditedAt);
@@ -5099,7 +5128,7 @@ function _v298Hook() {
   if (_v298.hooked) return; _v298.hooked = true;
   const S = Map.prototype.set;
   // a record saved after its note = it was brought back and its new note is not read yet: kept aside for _v298Turn
-  const aside = function (H, k, bid, v) { const n = _v298.notes.get(bid); if (n && v && Number(v._lastEditedAt) > Number(n.t)) H.set(k, v); };
+  const aside = function (H, k, bid, v) { const n = _v298.notes.get(bid); if (n && v && Number(v._lastEditedAt) > Number(n.t)) { H.set(k, v); _v299Aside(bid); } };
   RecordCache.benef.set = function (k, v) {
     if (_v298Stored(k)) { aside(_v298.heldB, k, k, v); return this; }
     S.call(this, k, v); if (_v298.back.size && _v298.back.has(k)) _v298Came(k); return this;
@@ -5186,7 +5215,7 @@ function _v298In(k, v, adv) {
   const L = adv ? 'lastAdv' : 'lastBenef'; if (!FB[L]) FB[L] = {};
   if (!adv && typeof FB.fcCount === 'number' && _v297Store.b.has(k) && !RecordCache.benef.has(k)) FB.fcCount++;   // Home: its line goes, the household itself counts now
   try { _v2710Note(adv ? 'a' : 'b', k, FB[L][k]); } catch (_) {}   // V27.10: a list taken before this moment must not delete it
-  (adv ? RecordCache.adv : RecordCache.benef).set(k, v); FB[L][k] = fbHash(v);
+  (adv ? RecordCache.adv : RecordCache.benef).set(k, v); FB[L][k] = fbHash(v); if (!adv) _v299Mark(k);   // V29.9
 }
 // stored households leave the working lists - only while no save is on its way (else again in 3 s)
 function _v298Drop() {
@@ -5214,11 +5243,11 @@ async function _v298Save(uid) {
 function _v298FetchSoon(ms) { if (_v298.fetchT || !_v298.back.size) return; const T = _v298.fetchT = {}; setTimeout(function () { if (_v298.fetchT === T) { _v298.fetchT = null; _v298Fetch(); } }, ms); }
 async function _v298Fetch() {
   const uid = _v298.uid; if (!_v298.back.size) return;
-  if (!FB.db || !FB.online || _v298Busy() || !RecordCache.benef.size) { _v298FetchSoon(600000); return; }   // no read: only looks again later
-  const put = { ids: new Set(), b: [], a: [] }, sc = _v247DeltaScope(currentUser()); let n = 0;
+  if (!FB.db || !FB.online || _v298Busy() || (!RecordCache.benef.size && _v299Late() >= 0)) { _v298FetchSoon(_v299Late() < 0 ? 20000 : 600000); return; }   // V29.9: a coordinator's Home does not wait for the list   // no read: only looks again later
+  const put = { ids: new Set(), b: [], a: [] }, sc = _v247DeltaScope(currentUser()), jobs = []; let n = 0;
   for (const e of Array.from(_v298.back)) {
-    const id = e[0]; if (_v298.asked.has(id) || !(_v19ServerNow() - e[1] > _V298_LATE)) continue;
-    if (++n > 50) break; _v298.asked.add(id);
+    const id = e[0]; if (_v298.asked.has(id) || !(_v19ServerNow() - e[1] > _v299Late())) continue;
+    if (++n > (_v299Late() < 0 ? 5000 : 50)) break; _v298.asked.add(id);
     const one = async function (path, k) {
       let v = null, no = false; try { v = (await fbRef(path).once('value')).val(); no = !v; } catch (x) { if (/permission/i.test(String(x && (x.code || x.message)))) { try { await fbRef('config/archV').once('value'); no = true; } catch (_) {} } }   // refused, while this login reads what everybody may: no longer its own
       if (_v298.uid !== uid || !_v298.back.has(id)) return;
@@ -5230,9 +5259,10 @@ async function _v298Fetch() {
       _v298In(k === undefined ? id : k, v, k !== undefined);
     };
     const ks = (_v298.keys.get(id) || []).filter(function (k) { return _v297Store.a.has(k); });
-    if (_v297Store.b.has(id)) await one('beneficiaries/' + id);
-    for (const k of ks) await one('advocacy/' + k, k);
+    jobs.push(async function () { if (_v297Store.b.has(id)) await one('beneficiaries/' + id); for (const k of ks) await one('advocacy/' + k, k); });
   }
+  for (let i = 0; i < jobs.length; i += 8) { await Promise.all(jobs.slice(i, i + 8).map(function (f) { return f(); })); if (put.ids.size >= 400 && _v298.uid === uid) { const q = { ids: put.ids, b: put.b, a: put.a }; put.ids = new Set(); put.b = []; put.a = []; await _v298Copy(q); } }
+  if (_v298.uid === uid && _v299Late() < 0 && Array.from(_v298.back.keys()).some(function (x) { return !_v298.asked.has(x); })) _v298FetchSoon(60000);   // V29.9: one not asked yet (a save was open)
   if (!n) return;
   if (put.ids.size) await _v298Copy(put);
   _v298Bump(); try { renderCurrentView(); } catch (_) {}
@@ -5250,7 +5280,7 @@ function _v298Ready(uid) {
     try {
       if (o && o.v && o.notes) { for (const id in o.notes) _v298Put(id, o.notes[id]); _v298.have = o.v; _v298.seen = o.seen || 0; _v298.paths = new Set(o.p || []); _v298Scope(); _v298Drop(); }
     } catch (e) { console.warn('[V29.8] saved notes not usable:', e && e.message); _v298Reset(); _v298.uid = uid; }
-    setTimeout(_v298Kick, 0); _v298FetchSoon(90000);
+    setTimeout(_v298Kick, 0); _v298FetchSoon(_v299Late() < 0 ? 4000 : 90000);
   })();
   return _v298.load;
 }
@@ -5292,7 +5322,7 @@ function _v298Sync(u) {
     await _v298Ready(uid);
     _v298Scope(); if (!_v298Need()) return;
     if (!FB.db || !FB.online) throw new Error('no connection');
-    const want = _v298.want, from = _v298.have ? Math.max(1, _v298.seen - _V298_OVERLAP) : 0, got = [];
+    const want = _v298.want, from = _v298.have ? Math.max(1, Math.max(_v298.seen - _V298_OVERLAP, _v298.have - 2000)) : 0, got = [];
     const mine = _v298Paths(u); let paths = mine;
     if (!paths && !from) { const all = (await fbRef('archive/p').once('value')).val() || {}; for (const k in all) got.push(all[k]); paths = []; }
     if (!paths) { const N = new Set(); (loadPartners() || []).forEach(function (x) { if (x) N.add(x.name); }); _v298.notes.forEach(function (x) { N.add(x.n); }); RecordCache.benef.forEach(function (b) { if (b) N.add(b.ngo); });
@@ -5305,7 +5335,7 @@ function _v298Sync(u) {
     got.forEach(function (g) { for (const id in g) { _v298Put(id, g[id]); if (Number(g[id].t) > top) top = Number(g[id].t); } });
     _v298.seen = top; _v298.have = want; _v298.paths = new Set(mine || []); _v298.miss = false; if (!_v298.load) _v298.load = Promise.resolve(); _v298Drop(); _v298Bump();
     await _v298Save(uid);
-    _v298FetchSoon(90000);
+    _v298FetchSoon(_v299Late() < 0 ? 4000 : 90000);
     if (u.role === 'coordinator' && (!RecordCache.benef.size || FB.benefCachePartial) && typeof FB.fcCount === 'number') { try {
       if (!RecordCache.benef.size) await _fcShallowCount(uid);
       else { const p = await _pantryRead(uid); if (p && _v298.uid === uid) { const S = new Set(p.records.map(function (r) { return r && r.id; }).filter(function (x) { return !_v297Store.b.has(x); })); RecordCache.benef.forEach(function (r, id) { S.add(id); }); FB.fcCount = S.size; try { coordRenderList(); } catch (_) {} } }   // + those still waiting to be sent
@@ -5348,15 +5378,16 @@ function _v298Banner(search, kind) {   // kind: 'liv' / 'adv' = only that page's
   let L = _v297Has() ? _v297Scan(_v297LinesB()).filter(function (b) { return !_v298.back.has(b.id); }) : [];
   if (L.length && kind === 'liv') L = L.filter(_v19IsLivelihood);
   if (L.length && kind === 'adv') { const k = _v297Store.v + ':' + _v357DataVersion; if (!_v298.advB || _v298.advB.k !== k) _v298.advB = { k: k, s: new Set(_advLatestRowsAll(_v297LinesA()).map(function (r) { return r.__bid; })) }; L = L.filter(function (b) { return _v298.advB.s.has(b.id); }); }
-  if (!L.length) { if (el) el.remove(); return; }
+  const _v299C = _v299Came();
+  if (!L.length && !_v299C) { if (el) el.remove(); return; }
   const host = document.getElementById(coord ? 'coord-count-bar' : 'v261-fc-banner'); if (!host) return;
   if (!el || el.nextSibling !== host) { if (el) el.remove(); el = document.createElement('div'); el.id = 'v298-line'; host.parentNode.insertBefore(el, host);
     el.style.cssText = 'margin:8px 12px;padding:8px 12px;border-radius:8px;background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A;font-size:13px;line-height:1.4'; }
-  let h = '+ <b>' + _v261N(L.length) + '</b> in the store room \u2014 counted in the figures, not listed here.';
+  let h = !L.length ? _v299C : _v299C + '+ <b>' + _v261N(L.length) + '</b> ' + escHtml(_v299T('line'));
   const q = String(search || '').trim().toLowerCase();
   if (q.length > 2) {
-    const m = []; for (const b of L) { const s = _v298.light.get(b.id) || []; if (String(b.id).toLowerCase().includes(q) || String(s[0] || '').toLowerCase().includes(q) || String(b.village || '').toLowerCase().includes(q)) { m.push(escHtml((s[0] ? s[0] + ' \u00b7 ' : '') + b.id + (b.village ? ' \u00b7 ' + b.village : ''))); if (m.length > 5) break; } }
-    if (m.length) h += '<br>Matching in the store room: ' + m.slice(0, 5).join('; ') + (m.length > 5 ? ' and more' : '') + '. To change one, ask the office to bring it back.';
+    const m = _v299Match(q, 6, L);   // V29.9: phone too
+    if (m.length) h += '<div style="margin-top:4px;font-weight:700">' + escHtml(_v299T('match')) + '</div>' + m.slice(0, 5).map(_v299Row).join('') + (m.length > 5 ? '<div>…</div>' : '') + (m.some(function (b) { return _v299May(b.id); }) ? '' : '<div>To open or change one, ask the office or its coordinator to bring it back.</div>');
   }
   el.innerHTML = h;
 }
@@ -5367,6 +5398,486 @@ function _v298Page() {
   const P = { list: function () { return [livSearch, 'liv']; }, livelihood: function () { return [livSearch, 'liv']; }, advocacy: function () { return [advSearch2, 'adv']; }, integrated: function () { return [intSearch2]; }, beneficiaries: function () { return [allBSearch]; } }[currentView];
   if (P) { const a = P(); _v298Banner(a[0], a[1]); } else _v298BannerOff();
 }
+// ═══════════════════════════════════════════════════════════════════════════
+// V29.9: ARCHIVE BUTTON, HISTORY AND BRING BACK (owner, 22 Dec 2026: "Yes, start V29.9"). Needs Rules-V299 for a coordinator's bring back.
+// A household goes to the store room WHOLE and in ONE write with its full copies, its mark and its counting notes - or not at all.
+// ⛔ What is stored is the database's own copy, read just before the move. A household that is not exactly as this laptop
+//    counted it (another edit time, another content) stays, and is counted in the result.
+// ⛔ Only a button moves anything; nothing is ever brought back by itself. No new ID is made on a bring back.
+// ⛔ The figures cannot change: they are counted twice on this laptop (as now / as if moved) BEFORE anything is written; any difference = no move.
+// Nothing here reads or writes Firebase until the office presses "Get ready", or somebody presses "Bring back".
+// ═══════════════════════════════════════════════════════════════════════════
+const _V299_BATCH = 100, _V299_BACK = 50;
+var _v299Rdy = null, _v299Run = null, _v299Msg = '', _v299Warn = false, _v299Hist = null, _v299HistBusy = false, _v299Find = '', _v299Backing = new Set(); const _v299Dead = new Set();
+const _V299_TXT = {
+  btn: { en: 'Bring back this household', hi: 'इस परिवार को वापस लाएँ', gu: 'આ પરિવારને પાછું લાવો' },
+  title: { en: 'Bring back from the store room', hi: 'स्टोर रूम से वापस लाएँ', gu: 'સ્ટોર રૂમમાંથી પાછું લાવો' },
+  ask: { en: 'This household is in the store room. Bring it back to your list? It returns with the same ID, its schemes and its income. No new enrolment is made.',
+    hi: 'यह परिवार स्टोर रूम में है। क्या इसे अपनी सूची में वापस लाना है? यह उसी ID, योजनाओं और आय के साथ वापस आएगा। नया नामांकन नहीं बनेगा।',
+    gu: 'આ પરિવાર સ્ટોર રૂમમાં છે. તેને તમારી યાદીમાં પાછું લાવવું છે? તે એ જ ID, યોજનાઓ અને આવક સાથે પાછું આવશે. નવી નોંધણી થશે નહીં.' },
+  busy: { en: 'Bringing back… keep the app open.', hi: 'वापस लाया जा रहा है… ऐप खुला रखें।', gu: 'પાછું લાવી રહ્યા છીએ… એપ ખુલ્લી રાખો.' },
+  done: { en: 'Back in your list: ', hi: 'आपकी सूची में वापस: ', gu: 'તમારી યાદીમાં પાછું: ' },
+  no: { en: 'Not brought back — no signal. Nothing changed. Try again when you have signal.', hi: 'वापस नहीं आया — सिग्नल नहीं है। कुछ नहीं बदला। सिग्नल आने पर फिर कोशिश करें।', gu: 'પાછું આવ્યું નથી — સિગ્નલ નથી. કંઈ બદલાયું નથી. સિગ્નલ આવે ત્યારે ફરી પ્રયત્ન કરો.' },
+  wait: { en: 'Still waiting for signal. Keep the app open.', hi: 'अब भी सिग्नल का इंतज़ार है। ऐप खुला रखें।', gu: 'હજી સિગ્નલની રાહ જોઈ રહ્યા છીએ. એપ ખુલ્લી રાખો.' },
+  fail: { en: 'Could not bring it back. Please try again, or ask the office.', hi: 'वापस नहीं लाया जा सका। फिर कोशिश करें या ऑफिस से कहें।', gu: 'પાછું લાવી શકાયું નથી. ફરી પ્રયત્ન કરો અથવા ઓફિસને જણાવો.' },
+  line: { en: 'in the store room — counted in the figures, not listed here.', hi: 'स्टोर रूम में — आँकड़ों में गिने गए हैं, यहाँ सूची में नहीं।', gu: 'સ્ટોર રૂમમાં — આંકડામાં ગણાયેલ છે, અહીં યાદીમાં નથી.' },
+  match: { en: 'Matching in the store room:', hi: 'स्टोर रूम में मिलते-जुलते:', gu: 'સ્ટોર રૂમમાં મળતાં નામ:' },
+  came: { en: 'brought back — arriving in your list.', hi: 'वापस आए — आपकी सूची में आ रहे हैं।', gu: 'પાછા આવ્યા — તમારી યાદીમાં આવી રહ્યા છે.' },
+  sent: { en: 'Sent. It shows in your list once the signal is back.', hi: 'भेज दिया गया। सिग्नल आने पर यह आपकी सूची में दिखेगा।', gu: 'મોકલાઈ ગયું. સિગ્નલ આવે ત્યારે તે તમારી યાદીમાં દેખાશે.' },
+  back1: { en: 'Bring back', hi: 'वापस लाएँ', gu: 'પાછું લાવો' },
+  dup: { en: 'They are in the store room. If it is the same person, bring them back instead of enrolling again.', hi: 'यह स्टोर रूम में हैं। अगर वही व्यक्ति है, तो दोबारा नामांकन करने के बजाय वापस लाएँ।', gu: 'તે સ્ટોર રૂમમાં છે. જો એ જ વ્યક્તિ હોય, તો ફરી નોંધણી કરવાને બદલે પાછું લાવો.' }
+};
+function _v299T(k) {   // a coordinator's own language; English for everybody else
+  let l = 'en'; try { if (_v273IsFc() && typeof _effectiveLang === 'function') l = _effectiveLang(); } catch (_) {}
+  return _V299_TXT[k][l] || _V299_TXT[k].en;
+}
+function _v299Err(e) { return String((e && (e.code || e.message)) || e || ''); }
+function _v299Say(m, warn) { _v299Msg = m; _v299Warn = !!warn; }
+function _v299Page() { try { if (typeof currentView === 'undefined' || currentView === 'admin_archive') renderArchive(); } catch (_) {} }
+// may this login bring this household back? the office any; a coordinator only their own
+function _v299May(id) {
+  const u = currentUser(); if (!u || !_v298Stored(id)) return false;
+  if (u.role === 'admin') return true;
+  const b = _v297Store.b.get(id); return u.role === 'coordinator' && !!b && b.createdBy === u.userId;
+}
+// ── one household's note ──
+function _v299Who(cb) { if (!cb) return null; const u = (loadUsers() || []).find(function (x) { return x && (x.id === cb || x.userId === cb); }); return { id: cb, name: (u && u.username) || cb }; }
+function _v299Note(b, recs, who) {
+  const l = _v298Line(b, recs, who), s = JSON.stringify([b.name || '', b.village || '', b.phone || '', b.headId || null].concat(_v298Trim([b._batchId || null, b._recoveredFrom || null])));   // the last two only where they exist: the office's import undo and duplicate-ID tools
+  return (l.length <= 8000 && s.length <= 1000 && _v298Unline(b.id, b.ngo, l)) ? { l: l, s: s } : null;
+}
+function _v299Safe(s) { return typeof s === 'string' && !!s && s.length <= 200 && !/[\u0000-\u001f\u007f]/.test(s); }
+// can this household be moved at all? '' = yes. recs = its scheme records [[key, record]]
+function _v299Odd(b, recs) {
+  if (!/^[A-Za-z0-9_-]{3,40}$/.test(String(b.id || '')) || String(b.id).indexOf('__') >= 0) return 'its ID';
+  if (!_v299Safe(b.ngo) || !_v299Safe(b.createdBy) || /[.#$\[\]\/]/.test(b.createdBy)) return 'no partner or coordinator';
+  if (!(typeof b._lastEditedAt === 'number' && b._lastEditedAt > 0)) return 'no edit time';
+  if (recs.length > 1 || (recs.length && (recs[0][0] !== b.id + '__unknown' || recs[0][1].bid !== b.id))) return 'its scheme record';
+  if (recs.length && !(typeof recs[0][1]._lastEditedAt === 'number' && recs[0][1]._lastEditedAt > 0)) return 'no edit time on its scheme record';
+  return '';
+}
+function _v299ByBid() {   // this laptop's scheme records per household
+  const M = new Map(); RecordCache.adv.forEach(function (a, k) { if (!a || !a.bid) return; const l = M.get(a.bid); if (l) l.push([k, a]); else M.set(a.bid, [[k, a]]); }); return M;
+}
+// the version gate, the Field Audit households and the coordinator markers - read at "Get ready" AND again when Archive is pressed (r6, review 4)
+async function _v299Guards() {
+  const got = await Promise.all(['_minVersion', 'fieldAudit/lists', 'fieldAudit/visits', '_fc_meta'].map(function (p) { return fbRef(p).once('value'); }));
+  const mv = got[0].val(), ls = got[1].val(), vs = got[2].val(), fm = got[3].val(), c = _v343CmpVer(mv, 'V29.9-LIVE');
+  const old = (c === null || c < 0) ? 'Some devices may still open an app older than V29.9 (the database says ' + (mv || 'nothing') + '). Nothing was moved.' : '';
+  const audit = new Set(Object.keys(vs || {})); Object.values(ls || {}).forEach(function (l) { Object.keys((l && l.bids) || {}).forEach(function (b) { audit.add(b); }); });
+  const meta = {}; for (const k in (fm || {})) if (fm[k] && typeof fm[k].count === 'number' && typeof fm[k].lastChangeTs === 'number') meta[k] = 1;
+  return { old: old, audit: audit, meta: meta };
+}
+// ── step 1: "Get ready" - every check, nothing written ──
+async function _v299Ready() {
+  const R = _v295Res, u = currentUser(); if (!R || !R.list.length || _v299Run || _v295Busy || _v295Filing || !u || u.role !== 'admin') return;
+  _v299Say(''); _v299Rdy = null; const run = _v299Run = { kind: 'ready', text: 'Checking…' }; _v299Page();
+  const no = function (m) { _v299Say(m, true); };
+  try {
+    if (!_v292Ready()) return no('Wait until "All records loaded", then press again.');
+    if (R.short || R.unchk) return no('The list on this laptop is not checked against the office figures yet. Wait a few minutes and press Preview again.');
+    if (!FB.db || !FB.online) return no('No connection. Try again when connected.');
+    if (_v298Need() || !_v298Ok()) { _v298Kick(); return no('The store room is still being read. Wait a minute, then press again.'); }
+    if (_v247SaveOpen()) return no('A save is still on its way. Wait a moment, then press again.');
+    const oth = (await fbRef('archive/g/h').orderByKey().limitToLast(3).once('value')).val() || {};   // a few short lines: is another laptop moving now?
+    for (const k in oth) if (oth[k] && oth[k].st === 'moving' && _v19ServerNow() - Number(oth[k].hb || oth[k].at) < 600000 && !_v299Dead.has(k)) return no('Another office laptop is archiving now (started ' + new Date(Number(oth[k].at)).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + ' by ' + (oth[k].by || 'office') + '). Wait until it is finished - or, if that page was closed, 10 minutes.');
+    const G = await _v299Guards(); if (G.old) return no(G.old);
+    const audit = G.audit;
+    const M = _v299ByBid(), go = [], why = {}, stamp = new Map(), stay = function (w) { why[w] = (why[w] || 0) + 1; };
+    const L = new Map(), byK = new Map(), whoM = new Map(); let bytes = 0;
+    const out0 = await _v196OutboxIds(u.userId); if (out0 === null) return no('This laptop\'s own waiting line could not be read. Reload the page and try again.');
+    if (out0.length) return no('Changes are still waiting to be sent from this laptop. Wait until they are sent, then press again.');
+    for (let i = 0; i < R.list.length; i++) {
+      if (i > 0 && i % 2000 === 0) await _v400Yield();
+      const id = R.list[i], b = RecordCache.benef.get(id), recs = M.get(id) || [];
+      if (!b || b.id !== id) { stay('no longer in the list'); continue; }
+      if (audit.has(id)) { stay('on a Field Audit list or visited by an auditor'); continue; }
+      if (_v295Stamp(b._lastEditedAt) > R.now || recs.some(function (x) { return _v295Stamp(x[1]._lastEditedAt) > R.now; })) { stay('changed after the Preview'); continue; }
+      const o = _v299Odd(b, recs); if (o) { stay('cannot be moved safely: ' + o); continue; }
+      if (!whoM.has(b.createdBy)) whoM.set(b.createdBy, _v299Who(b.createdBy));
+      let n = null; try { n = _v299Note(b, recs, whoM.get(b.createdBy)); } catch (_) {}
+      if (!n) { stay('cannot be moved safely: too long'); continue; }
+      const x = _v298Unline(id, b.ngo, n.l); L.set(id, x.b); x.a.forEach(function (e) { e[1].__fbk = e[0]; byK.set(e[0], e[1]); });
+      bytes += n.l.length + n.s.length + 60; stamp.set(id, [b._lastEditedAt, recs.length ? recs[0][1]._lastEditedAt : 0]); go.push(id);
+    }
+    if (!go.length) { _v299Rdy = { go: go, why: why }; return no('None of these households can move now.'); }
+    // (left out: the time stamps, and the NAMES the Recent updates list shows - no figure)
+    // the same figures, counted twice: as they are now, and as if these were already in the store room
+    run.text = 'Counting every figure twice…'; _v299Page(); await _v400Yield();
+    const B0 = _v297AllB().slice(), A0 = _v297AllA().slice();
+    const B1 = B0.filter(function (b) { return !(b && L.has(b.id)); }).concat(Array.from(L.values())), A1 = A0.filter(function (a) { return !(a && L.has(a.bid)); }).concat(Array.from(byK.values()));   // in the order they have after a real move
+    const F = function (x) { return JSON.stringify(_v299Canon(x)); };
+    let x0, x1;
+    try { x0 = F(await _v400ComputeAllSummaries(B0, A0)); _invalidateAdvCache(); x1 = F(await _v400ComputeAllSummaries(B1, A1)); } finally { _invalidateAdvCache(); }
+    if (x0 !== x1) { let i = 0; while (x0[i] === x1[i]) i++; console.warn('[V29.9] figures differ:', x0.slice(Math.max(0, i - 120), i + 60), ' => ', x1.slice(Math.max(0, i - 60), i + 60)); }
+    if (x0 !== x1) return no('STOPPED: the figures would not be the same after the move. Nothing was moved. Please tell Claude.');
+    _v299Rdy = { go: go, why: why, stamp: stamp, meta: G.meta, res: R, uid: u.userId, at: Date.now(), note: bytes / go.length, same: true };
+  } catch (e) { no('Not ready: ' + _v299Err(e) + '. Nothing was moved.'); }
+  finally { _v299Run = null; _v299Page(); }
+}
+// the figures in a form that does not depend on order: keys sorted, lists sorted; a "top" list (ties cut at 5) by its numbers only
+function _v299Canon(v, k) {
+  if (k === 'computedAt' || k === 'asOf' || k === 'builtAt' || k === 'recent') return undefined;
+  if (Array.isArray(v)) {
+    const a = k === 'topFCs' ? v.map(function (e) { return e && typeof e === 'object' ? Object.keys(e).sort().map(function (j) { return typeof e[j] === 'number' ? e[j] : null; }).filter(function (x) { return x !== null; }) : e; })
+      : v.map(function (e) { return _v299Canon(e); });
+    return a.map(function (e) { return JSON.stringify(e); }).sort();
+  }
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).sort().forEach(function (j) { const x = _v299Canon(v[j], j); if (x !== undefined) o[j] = x; }); return o; }
+  return v;
+}
+// ── step 2: the move ──
+async function _v299Go() {
+  const Y = _v299Rdy, u = currentUser(), g = function (id) { return document.getElementById(id); };
+  if (!Y || !Y.go.length || !Y.same || _v299Run || !u || u.role !== 'admin' || Y.uid !== u.userId || Y.res !== _v295Res) return;
+  const err = function (m) { const e = g('v299-err'); if (e) e.textContent = m; };
+  if (!(g('v299-bk') && g('v299-bk').checked)) return err('Tick the backup box first.');
+  if (String((g('v299-n') || {}).value || '').replace(/[,\s]/g, '') !== String(Y.go.length)) return err('Type the number ' + Y.go.length + ' to confirm.');
+  if (!(await showConfirmModal('Move ' + _v261N(Y.go.length) + ' households to the store room?\n\nThey leave the daily lists. Every total stays the same. You can bring one back, or all of them, from this page.', { okLabel: 'Archive now', title: 'Archive' }))) return;
+  if (_v299Run || Y !== _v299Rdy) return;
+  if (Date.now() - Y.at > 3600000) { _v299Rdy = null; _v299Say('That check is more than an hour old. Press "Get ready" again.', true); _v299Page(); return; }
+  _v299Rdy = null; _v299Say('');
+  await _v299MoveAll(Y);
+}
+function _v299Show() { const el = document.getElementById('v299-run'); if (el && _v299Run) el.textContent = _v299Run.text; }
+async function _v299ArchV() { return Number((await fbRef('config/archV').once('value')).val()) || 0; }
+// the database's signal number now; a number this device does not know = its notes are read first
+async function _v299Level() {
+  const v = await _v299ArchV();
+  if (v > _v298.have || _v298Need()) { _v298Adopt(v); await _v298Sync(currentUser()); if (_v298Need()) throw new Error('the store room could not be read'); }
+  return v;
+}
+// after our own write at server time t: this device knows it all, nothing is read again (only when nobody else wrote in between)
+async function _v299Mine(before, t) {
+  const now = await _v299ArchV();
+  if (now === t && before === _v298.have && (currentUser() || {}).role === 'admin') { _v298.want = Math.max(_v298.want, t); _v298.have = t; _v298.seen = Math.max(_v298.seen, t); if (!_v298.load) _v298.load = Promise.resolve(); return true; }
+  _v298Adopt(now); return false;
+}
+async function _v299Write(up) {   // counted as a save: nothing else rebuilds a list meanwhile
+  FB.pendingWrites++; window._v247WriteSeq = (window._v247WriteSeq || 0) + 1; try { fbUpdatePill(); } catch (_) {}
+  try { await FB.db.ref().update(up); } finally { FB.pendingWrites--; try { fbUpdatePill(); } catch (_) {} }
+}
+async function _v299MoveAll(Y) {
+  const NS = FB_NAMESPACE + '/', SV = _v242SrvTime(), u = currentUser(), gid = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const run = _v299Run = { kind: 'move', n: 0, of: Y.go.length, stop: false, text: 'Starting…' }; _v299Page();
+  let err = '', kept = 0;
+  try {
+    if (!SV) throw new Error('no server time');
+    const w = _v298Ready(u.userId); if (w) await w;
+    await fbRef('archive/g/h/' + gid).set({ at: SV, by: u.username || u.userId, text: _v299Choice(Y.res), want: Y.go.length, n: 0, st: 'moving' });
+    { const oth = (await fbRef('archive/g/h').orderByKey().limitToLast(4).once('value')).val() || {};   // both pressed within the same minutes: the later one stops before moving anything
+      const me = oth[gid] && Number(oth[gid].at) || Infinity;
+      for (const k in oth) if (k !== gid && oth[k] && (Number(oth[k].at) < me || (Number(oth[k].at) === me && k < gid)) && oth[k].st === 'moving' && _v19ServerNow() - Number(oth[k].hb || oth[k].at) < 600000 && !_v299Dead.has(k)) throw new Error('another office laptop started archiving a moment earlier'); }
+    const G = await _v299Guards(); if (G.old) throw new Error('some devices may still open an app older than V29.9');   // read again now: a list made or a gate lowered since "Get ready"
+    const redo = new Set();
+    for (let i = 0, c = 0; i < Y.go.length && !run.stop; i += _V299_BATCH, c++) {
+      const me = currentUser(); if (!me || me.userId !== u.userId) throw new Error('signed out');
+      const part = Y.go.slice(i, i + _V299_BATCH), before = await _v299Level(), k0 = kept;
+      const got = await Promise.all(part.map(function (id) { return Promise.all([fbRef('beneficiaries/' + id).once('value'), fbRef('advocacy/' + id + '__unknown').once('value')]); }));
+      const up = {}, mine = [], dec = {}, whoM = new Map();
+      part.forEach(function (id, j) {
+        const b = got[j][0].val(), a = got[j][1].val(), k = id + '__unknown', st = Y.stamp.get(id), lb = RecordCache.benef.get(id), la = RecordCache.adv.get(k);
+        // exactly what was counted, or it stays
+        if (G.audit.has(id) || !b || !lb || b.id !== id || b._lastEditedAt !== st[0] || (a ? a._lastEditedAt : 0) !== st[1] || lb._lastEditedAt !== st[0] || !a !== !la) { kept++; return; }
+        const recs = a ? [[k, a]] : []; if (_v299Odd(b, recs)) { kept++; return; }
+        if (!whoM.has(b.createdBy)) whoM.set(b.createdBy, _v299Who(b.createdBy));
+        const who = whoM.get(b.createdBy), n = _v299Note(b, recs, who), m = _v299Note(lb, la ? [[k, la]] : [], who);
+        if (!n || !m || n.l !== m.l || n.s !== m.s) { kept++; return; }
+        up[NS + 'beneficiaries/' + id] = null; if (a) up[NS + 'advocacy/' + k] = null;
+        up[NS + 'archive/s/' + id] = SV; up[NS + 'archive/b/' + id] = b; up[NS + 'archive/a/' + k] = a || null;
+        const note = { t: SV, n: b.ngo, l: n.l, s: n.s };
+        up[NS + 'archive/p/' + _v363SafeKey(b.ngo) + '/' + id] = note; up[NS + 'archive/n/' + b.createdBy + '/' + id] = note;
+        dec[b.createdBy] = (dec[b.createdBy] || 0) + 1; mine.push([id, n, b.ngo]);
+      });
+      if (mine.length) {
+        for (const cb in dec) if (G.meta[cb]) up[NS + '_fc_meta/' + cb + '/count'] = firebase.database.ServerValue.increment(-dec[cb]);   // the count that phone will hold; its time is not moved = no download
+        up[NS + 'config/archV'] = SV; up[NS + '_pchg/_m/av'] = SV;
+        up[NS + 'archive/g/i/' + gid + '/' + c] = { t: SV, ids: mine.map(function (x) { return x[0]; }).join(',') };
+        up[NS + 'archive/g/h/' + gid + '/n'] = run.n + mine.length; up[NS + 'archive/g/h/' + gid + '/hb'] = SV;   // still moving
+        if (!redo.has(i) && (await _v299ArchV()) !== before) { redo.add(i); kept = k0; i -= _V299_BATCH; c--; continue; }   // somebody else moved or brought back meanwhile: read this batch again
+        try { await _v299Write(up); }
+        catch (e) { if (/permission/i.test(_v299Err(e)) && !redo.has(i)) { redo.add(i); kept = k0; i -= _V299_BATCH; c--; continue; } throw e; }   // one of them was saved in this very moment: read again, once (it then stays)
+        run.n += mine.length;
+        const t = Number((await fbRef('archive/s/' + mine[0][0]).once('value')).val()) || 0;
+        if (!t) throw new Error('moved, but the mark could not be read back');
+        const known = await _v299Mine(before, t);
+        mine.forEach(function (x) { _v298Put(x[0], { t: t, n: x[2], l: x[1].l, s: x[1].s }); });
+        _v298Drop(); if (!known) await _v299Level();
+      }
+      run.text = _v261N(run.n) + ' of ' + _v261N(run.of) + ' moved' + (kept ? ', ' + _v261N(kept) + ' stay (changed meanwhile)' : '') + '. Keep this page open.'; _v299Show();
+      if (c % 20 === 19) await _v298Save(u.userId);
+    }
+  } catch (e) { err = _v299Err(e); try { _v298Adopt(await _v299ArchV()); } catch (_) {} }
+  try { if (_v298.have) await _v298Save(u.userId); } catch (_) {}
+  try { await fbRef('archive/g/h/' + gid).update({ end: SV, stay: kept, st: err ? 'stopped: ' + err.slice(0, 120) : run.stop ? 'stopped by the office' : 'done' }); } catch (_) {}
+  if (run.n) { try { auditLog('archive', 'bulk', gid, '', _v261N(run.n) + ' households moved to the store room (' + _v299Choice(Y.res) + '). Every total stays the same.', null); } catch (_) {} }
+  _v299Dead.add(gid); _v299Run = null; _v295Res = null; _v299Hist = null;
+  _v299Say(_v261N(run.n) + ' households moved to the store room.' + (kept ? ' ' + _v261N(kept) + ' stayed because they changed meanwhile.' : '') + (err ? ' STOPPED: ' + err + '. What was moved is safe; press Preview again for the rest.' : run.stop ? ' Stopped by you; press Preview again for the rest.' : ''), !!err);
+  if (run.n) { try { _v362QueueSummaryWrite(); } catch (_) {} }
+  _v299Page();
+  return { n: run.n, stay: kept, err: err, gid: gid };
+}
+// ── bring back: the same ID, the full record as it was, in one write ──
+async function _v299Back(ids, step) {   // -> { ok: [ids], gone: n already back, err }
+  const NS = FB_NAMESPACE + '/', SV = _v242SrvTime(), u = currentUser(), out = { ok: [], gone: 0, err: '' };
+  if (!u || !SV || !FB.db || !FB.online || navigator.onLine === false || _v273NoSignal()) { out.err = 'offline'; return out; }
+  ids = ids.filter(function (id) { return _v299May(id) && !_v299Backing.has(id); }); const again = new Set(), moved = new Set();
+  ids.forEach(function (id) { _v299Backing.add(id); });
+  // a weak signal: an answer that does not come is an error said aloud, never an endless wait
+  const rd = async function (p) { const g = await _v196Guard(fbRef(p).once('value'), 20000); if (g.timedOut) throw new Error('offline'); return g.value.val(); };
+  try {
+    for (let i = 0; i < ids.length; i += _V299_BACK) {
+      if (step && step(out) === false) break;
+      if (!currentUser() || currentUser().userId !== u.userId) throw new Error('signed out');
+      const g0 = out.gone, part = ids.slice(i, i + _V299_BACK), before = u.role === 'admin' ? await _v299Level() : Number(await rd('config/archV')) || 0;
+      const keys = part.map(function (id) { const k = (_v298.keys.get(id) || []).slice(); if (k.indexOf(id + '__unknown') < 0) k.push(id + '__unknown'); return k; });
+      const got = await Promise.all(part.map(function (id, j) { return Promise.all([rd('archive/s/' + id), rd('archive/b/' + id)].concat(keys[j].map(function (k) { return rd('archive/a/' + k); }))); }));
+      const up = {}, mine = [], inc = {}, by = u.username || u.userId;
+      part.forEach(function (id, j) {
+        const b = got[j][1]; if (!got[j][0]) { out.gone++; return; }   // somebody brought it back already
+        if (!b || b.id !== id) throw new Error('the full copy of ' + id + ' could not be read');
+        const n = _v298.notes.get(id), cb = b.createdBy, recs = [];
+        keys[j].forEach(function (k, m) { const a = got[j][2 + m]; if (a) recs.push([k, a]); });
+        const d = _v298Days(b, recs, _v299Who(cb)); if (d) b._v299Days = { u: cb, d: d };   // the coordinator's working days stay counted
+        const now = { _lastEditedAt: SV, _lastEditedBy: by };
+        up[NS + 'beneficiaries/' + id] = Object.assign({}, b, now); up[NS + 'archive/s/' + id] = null;
+        recs.forEach(function (r) { up[NS + 'advocacy/' + r[0]] = Object.assign({}, r[1], now); });
+        const x = { t: SV, n: (n && n.n) || b.ngo, x: 1 };
+        up[NS + 'archive/p/' + _v363SafeKey(x.n) + '/' + id] = x; up[NS + 'archive/n/' + cb + '/' + id] = x;
+        const c = _v266Held() ? '' : _v266Code(b.ngo); if (c) { up[NS + '_pchg/' + c + '/b/' + id] = { t: SV, e: SV }; recs.forEach(function (r) { up[NS + '_pchg/' + c + '/a/' + r[0]] = { t: SV, e: SV }; }); }
+        inc[cb] = (inc[cb] || 0) + 1; mine.push({ id: id, b: b, recs: recs, n: x.n });
+      });
+      if (!mine.length) { _v298Adopt(before); continue; }
+      for (const cb in inc) { let m = null; try { m = await rd('_fc_meta/' + cb); } catch (_) {} if (m && typeof m.count === 'number' && typeof m.lastChangeTs === 'number') up[NS + '_fc_meta/' + cb + '/count'] = firebase.database.ServerValue.increment(inc[cb]); }
+      up[NS + 'config/archV'] = SV; up[NS + '_pchg/_m/av'] = SV;
+      if (u.role === 'admin' && !moved.has(i) && (await _v299ArchV()) !== before) { moved.add(i); out.gone = g0; i -= _V299_BACK; continue; }   // somebody else wrote meanwhile: read again, once
+      try { await _v299Write(up); }
+      catch (e) { if (/permission/i.test(_v299Err(e)) && !again.has(i)) { again.add(i); out.gone = g0; i -= _V299_BACK; continue; } throw e; }   // somebody brought one of them back in this very moment: read them again, once
+      let t = 0; try { t = Number(await rd('beneficiaries/' + mine[0].id + '/_lastEditedAt')) || 0; } catch (_) {}
+      if (!t) { out.err = 'sent'; out.sent = mine.length; mine.forEach(function (m) { try { auditLog('bring_back', 'beneficiary', m.id, (m.b && m.b.name) || '', 'Brought back from the store room (sent; confirmed when the connection answers)', null); } catch (_) {} }); setTimeout(function () { _v299Level().catch(function () {}); }, 30000); break; }   // it went: the notes tell this device once the signal is back
+      const known = await _v299Mine(before, t);
+      mine.forEach(function (m) {
+        const now = { _lastEditedAt: t, _lastEditedBy: by };
+        _v298Put(m.id, { t: t, n: m.n, x: 1 });
+        _v298.heldB.set(m.id, Object.assign({}, m.b, now));
+        m.recs.forEach(function (r) { _v298.heldA.set(r[0], Object.assign({}, r[1], now, { __fbk: r[0] })); });
+        out.ok.push(m.id);
+      });
+      _v298Drop(); for (let w = 0; w < 60 && _v298.turn.size; w++) await new Promise(function (r) { setTimeout(r, 250); });
+      try { await _v298Save(u.userId); } catch (_) {}
+      if (!known) { try { await _v299Level(); } catch (_) {} }
+    }
+  } catch (e) { out.err = _v299Err(e); try { const v = _v196Guard(_v299ArchV(), 15000); v.then(function (g) { if (!g.timedOut) _v298Adopt(g.value); }, function () {}); } catch (_) {} }
+  finally { ids.forEach(function (id) { _v299Backing.delete(id); }); }
+  if (out.ok.length <= 20) out.ok.forEach(function (id) { const b = RecordCache.benef.get(id) || {}; try { auditLog('bring_back', 'beneficiary', id, b.name || '', 'Brought back from the store room', null); } catch (_) {} });
+  if (out.ok.length) { try { _v362QueueSummaryWrite(); } catch (_) {} }
+  return out;
+}
+// one household, asked by a person. from = 'enroll' when the enrolment form is open behind it
+async function _v299AskBack(id, from) {
+  const open = function () { setTimeout(function () { try { if (!_v298Stored(id)) openDrawer(id); } catch (_) {} }, 150); };
+  if (!_v298Stored(id)) { if (from) closeEnroll(); open(); return true; }
+  if (!_v299May(id)) { const b = _v297Store.b.get(id), w = b && b.createdBy && (loadUsers() || []).find(function (x) { return x && x.id === b.createdBy; });
+    toast(id + ' is in the store room. It is counted in every figure. To open or change it, ask the office' + (w ? ' or its coordinator, ' + (w.fullName || w.username) + ',' : '') + ' to bring it back.', 'info', 7000); return false; }
+  if (_v299Backing.has(id)) { toast(_v299T('busy'), 'info', 4000); return false; }
+  const s = _v298.light.get(id) || [], nm = [s[0], s[1]].filter(Boolean).join(', ');
+  if (!(await showConfirmModal((nm ? nm + '\n' : '') + id + '\n\n' + _v299T('ask'), { okLabel: _v299T('back1'), title: _v299T('title') }))) return false;
+  toast(_v299T('busy'), 'info', 4000);
+  const slow = setInterval(function () { toast(_v299T('wait'), 'info', 5000); }, 15000);
+  let r; try { r = await _v299Back([id]); } finally { clearInterval(slow); }
+  if (r.err === 'sent' && !r.ok.length) { toast(_v299T('sent'), 'info', 9000); if (from) closeEnroll(); return true; }
+  if (!r.ok.length && !r.gone) { toast(_v299T(r.err === 'offline' ? 'no' : 'fail'), 'error', 8000); if (r.err) console.warn('[V29.9] not brought back:', r.err); return false; }
+  if (r.gone) { try { await _v299Level(); } catch (_) {} if (currentUser().role === 'coordinator') { try { await _v298Fetch(); } catch (_) {} } }
+  if (from) closeEnroll();
+  toast(_v299T('done') + (nm || id), 'success', 5000);
+  try { if (document.body.dataset.shell === 'coord') coordRenderList(); else renderCurrentView(); } catch (_) {}
+  open(); return true;
+}
+// the "already enrolled" boxes on the enrolment form: a stored household is offered back there
+function _v299Dup(warn, ex) {
+  const btn = warn && warn.querySelector('button[onclick^="_viewDup"]'); if (!btn) return;
+  if (!btn._v299) btn._v299 = { en: btn.getAttribute('data-en'), hi: btn.getAttribute('data-hi'), gu: btn.getAttribute('data-gu') };
+  const st = _v298Stored(ex.id), may = st && _v299May(ex.id), T = may ? _V299_TXT.btn : btn._v299;
+  ['en', 'hi', 'gu'].forEach(function (l) { btn.setAttribute('data-' + l, T[l]); });
+  let l = 'en'; try { l = _effectiveLang(); } catch (_) {} btn.textContent = T[l] || T.en;
+  const other = warn.querySelector('button[onclick^="_confirmDup"]');   // stored: "Bring back" is the coloured button
+  if (other) { btn.className = may ? 'inline-warn-btn-confirm' : 'inline-warn-btn-cancel'; other.className = may ? 'inline-warn-btn-cancel' : 'inline-warn-btn-confirm'; }
+  if (st) { const m = warn.querySelector('[id$="-msg"]'); if (m) m.innerHTML += '<div class="v299-dup" style="margin-top:6px;font-weight:700">' + escHtml(may ? _v299T('dup') : 'This household is in the store room. Ask the office or its coordinator to bring it back.') + '</div>'; }
+}
+// ── a returned household: a coordinator's phone reads it by its ID at once (V29.8 waited 3 days for the daily download) ──
+function _v299Late() { const u = currentUser(); return u && u.role === 'coordinator' ? -600000 : _V298_LATE; }
+// a record newer than its "stored" note: the note is old - ask for that one note (somebody else brought it back while this device was open)
+var _v299AskT = null; const _v299AskQ = new Set();
+function _v299Aside(bid) {
+  _v299AskQ.add(bid); if (_v299AskT) return;
+  _v299AskT = setTimeout(async function () {
+    _v299AskT = null; const uid = _v298.uid, u = currentUser(), q = Array.from(_v299AskQ).slice(0, 200); q.forEach(function (x) { _v299AskQ.delete(x); });
+    if (!u || u.userId !== uid) return;
+    try { const v = await _v299ArchV(); if (_v298.uid !== uid) return; if (v > _v298.have || _v298Need()) { _v298Adopt(v); return; } } catch (_) { return; }   // newer notes are there: read the normal way
+    for (const id of q) { const n = _v298.notes.get(id), b = _v297Store.b.get(id); if (!n || n.x || !_v298Stored(id)) continue;
+      const p = u.role === 'coordinator' || u.role === 'scopedViewerByFc' ? 'archive/n/' + (b && b.createdBy) : 'archive/p/' + _v363SafeKey(n.n);
+      try { const m = (await fbRef(p + '/' + id).once('value')).val(); if (_v298.uid !== uid) return; if (m && m.x) _v298Put(id, m); } catch (_) {} }
+    if (_v298.turn.size) { _v298Drop(); _v298Save(uid); try { renderCurrentView(); } catch (_) {} }
+  }, 3000);
+}
+// figures refused because somebody else moved the store room on: learn the new number (~20 bytes), the next write goes through
+async function _v299Refused(e) { if (_v298.want && /permission/i.test(_v299Err(e))) { try { _v298Adopt(await _v299ArchV()); } catch (_) {} } }
+// ── office tools that change a NAME everywhere must not leave the stored households behind ──
+function _v299Unread() {   // the store room is in use but not (fully) read here: a tool that must know it waits. Nothing in use = no wait
+  if (_v298Ok()) return false;
+  _v298Kick(); alert('The store room is still being read on this laptop. Nothing was changed. Wait a minute, then try again.'); return true;
+}
+function _v299Held(kind, name, what) {   // true = refused (said on the screen)
+  if (_v299Unread()) return true;
+  if (!_v297Has()) return false;
+  let n = 0; const S = new Set([].concat(name));
+  if (kind === 'partner') _v297LinesB().forEach(function (b) { if (S.has(b.ngo)) n++; });
+  else if (kind === 'fc') _v297LinesB().forEach(function (b) { if (S.has(b.createdBy)) n++; });
+  else if (kind === 'liv') _v297LinesB().forEach(function (b) { if ((b.interventions || []).some(function (x) { return S.has(x); })) n++; });
+  else _v297LinesA().forEach(function (a) { if ((a.schemeRows || []).some(function (r) { return r && S.has(r.scheme); })) n++; });
+  if (!n) return false;
+  alert(_v261N(n) + ' household' + (n === 1 ? '' : 's') + ' in the store room belong here. ' + (what || 'Changing the name') + ' would leave them behind and the figures would no longer add up.\n\nNothing was changed. Bring them back first (Admin, Archive), then do this.');
+  return true;
+}
+async function _v299Amount(scheme) {   // "Update Benefits": stored households keep the amount they have. false = the office said no
+  if (_v299Unread()) return false;
+  if (!_v297Has()) return true;
+  let n = 0; _v297LinesA().forEach(function (a) { if ((a.schemeRows || []).some(function (r) { return r && !r._deleted && r.scheme === scheme && _advNormStatus(r) === 'Benefits Received'; })) n++; });
+  return !n || await showConfirmModal(_v261N(n) + ' household' + (n === 1 ? '' : 's') + ' in the store room received "' + scheme + '". They KEEP the amount they have now; only households in the daily list are updated.\n\nContinue?', { okLabel: 'Update the daily list', title: 'Households in the store room' });
+}
+// ── the office page: Archive -> get ready, move, find, history ──
+function _v299Size(b) { return b < 1e6 ? Math.max(1, Math.round(b / 1000)) + ' KB' : (b / 1e6).toFixed(1) + ' MB'; }
+// the choice as kept in the history: partner names instead of only their number
+function _v299Choice(R) { const p = R.sel && !R.sel.all && Array.isArray(R.sel.parts) ? R.sel.parts : []; return (p.length ? p.slice(0, 5).join(', ') + (p.length > 5 ? ' and ' + (p.length - 5) + ' more' : '') + ': ' : '') + R.text; }
+function _v299Html() {
+  const N = _v261N, card = 'background:#fff;border:1px solid var(--border,#E5E7EB);border-radius:12px;padding:16px 18px;margin-bottom:16px', H = function (t) { return '<div style="font-size:16px;font-weight:700;color:#1E3A8A;margin-bottom:8px">' + t + '</div>'; };
+  const bt = function (id, act, txt, on, main) { return '<button id="' + id + '" onclick="' + act + '"' + (on ? '' : ' disabled') + ' style="border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;cursor:pointer;border:1px solid ' + (on ? '#1E3A8A' : '#E5E7EB') + ';background:' + (!on ? '#E5E7EB' : main ? '#1E3A8A' : '#fff') + ';color:' + (!on ? '#9CA3AF' : main ? '#fff' : '#1E3A8A') + '">' + txt + '</button>'; };
+  const R = _v295Res, Y = _v299Rdy, busy = !!_v299Run || _v295Busy || _v295Filing; let h = '';
+  if (_v299Msg) h += '<div id="v299-msg" style="background:' + (_v299Warn ? '#FEF3C7;border:1px solid #F59E0B;color:#92400E' : '#DCFCE7;border:1px solid #86EFAC;color:#166534') + ';border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600;margin-bottom:14px">' + escHtml(_v299Msg) + '</div>';
+  if (_v299Run) h += '<div style="' + card + '">' + H(_v299Run.kind === 'move' ? 'Moving to the store room' : _v299Run.kind === 'back' ? 'Bringing back' : '3. Archive: getting ready') + '<div id="v299-run" style="font-size:15px;color:#1E3A8A;font-weight:600">' + escHtml(_v299Run.text) + '</div>'
+    + (_v299Run.kind === 'ready' ? '' : '<div style="margin-top:10px">' + bt('v299-stop', "if(_v299Run)_v299Run.stop=true;this.disabled=true;this.textContent='Stopping…'", 'Stop after this step', true) + '</div>') + '</div>';
+  else if (R && R.tot.move) {
+    h += '<div style="' + card + '">' + H('3. Archive');
+    if (!Y || !Y.go.length) h += '<div style="font-size:14px;margin-bottom:10px">Checks every household of this Preview, and counts every figure twice (as now, and as if they were moved). Nothing moves yet.</div>' + bt('v299-rdy', '_v299Ready()', 'Get ready', !busy, true);
+    if (Y) {
+      const w = Object.keys(Y.why); if (w.length) h += '<div id="v299-why" style="font-size:13px;color:#475569;margin:8px 0">These stay in the daily list: ' + w.map(function (k) { return N(Y.why[k]) + ' ' + escHtml(k); }).join('; ') + '.</div>';
+      if (Y.go.length) h += '<div id="v299-ok" style="background:#DCFCE7;border:1px solid #86EFAC;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:600;color:#166534;margin-bottom:10px">✓ Every figure counted twice: exactly the same before and after.</div>'
+        + '<div style="font-size:14px;line-height:1.7"><b>' + N(Y.go.length) + '</b> households will move, each one whole, with the same ID.<br>Firebase, one time: about <b>' + _v299Size(Y.go.length * 1500) + '</b> for this laptop, and up to ' + _v299Size(Y.go.length * Y.note) + ' for each other login that counts all of them (a partner or a phone reads only its own part).<br>Best in the evening. Keep this page open until it says it is finished.</div>'
+        + '<label style="display:flex;gap:8px;align-items:center;margin:12px 0 8px;font-size:14px"><input type="checkbox" id="v299-bk"> This week\u2019s backup is on GitHub (I looked)</label>'
+        + '<div style="font-size:14px;margin-bottom:10px">Type <b>' + Y.go.length + '</b> to confirm: <input id="v299-n" inputmode="numeric" maxlength="9" autocomplete="off" style="border:1px solid #CBD5E1;border-radius:8px;padding:7px 9px;font-size:14px;width:110px"></div>'
+        + bt('v299-go', '_v299Go()', 'Archive ' + N(Y.go.length) + ' households', !busy, true) + '<span id="v299-err" style="margin-left:12px;font-size:13px;font-weight:600;color:#B91C1C"></span>';
+    }
+    h += '</div>';
+  }
+  const inS = _v298.ids.size;
+  h += '<div style="' + card + '">' + H('Store room') + '<div style="font-size:14px;margin-bottom:10px"><b id="v299-cnt">' + N(inS) + '</b> household' + (inS === 1 ? ' is' : 's are') + ' in the store room. All are counted in every figure.</div>';
+  if (inS) h += '<input id="v299-find" value="' + escHtml(_v299Find) + '" oninput="_v299Find=this.value;_v299Found()" placeholder="Find by name, phone, village or ID" style="border:1px solid #CBD5E1;border-radius:8px;padding:9px 11px;font-size:14px;width:100%;max-width:420px"><div id="v299-found" style="margin-top:8px">' + _v299FoundHtml() + '</div>';
+  h += '</div><div style="' + card + '">' + H('History');
+  if (!_v299Hist) h += bt('v299-hist', '_v299LoadHist()', _v299HistBusy ? 'Reading…' : 'Show history', !_v299HistBusy);
+  else if (!_v299Hist.length) h += '<div style="font-size:14px;color:#6B7280">Nothing was archived yet.</div>';
+  else h += '<div style="overflow-x:auto"><table id="v299-ht" style="border-collapse:collapse;width:100%;min-width:640px;font-size:13px"><tr>' + ['When', 'By', 'Choice', 'Moved', 'State', ''].map(function (x) { return '<th style="text-align:left;padding:6px 10px;border-bottom:2px solid #CBD5E1;color:#475569">' + x + '</th>'; }).join('') + '</tr>'
+    + _v299Hist.map(function (g) { const td = '<td style="padding:6px 10px;border-bottom:1px solid #EEF2F7">'; return '<tr>' + td + escHtml(new Date(Number(g.at) || 0).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</td>' + td + escHtml(g.by || '') + '</td>' + td + escHtml(g.text || '') + '</td>' + td + N(Number(g.n) || 0) + '</td>' + td + escHtml(g.st || '') + '</td>' + td + '<button class="v299-gb" data-g="' + escHtml(g.id) + '" onclick="_v299GroupBack(this.dataset.g)"' + (!busy && Number(g.n) > 0 ? '' : ' disabled') + ' style="border:1px solid #1E3A8A;background:#fff;color:#1E3A8A;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer">Bring all back</button></td></tr>'; }).join('') + '</table></div>';
+  return h + '</div>';
+}
+function _v299Match(q, max, from) {   // stored households by ID, name, phone or village
+  q = String(q || '').trim().toLowerCase(); const m = []; if (q.length < 3) return m; const d = q.replace(/\D/g, '');
+  for (const b of (from || _v297LinesB())) { if (!_v298.ids.has(b.id)) continue; const s = _v298.light.get(b.id) || [];
+    if (String(b.id).toLowerCase().includes(q) || String(s[0] || '').toLowerCase().includes(q) || String(b.village || s[1] || '').toLowerCase().includes(q) || (d.length > 3 && d === q.replace(/[\s+-]/g, '') && String(s[2] || '').replace(/\D/g, '').includes(d))) { m.push(b); if (m.length >= max) break; } }
+  return m;
+}
+function _v299Row(b) {
+  const s = _v298.light.get(b.id) || [];
+  return '<div class="v299-row" style="padding:5px 0">' + escHtml((s[0] ? s[0] + ' \u00b7 ' : '') + b.id + (b.village ? ' \u00b7 ' + b.village : ''))
+    + (_v299May(b.id) ? '<button type="button" class="v299-bb" data-id="' + escHtml(b.id) + '" onclick="_v299AskBack(this.dataset.id)" style="border:1px solid #1E3A8A;background:#fff;color:#1E3A8A;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:700;margin-left:8px;cursor:pointer">' + escHtml(_v299T('back1')) + '</button>' : '') + '</div>';
+}
+function _v299FoundHtml() { if (String(_v299Find).trim().length < 3) return ''; const m = _v299Match(_v299Find, 21); return m.length ? m.slice(0, 20).map(_v299Row).join('') + (m.length > 20 ? '<div style="font-size:12px;color:#6B7280">More than 20 - type more letters.</div>' : '') : '<div style="font-size:13px;color:#6B7280">Nobody in the store room matches.</div>'; }
+function _v299Found() { const el = document.getElementById('v299-found'); if (el) el.innerHTML = _v299FoundHtml(); }
+async function _v299LoadHist() {
+  if (_v299HistBusy) return; _v299HistBusy = true; _v299Page();
+  try { const v = (await fbRef('archive/g/h').once('value')).val() || {}; _v299Hist = Object.keys(v).map(function (k) { return Object.assign({ id: k }, v[k]); }).sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); }); }
+  catch (e) { _v299Say('Not read: ' + _v299Err(e), true); }
+  _v299HistBusy = false; _v299Page();
+}
+async function _v299GroupBack(gid) {
+  if (_v299Run) return;
+  let v; try { await _v299Level(); v = (await fbRef('archive/g/i/' + gid).once('value')).val(); } catch (e) { _v299Say('Not read: ' + _v299Err(e), true); _v299Page(); return; }
+  const ids = []; Object.values(v || {}).forEach(function (c) { if (c && c.ids) String(c.ids).split(',').forEach(function (id) { const n = _v298.notes.get(id); if (_v298Stored(id) && n && Number(n.t) === Number(c.t)) ids.push(id); }); });
+  if (!ids.length) { _v299Say('All households of this group are back in the daily list already.'); _v299Page(); return; }
+  if (!(await showConfirmModal('Bring back all ' + _v261N(ids.length) + ' households of this group?\n\nFirebase: about ' + _v299Size(ids.length * 3000) + ' for this laptop, and every login that lists them reads them again. Totals do not change.', { okLabel: 'Bring all back', title: 'Bring back a group' }))) return;
+  if (_v299Run) return;
+  const run = _v299Run = { kind: 'back', stop: false, text: 'Starting…' }; _v299Say(''); _v299Page();
+  const r = await _v299Back(ids, function (o) { run.text = _v261N(o.ok.length) + ' of ' + _v261N(ids.length) + ' back. Keep this page open.'; _v299Show(); return !run.stop; });
+  _v299Run = null; _v299Say(_v261N(r.ok.length) + ' households are back in the daily list.' + (r.err === 'sent' ? ' ' + _v261N(r.sent) + ' more were sent and show once the connection answers again.' + (r.ok.length + r.sent + (r.gone || 0) < ids.length ? ' Press again for the rest.' : '') : r.err ? ' STOPPED: ' + (r.err === 'offline' ? 'no connection' : r.err) + '. Press again for the rest.' : ''), !!r.err && r.err !== 'sent');
+  if (r.ok.length) { if (r.ok.length > 20) try { auditLog('bring_back', 'bulk', gid, '', _v261N(r.ok.length) + ' households brought back from the store room', null); } catch (_) {}
+    try { await fbRef('archive/g/h/' + gid + '/st').set(r.ok.length + r.gone >= ids.length ? 'brought back' : 'partly brought back'); } catch (_) {} }
+  _v299Hist = null; _v299Page();
+}
+// what is typed on the page survives a redraw by the app
+function _v299Keep() {
+  const g = function (i) { return document.getElementById(i); }, ids = ['v299-n', 'v299-find'], v = ids.map(function (i) { const e = g(i); return e ? e.value : null; }), k = g('v299-bk') && g('v299-bk').checked, a = document.activeElement && document.activeElement.id, at = a && ids.indexOf(a) >= 0 ? g(a).selectionStart : 0;
+  return function () { ids.forEach(function (i, j) { const e = g(i); if (e && v[j] !== null) e.value = v[j]; }); if (k && g('v299-bk')) g('v299-bk').checked = true; if (a && ids.indexOf(a) >= 0 && g(a)) { g(a).focus(); try { g(a).setSelectionRange(at, at); } catch (_) {} } };
+}
+// a coordinator's phone compares its own count with the marker: households on their way back are counted, and a store room that moved on is read first
+async function _v299Smart(u, meta, n) {   // -> households on their way back (to add to the saved copy's count), or true = the saved copy must be read again
+  if (!u || u.role !== 'coordinator') return 0;
+  const add = function () { let c = 0; _v298.back.forEach(function (t, id) { if (_v297Store.b.has(id)) c++; }); return c; };
+  if (arguments.length < 3) return add();   // asked again after the saved copy was read again
+  if (!meta || typeof meta.count !== 'number') return 0;
+  if (n < 0 || meta.count === n + add()) return add();
+  if (!_v298.want) return add();   // nothing ever stored: no read
+  try { const v = await _v299ArchV(); if (v > _v298.have || _v298Need()) { _v298Adopt(v); await _v298Sync(u); return true; } } catch (_) {}   // ~20 bytes, only where the whole list would be downloaded otherwise
+  return add();
+}
+// the Recent updates list: a stored household keeps its name there
+function _v299Rec(id) {
+  const b = id && _v297Has() ? _v297Store.b.get(id) : null; if (!b) return null;
+  return Object.assign({}, b, { name: _v299Name(id) });
+}
+function _v299Name(id) { return (_v298.light.get(id) || [])[0] || ''; }
+// households brought back whose records have not reached this device's list yet: said above the list
+function _v299Came() {
+  if (!_v298.back.size) return '';
+  const n = _v297Scan(_v297LinesB()).filter(function (b) { return _v298.back.has(b.id); }).length, u = currentUser();
+  return n ? '<div class="v299-came"><b>' + _v261N(n) + '</b> ' + escHtml(u && u.role === 'coordinator' ? _v299T('came') : 'brought back \u2014 press Refresh to see ' + (n === 1 ? 'it' : 'them') + ' in the list.') + '</div>' : '';
+}
+// ── a coordinator's list that was never opened, with returned households in it: still "not loaded" (Reports, Badges, stored figures) ──
+var _v299Got = { uid: '', ids: new Set() };   // the households put into the list from the store room in this session
+function _v299Mark(id) { const uid = _v298.uid; if (_v299Got.uid !== uid) _v299Got = { uid: uid, ids: new Set() }; _v299Got.ids.add(id); }
+function _v299Part() { const u = currentUser(); return !!(u && u.role === 'coordinator' && FB.benefCachePartial && _v299Got.uid === u.userId && _v299Got.ids.size && RecordCache.benef.size); }
+// the list is about to be rebuilt from the saved copy: those households are kept beside it, and put back where the copy does not have them yet (never over a newer one)
+function _v299Take() {
+  const o = [], u = currentUser(); if (!u || _v299Got.uid !== u.userId) return o;
+  _v299Got.ids.forEach(function (id) { const b = RecordCache.benef.get(id); if (b) o.push(b); }); return o;
+}
+function _v299Lay(o) {
+  o.forEach(function (b) { const x = RecordCache.benef.get(b.id); if (_v298Stored(b.id) || (x && !(Number(b._lastEditedAt) > Number(x._lastEditedAt)))) return; RecordCache.benef.set(b.id, b); FB.lastBenef[b.id] = fbHash(b); });
+}
+// ── family links and office tools: a stored person is said to be stored, never "removed" ──
+function _v299Head(id) { return id && _v298Stored(id) ? _v299Rec(id) : null; }
+function _v299Kids(ids) {   // stored family members of these heads
+  const o = []; if (!_v298.ids.size) return o; const S = ids instanceof Set ? ids : new Set([].concat(ids));
+  _v298.light.forEach(function (s, id) { if (s && s[3] && S.has(s[3]) && _v298Stored(id)) o.push({ id: id, name: s[0] || '', relation: 'In the store room', headId: s[3] }); });
+  return o;
+}
+function _v299Kin(ids) {   // said after a reassign / transfer started
+  const n = _v299Kids(ids).length; if (!n) return;
+  setTimeout(function () { toast(_v261N(n) + ' of their family members ' + (n === 1 ? 'is' : 'are') + ' in the store room and ' + (n === 1 ? 'is' : 'are') + ' not moved with them. Bring them back first if they should move too.', 'info', 9000); }, 3500);
+}
+function _v299Names() {   // stored households with their names, for the import's "already enrolled" check
+  const o = []; if (!_v298.ids.size) return o;
+  _v298.ids.forEach(function (id) { const b = _v297Store.b.get(id), s = _v298.light.get(id) || []; if (b) o.push(Object.assign({}, b, { name: s[0] || '', village: s[1] || b.village, phone: s[2] || '' })); });
+  return o;
+}
+function _v299Batch(batchId) {   // undo of an import: refused while some of its households are stored. true = refused
+  if (_v299Unread()) return true;
+  let n = 0; _v298.light.forEach(function (s, id) { if (s && s[4] === batchId && _v298Stored(id)) n++; });
+  if (!n) return false;
+  alert(_v261N(n) + ' household' + (n === 1 ? '' : 's') + ' of this import ' + (n === 1 ? 'is' : 'are') + ' in the store room and would stay behind.\n\nNothing was changed. Bring them back first (Admin, Archive), then undo the import.');
+  return true;
+}
+function _v299Recov() { const o = []; _v298.light.forEach(function (s) { if (s && s[5]) o.push(s[5]); }); return o; }   // duplicate-ID tool: already recovered, now stored
+function _v299TakeA() { const o = [], u = currentUser(); if (!u || _v299Got.uid !== u.userId) return o; RecordCache.adv.forEach(function (a, k) { if (a && _v299Got.ids.has(a.bid)) o.push([k, a]); }); return o; }
+function _v299LayA(o) { o.forEach(function (e) { const x = RecordCache.adv.get(e[0]); if (_v298StoredKey(e[0]) || (x && !(Number(e[1]._lastEditedAt) > Number(x._lastEditedAt)))) return; RecordCache.adv.set(e[0], e[1]); FB.lastAdv[e[0]] = fbHash(e[1]); }); if (o.length) { try { _invalidateAdvCache(); } catch (_) {} } }
 // V29.6: Alerts & Flags removed (owner 19 Dec 2026). The alert list is never built and nothing links to it.
 // Kill switch per device: localStorage _v296Off = '1' + reload = V29.5 exactly (menu, bell, badge, screen).
 const _V296_OFF = (function () { try { return localStorage.getItem('_v296Off') === '1'; } catch (_) { return false; } })();
@@ -9831,7 +10342,7 @@ async function _v247DoRefresh(u) {
     // own data again would be paid twice in a row (a team leader who has just
     // signed in, say). Nothing downloaded, not counted.
     const a = _v247GetAsOf(u.userId);
-    if (a && t0 - a < 10 * 60000) return { ok: true, how: 'recent', n: 0, free: true, at: a };
+    if (a && t0 - a < 10 * 60000 && !_v298.back.size) return { ok: true, how: 'recent', n: 0, free: true, at: a };
   }
   // V26.6: this login's own changes, by their notes - only when that is the smaller download
   if (_v27F6Get(u)) return _v27DoRefresh6f(u, own, est);   // V27: this login reads only its own (6f)
@@ -11214,6 +11725,7 @@ window._fcViewRecordsV341 = async function() {
   if (listEl) listEl.innerHTML = '<div style="padding:32px 16px;text-align:center;color:var(--gray2,#6B7280);font-size:13px;">Loading your records…</div>';
   const cached = await _pantryRead(u.userId);
   if (cached && !cached.stale) {
+    const _v299O = _v299Take();   // V29.9
     RecordCache.benef.clear();
     // V8.6 [data loss]: REBUILD lastBenef, don't append to it. RecordCache is
     // cleared on the line above, so any key left over from a previous
@@ -11226,6 +11738,7 @@ window._fcViewRecordsV341 = async function() {
     for (const r of cached.records) {
       if (r && r.id) { RecordCache.benef.set(r.id, r); FB.lastBenef[r.id] = fbHash(r); }
     }
+    _v299Lay(_v299O);
     FB.benefReplayComplete = true;
     FB.benefCachePartial = false;   // V8.6: full scoped set is now loaded
     // ⛔ V20.2: the rebuild above cannot contain work that has never been
@@ -16747,6 +17260,7 @@ async function _v25WriteSchemeRename(oldName, newName, keys) {
 async function _v25RunLivRename(froms, to, why, listDone) {
   froms = froms.filter(function (f) { return f && f !== to; });
   if (!froms.length) return null;
+  if (_v299Held('liv', froms)) return null;   // V29.9
   if (!FB || !FB.db || !FB.online) {
     toast('You are offline. Nothing was changed - please try again when connected.', 'error', 6000);
     return null;
@@ -19709,7 +20223,7 @@ function openDrawer(id) {
   // counts for advocacy purposes, just without a head to navigate to.
   let _familyHeadHtml = '';
   if (b.headId) {
-    const _head = _v271On() ? _v271One(b.headId, false) : loadData().find(x => x.id === b.headId);   // V27.1
+    const _head = _v271On() ? (_v271One(b.headId, false) || _v299Head(b.headId)) : (loadData().find(x => x.id === b.headId) || _v299Head(b.headId));   // V27.1, V29.9
     if (_head) {
       // V308.1: full HTML escape via escHtml. Previous partial escape only
       // covered '<' and "'", missing '>', '&', '"' — still XSS-able.
@@ -19775,7 +20289,7 @@ const _hidJs = _v2610js(b.headId);   // V26.10: for the JavaScript string of the
   // matching the records they could otherwise click into anyway).
   let _linkedFamilyHtml = '';
   if (!b.headId) {
-    const _linked = _v271On() ? _v271Some(x => x.headId === b.id) : getData().filter(x => x.headId === b.id);   // V27.1
+    const _linked = (_v271On() ? _v271Some(x => x.headId === b.id) : getData().filter(x => x.headId === b.id)).concat(_v299Kids(b.id));   // V27.1, V29.9
     if (_linked.length > 0) {
       // Sort by relation (Wife/Husband first, then children, then others)
       // for a stable, reading-friendly order.
@@ -20361,7 +20875,7 @@ async function deleteBeneficiary(id) {
   // delete — the family members keep their records, drawers, scheme history,
   // etc. They just lose the link to a head. The drawer renders an "(orphaned)"
   // banner for them so admins can spot and re-link if desired (future work).
-  const linkedFamily = all.filter(x => x.headId === id);
+  const linkedFamily = all.filter(x => x.headId === id).concat(_v299Kids(id));
   if (linkedFamily.length > 0) {
     const namesPreview = linkedFamily.slice(0, 3)
       .map(f => `• ${(f.name || '(no name)')} — ${f.relation || 'family member'}`).join('\n');
@@ -20726,7 +21240,7 @@ function openAddLivelihoodToFamilyMember(id) {
   // internally for its own _applyFamilyMemberModeUI call, so the banner
   // reads consistently instead of showing a blank name if the head was
   // deleted between her original enrollment and this promotion.
-  const head = loadData().find(x => x.id === b.headId) || { id: b.headId, name: '(head record removed)' };
+  const head = loadData().find(x => x.id === b.headId) || _v299Head(b.headId) || { id: b.headId, name: '(head record removed)' };
   _addLivToFamilyId = id;
   openEdit(id);
   _applyAddLivelihoodToFamilyUI(head, b);
@@ -21291,6 +21805,7 @@ function _viewDupMobileExisting() {
   // it's the same person and edit/extend that record instead of creating
   // a duplicate.
   const id = _dupMobileExistingId;
+  if (id && _v298Stored(id)) { _v299AskBack(id, 'enroll'); return; }   // V29.9: the form stays open until it is really back
   const warn = document.getElementById('dup-mobile-warn');
   if (warn) warn.classList.remove('show');
   _dupMobileConfirmedFor = null;
@@ -21336,6 +21851,7 @@ function _dismissDupNameWarn() {
 
 function _viewDupNameExisting() {
   const id = _dupNameExistingId;
+  if (id && _v298Stored(id)) { _v299AskBack(id, 'enroll'); return; }   // V29.9: the form stays open until it is really back
   const warn = document.getElementById('dup-name-warn');
   if (warn) warn.classList.remove('show');
   _dupNameConfirmedFor = null;
@@ -21510,7 +22026,7 @@ function openEdit(id) {
   const editingFamilyMemberHasLivelihood = editingFamilyMember &&
     (b.interventions || []).some(i => i && i !== 'Advocacy (Govt. Schemes)');
   if (editingFamilyMemberHasLivelihood) {
-    const headRec = loadData().find(x => x.id === b.headId);
+    const headRec = loadData().find(x => x.id === b.headId) || _v299Head(b.headId);
     const head = headRec || { id: b.headId, name: '(head record removed)' };
     _addLivToFamilyId = id;
     _editingExistingFamilyLivelihood = true;
@@ -21523,7 +22039,7 @@ function openEdit(id) {
     // it lock f-total/f-state/etc. against whatever STALE value happened to
     // be sitting in the DOM from a previous form session, not her real data.
   } else if (editingFamilyMember) {
-    const headRec = loadData().find(x => x.id === b.headId);
+    const headRec = loadData().find(x => x.id === b.headId) || _v299Head(b.headId);
     _applyFamilyMemberModeUI(headRec || { id: b.headId, name: '(head record removed)' });
   } else {
     _applyFamilyMemberModeUI(null);
@@ -21857,7 +22373,7 @@ function openEdit(id) {
   // above has been populated from her real stored record. See the ordering
   // note earlier in this function for why this can't run any sooner.
   if (editingFamilyMemberHasLivelihood) {
-    const headRec2 = loadData().find(x => x.id === b.headId);
+    const headRec2 = loadData().find(x => x.id === b.headId) || _v299Head(b.headId);
     _applyAddLivelihoodToFamilyUI(headRec2 || { id: b.headId, name: '(head record removed)' }, b);
   }
   closeDrawer();
@@ -23125,6 +23641,7 @@ async function _submitEnrollInner() {
             `<b>${escHtml(existing.name || '(no name)')}</b>` +
             (loc ? ` — ${escHtml(loc)}` : '') +
             ` (ID ${escHtml(existing.id)}).`;
+          _v299Dup(warn, existing);   // V29.9
           warn.classList.add('show');
           const body = document.querySelector('#enroll-overlay .modal-body');
           if (body) body.scrollTop = 0;
@@ -23160,6 +23677,7 @@ async function _submitEnrollInner() {
             `<b>${escHtml(name)}</b> from <b>${escHtml(village)}</b>` +
             ` is already enrolled as <b>${escHtml(existing.id)}</b>` +
             (existing.enrollDate ? ` on ${escHtml(existing.enrollDate)}` : '') + `.`;
+          _v299Dup(warn, existing);   // V29.9
           warn.classList.add('show');
           const body = document.querySelector('#enroll-overlay .modal-body');
           if (body) body.scrollTop = 0;
@@ -30469,7 +30987,7 @@ async function _v279UpdateSub(s, name, i) {
     const P = _v279PlanSub(s, e);
     if (!P.blank && !P.mix && !P.others.size) { toast('Nothing to update for ' + e.name + '.', '', 4000); return; }
     const pick = await _v279Dialog(s, e, P);
-    if (!pick) return;
+    if (!pick || !(await _v299Amount(s))) return;   // V29.9
     if (!FB || !FB.db || !FB.online) { toast('You are offline. Nothing was changed - please try again when connected.', 'error', 6000); return; }
     const amt = e.amt, h = e.name.toLowerCase();
     const want = function (r) {
@@ -30502,6 +31020,7 @@ async function _v279UpdateScheme(idx) {
   if (!name) return;
   const newAmt = getSchemeDefaultAmount(name);
   if (!newAmt || newAmt <= 0) { toast(`Set a Default Amount for "${name}" first before pushing to records.`, 'error', 4000); return; }
+  if (!(await _v299Amount(name))) return;   // V29.9
   if (_v279Busy) { toast('An update is still running - please wait for it to finish.', '', 4000); return; }
   if (!_v25AdvLoaded()) return;
   const want = function (r) {
@@ -30666,6 +31185,7 @@ function _renderSchemeAuditModal(report) {
 // the same operation, just admin-triggered for a name that migration
 // didn't know about.
 async function adminFixLegacySchemeName(oldName, newName) {
+  if (_v299Held('scheme', oldName)) return;   // V29.9
   const ok = await showConfirmModal(
     `Rename every advocacy record using "${oldName}" to "${newName}"?\n\nThis updates the underlying data, not just the schemes list — it cannot be undone from here. Each record is changed in one step on the database, so a change made meanwhile is kept.`,
     { okLabel: 'Fix now', title: 'Fix legacy scheme name' });
@@ -32849,7 +33369,7 @@ function _renderDashboardRecentUpdates(list) {
   // Same answers, no allocation.
   const _v19Rec = id => {
     if (_v224L) return (id && _v224L.recs[id]) ? _v224L.recs[id] : null;
-    try { return (id && RecordCache && RecordCache.benef) ? (RecordCache.benef.get(id) || null) : null; }
+    try { return (id && RecordCache && RecordCache.benef) ? (RecordCache.benef.get(id) || _v299Rec(id)) : null; }
     catch (_) { return null; }
   };
   // Kept as functions with the old names' shape so every call site below reads
@@ -33058,6 +33578,8 @@ function _renderDashboardRecentUpdates(list) {
       delete: 'Deleted',
       status_change: 'Stage Changed',
       reassign: 'Reassigned',
+      bring_back: 'Brought back',
+      archive: 'Archived',
       endline_complete: 'Endline Completed',
       endline_update: 'Endline Updated'
     };
@@ -34398,7 +34920,7 @@ async function _hydrateAdvForBeneficiary(bid) {
 // "bid" to the index is recommended for clean operation.
 
 window.openDrawer = function(id) {
-  if (_v298Stored(id)) { toast(id + ' is in the store room. It is counted in every figure. To open or change it, ask the office to bring it back.', 'info'); return; }   // V29.8
+  if (_v298Stored(id)) { _v299AskBack(id); return; }   // V29.9: offered back
   _openDrawer_base(id);
   // Capture id in closure; a rapid second open() could have superseded it.
   const capturedId = id;
@@ -38317,6 +38839,7 @@ async function adminSavePartner() {
     if (idx < 0) return showErr('Partner not found.');
     const oldName = partners[idx].name;
     const before = {...partners[idx]};
+    if (oldName !== name && _v299Held('partner', oldName)) return;   // V29.9
     partners[idx].name   = name;
     partners[idx].state  = state;
     partners[idx].states = states;   // V8.9: source of truth
@@ -38444,6 +38967,7 @@ async function adminDeletePartner(id) {
   if (users.length > 0 || benefs.length > 0) {
     return alert(`Cannot delete "${p.name}" — it is currently linked to ${users.length} user(s) and ${benefs.length} beneficiary record(s). Reassign or delete those first.`);
   }
+  if (_v299Held('partner', p.name, 'Deleting this partner')) return;   // V29.9
   // V388: themed modal.
   if (!await showConfirmModal(`Delete partner "${p.name}"? This cannot be undone.`, { danger: true, okLabel: 'Delete', title: 'Delete partner' })) return;
   // V310-S2: await Firebase. On failure, surface and bail.
@@ -38512,6 +39036,7 @@ async function _adminMergePartnerConfirm(sourceId) {
   if (source.id === target.id) {
     return alert('Cannot merge a partner into itself.');
   }
+  if (_v299Held('partner', source.name, 'Merging this partner')) return;   // V29.9
   // V388: themed modal.
   if (!await showConfirmModal(`Merge "${source.name}" → "${target.name}"?\n\nThis will reassign all beneficiaries and users, then delete "${source.name}". This cannot be undone.`, { danger: true, okLabel: 'Merge', title: 'Merge partner' })) {
     return;
@@ -39221,6 +39746,7 @@ async function adminDeleteUser(id) {
   if (!u) return;
   const me = currentUser();
   if (me && me.userId === id) return toast('You cannot delete your own account.', 'error');
+  if (_v299Held('fc', id, 'Deleting this account')) return;   // V29.9
   // Check if this user owns beneficiaries
   const owned = loadData().filter(b => b.createdBy === id).length;
   const msg = owned > 0
@@ -39332,6 +39858,7 @@ async function adminRenameLivType(idx) {
   // away, and it left the old name on every income entry.
   if (!FB || !FB.db || !FB.online) return toast('You are offline. Nothing was renamed - please try again when connected.', 'error', 6000);
   if (!_v25AllLoaded()) return;
+  if (_v299Held('liv', oldName)) return;   // V29.9: before anything changes
   if (!(await _v25RecordRenames('liv', [oldName], trimmed))) {
     return toast('Could not reach the database to record the new name. Nothing was renamed - please try again.', 'error', 7000);
   }
@@ -40322,6 +40849,7 @@ async function adminRenameScheme(idx) {
   if (schemes.some((s, i) => i !== idx && s.toLowerCase() === trimmed.toLowerCase())) {
     return toast('That name is already used', 'error');
   }
+  if (_v299Held('scheme', oldName)) return;   // V29.9
   schemes[idx] = trimmed;
   // V390 [6.3]: await the cloud config result so we don't show a green
   // "Renamed" toast when the cloud write actually failed.
@@ -40425,7 +40953,8 @@ function _auditActionLabel(e) {
     // dropdown that filters for it cannot call it only "Updated".
     create:'Created', update:'Updated / Status Changed', delete:'Deleted',
     status_change:'Stage Changed', reassign:'Reassigned',
-    endline_complete:'Endline Completed', endline_update:'Endline Updated'
+    endline_complete:'Endline Completed', endline_update:'Endline Updated',
+    bring_back:'Brought back', archive:'Archived'   // V29.9
   };
   return map[a] || a;
 }
@@ -42776,7 +43305,7 @@ async function applyTransfer() {
     // whatever was checked, heads or family members alike); a family member
     // who happens to be checked without her head is left as a normal single
     // move, same as today.
-    const movedIds = new Set(moved.map(m => m.id));
+    const movedIds = new Set(moved.map(m => m.id)); _v299Kin(movedIds);   // V29.9
     const familyMoved = [];
     for (const b of data) {
       if (!b || !b.headId || movedIds.has(b.id) || !movedIds.has(b.headId)) continue;
@@ -42960,7 +43489,7 @@ async function applyBulkAssign() {
     // per-head captured prior owner, so we only cascade a family member who
     // was still with the SAME (pseudo-)owner her head had, never one already
     // independently assigned to a different real FC.
-    const movedIds = new Set(moved.map(m => m.id));
+    const movedIds = new Set(moved.map(m => m.id)); _v299Kin(movedIds);   // V29.9
     const familyMoved = [];
     for (const b of data) {
       if (!b || !b.headId || movedIds.has(b.id) || !movedIds.has(b.headId)) continue;
@@ -43071,6 +43600,7 @@ async function applyMoveFc() {
   const src = users.find(x => x.id === srcId);
   if (!src) return showErr('Field Coordinator not found.');
   if (src.ngo === dstName) return showErr('That FC is already with this NGO.');
+  if (_v299Held('fc', srcId, 'Moving this coordinator')) return;   // V29.9
   // ⛔ NOT BEFORE THE SCHEME RECORDS HAVE ARRIVED. Step 2 re-tags only the
   // advocacy this session can see, and skips the save entirely when it can see
   // none - so a move run mid-sync moved the people, silently left every scheme
@@ -43248,7 +43778,7 @@ async function saveReassign() {
   // member on her own (a real, if unusual, case — e.g. she's moved away
   // from the rest of the household) intentionally does NOT drag the head
   // and siblings with her.
-  const linkedFamily = !b.headId ? data.filter(x => x && x.headId === b.id) : [];
+  const linkedFamily = !b.headId ? data.filter(x => x && x.headId === b.id) : []; _v299Kin(b.id);   // V29.9
   linkedFamily.forEach(fm => {
     // ⛔ V21.5: STAMP HER TOO, FROM HER OWN VALUES. This cascade rewrites the
     // whole household's owner, so without this a family member loses who
@@ -45821,9 +46351,11 @@ async function _v359SmartCheckAndRefreshBenef(u, reason) {
   } catch (e) {
     return { result: 'error', err: e && e.message };
   }
-  const pantry = await _pantryRead(u.userId);
+  let pantry = await _pantryRead(u.userId);
+  const _v299S = await _v299Smart(u, meta, (pantry && Array.isArray(pantry.records)) ? pantry.records.length : -1);   // V29.9
+  if (_v299S === true) pantry = await _pantryRead(u.userId);
   const pantryTs = (pantry && pantry.lastSyncTs) || 0;
-  const pantryCount = (pantry && Array.isArray(pantry.records)) ? pantry.records.length : -1;
+  const pantryCount = (pantry && Array.isArray(pantry.records)) ? pantry.records.length + (_v299S === true ? await _v299Smart(u, null) : _v299S) : -1;
   // Decision: pantry is up-to-date if (a) meta exists and matches pantry, AND
   // (b) fleet flag is older than the pantry's last sync.
   const metaMatches = meta &&
@@ -46119,7 +46651,7 @@ function _v224RecentLookup(list, advRecords) {
     }
     for (const id of want) {
       const b = byId.get(id);
-      if (b) out.recs[id] = { name: b.name || '', ngo: b.ngo || '' };
+      if (b) out.recs[id] = { name: b.name || _v299Name(id), ngo: b.ngo || '' };
     }
   } catch (e) { console.warn('[V22.4] recent lookup failed:', e && e.message); }
   return out;
@@ -47106,7 +47638,7 @@ async function _v292Files(res, fy, stamp, preview, recs, adv) {
     if (i > 0 && i % 4000 === 0) { hp.push(buf); buf = ''; await _v400Yield(); }
     const b = recs[i]; if (!b || !b.id) continue;
     const h = res.own.get(b.id) || {};
-    buf += _v292Csv([b.id, (h.ly || h.recd) ? 'Yes' : 'No', h.ly ? 'Yes' : 'No', h.recd ? 'Yes' : 'No', b.ngo, b.createdByName || b.coord, b.name, b.phone, b.village, b.taluka, b.district,
+    buf += _v292Csv([b.id, (h.ly || h.recd) ? 'Yes' : 'No', h.ly ? 'Yes' : 'No', h.recd ? 'Yes' : 'No', b.ngo, b.createdByName || b.coord, b.name || (_v298.light.get(b.id) || [])[0], b.phone === '-' && _v298Stored(b.id) ? (_v298.light.get(b.id) || [])[2] : b.phone, b.village, b.taluka, b.district,
       b.gender, b.category, b.hhSize, (b.interventions || []).join('; '), b.enrollDate, b.baseIncome, b.endIncome, b.endlineDate, h.iy === false ? 0 : Math.round(_v193Delta(b)), h.lines || 0, h.rlines || 0, Math.round(h.val || 0), _v293Fy(b.enrollDate)]);
   }
   hp.push(buf);
@@ -47430,7 +47962,7 @@ function renderArchive() {
     el.innerHTML = '<div class="empty" style="padding:48px 0">' + (u && u.role === 'admin' ? 'Archive is switched off on this laptop.' : 'Archive is for the office login.') + '</div>'; return;
   }
   const mine = _v295Uid === u.userId;
-  if (!mine) { _v295Sel = null; _v295Res = null; _v295Note = ''; _v295Uid = u.userId; }   // another office login starts clean
+  if (!mine) { _v295Sel = null; _v295Res = null; _v295Note = ''; _v295Uid = u.userId; if (!_v299Run) { _v299Rdy = null; _v299Say(''); _v299Hist = null; _v299Find = ''; } }   // another office login starts clean
   const was = _v295Names.join('\u001f'), had = mine && !!document.getElementById('v295-arch') && _v295Grab();   // what is typed is kept
   const sel = _v295Sel || (_v295Sel = _v295Def()), N = _v261N, names = _v295PartnerNames();
   if (_v295Res && _v295Res.uid !== u.userId) _v295Res = null;
@@ -47440,7 +47972,7 @@ function renderArchive() {
   const ck = function (id, on, txt, extra) { return '<label style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px;flex-wrap:wrap"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + (extra || '') + '> ' + txt + '</label>'; };
   const days = function (id, v) { return '<input id="' + id + '" type="text" inputmode="numeric" maxlength="4" value="' + escHtml(v) + '" style="' + inp + ';width:64px;text-align:center;padding:4px 6px">'; };
   let h = '<div id="v295-arch" onchange="_v295Grab()" oninput="_v295Grab()" style="max-width:1100px"><h2 style="margin:0 0 4px;color:#1E3A8A">Archive</h2>'
-    + '<div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px"><b>Preview only.</b> This page counts who would go to the store room. Nothing moves, no record changes and nothing is written to the database. The Archive button comes in a later version.</div>';
+    + '<div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px"><b>Archive</b> moves finished households to the store room, so the daily lists are shorter. Every total stays exactly the same, and anyone can be brought back with the same ID. Preview only counts; nothing moves until you press Archive.</div>';
   h += '<div style="' + card + '"><div style="font-size:16px;font-weight:700;color:#1E3A8A;margin-bottom:10px">1. Choose who to archive</div>'
     + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px">'
     + '<div><span style="' + lab + '">Partner</span>' + ck('v295-all', sel.all, '<b>All partners</b>', ' onchange="_v295All(this.checked)"')
@@ -47457,7 +47989,7 @@ function renderArchive() {
     + '<div style="border-top:1px solid #E5E7EB;margin-top:12px;padding-top:8px">'
     + '<div style="margin:6px 0;font-size:14px">Leave out households edited in the last ' + days('v295-quiet', sel.quietT) + ' days (0 = no such rule)</div>'
     + ck('v295-any', sel.anyway, 'Move anyway, even if something on the household is still open')
-    + '</div><div style="margin-top:10px"><button id="v295-go" onclick="_v295Go()"' + (_v295Busy || _v295Filing ? ' disabled' : '') + ' style="border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;border:none;cursor:pointer;background:' + (_v295Busy || _v295Filing ? '#E5E7EB;color:#9CA3AF' : '#1E3A8A;color:#fff') + '">Preview</button>'
+    + '</div><div style="margin-top:10px"><button id="v295-go" onclick="_v295Go()"' + (_v295Busy || _v295Filing || _v299Run ? ' disabled' : '') + ' style="border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;border:none;cursor:pointer;background:' + (_v295Busy || _v295Filing ? '#E5E7EB;color:#9CA3AF' : '#1E3A8A;color:#fff') + '">Preview</button>'
     + '<span id="v295-msg" style="margin-left:12px;font-size:13px;font-weight:600;color:#B91C1C">' + escHtml(_v295Note) + '</span></div></div>';
   let o = '';
   if (_v295Busy) o += '<div style="' + card + ';color:#1E3A8A;font-weight:600">Counting… keep this page open.</div>';
@@ -47483,18 +48015,20 @@ function renderArchive() {
       + '<div style="margin-top:12px"><button id="v295-csv" onclick="_v295File()"' + (T.move && !_v295Filing ? '' : ' disabled') + ' style="border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer;background:#fff;color:#1E3A8A;border:1px solid #1E3A8A">' + (_v295Filing ? 'Making the list…' : 'Download the list (' + N(T.move) + ' households, opens in Excel)') + '</button></div>'
       + '<div style="font-size:12px;color:#6B7280;margin-top:8px">Every total in the app stays as it is: this page only counts. Press Preview again after changing a choice.</div></div>';
   }
+  o += _v299Html(); const _v299K = _v299Keep();   // V29.9
   if (keep) {
     const go = document.getElementById('v295-go'), msg = document.getElementById('v295-msg'), out = document.getElementById('v295-out');
     if (go && msg && out) {
-      const off = _v295Busy || _v295Filing;
+      const off = _v295Busy || _v295Filing || !!_v299Run;
       go.disabled = off; go.style.background = off ? '#E5E7EB' : '#1E3A8A'; go.style.color = off ? '#9CA3AF' : '#fff';
-      msg.textContent = _v295Note; out.innerHTML = o; return;
+      msg.textContent = _v295Note; out.innerHTML = o; _v299K(); return;
     }
   }
-  el.innerHTML = h + '<div id="v295-out">' + o + '</div></div>';
+  el.innerHTML = h + '<div id="v295-out">' + o + '</div></div>'; _v299K();
 }
 async function _v295Go() {
-  if (_v295Busy || _v295Filing) return;
+  if (_v295Busy || _v295Filing || _v299Run) return;
+  _v299Rdy = null; _v299Say('');   // V29.9
   const here = function () { return typeof currentView === 'undefined' || currentView === 'admin_archive'; };
   const rd = _v295Read();
   if (rd.err) { _v295Note = rd.err; if (here()) renderArchive(); return; }
@@ -50684,15 +51218,16 @@ async function _v362WriteAllSummaries() {
     } catch(_) { return; }
 
     if (!_v298Ok()) { _v298Kick(); return; }   // V29.8: no figures from a half-read store room, any login
+    if (_v299Run && u.role === 'admin') return;   // V29.9: the move is running; counted when it ends
     // -------- COORDINATOR: write just their own slice --------
     if (u.role === 'coordinator' && u.userId) {
-      if (!Array.isArray(records) || records.length === 0) return;
+      if (!Array.isArray(records) || records.length === 0 || _v299Part()) return;   // V29.9: nor from a list that holds only returned households
       try {
         const slice = _v363ComputeFcSlice(records, adv, u);
         await fbRef('_summary/fc/' + u.userId).set(slice);
         console.log('[V363] FC slice written for ' + u.userId + ' (' + slice.count + ' records)');
       } catch (e) {
-        console.warn('[V363] FC slice write failed:', e && e.message);
+        console.warn('[V363] FC slice write failed:', e && e.message); _v299Refused(e);
       }
       return;
     }
@@ -50720,7 +51255,7 @@ async function _v362WriteAllSummaries() {
         await fbRef('_summary/ngo/' + _v363SafeKey(u.ngo)).set(summary);
         console.log('[V363] NGO summary written for ' + u.ngo);
       } catch (e) {
-        console.warn('[V363] NGO summary write failed:', e && e.message);
+        console.warn('[V363] NGO summary write failed:', e && e.message); _v299Refused(e);
       }
       return;
     }
@@ -52111,7 +52646,7 @@ let _coordBenefLoadPromise = null;
 let _coordBenefLoadState = 'idle';   // idle | loading | ready | failed
 
 function _coordBenefDataReady() {
-  return RecordCache.benef.size > 0 || _coordBenefLoadState === 'ready';
+  return (RecordCache.benef.size > 0 && !_v299Part()) || _coordBenefLoadState === 'ready';
 }
 
 // V8.2 BUGFIX (user screen-recording, 2026-07-25): the same lazy-data trap,
@@ -52125,7 +52660,7 @@ function _coordBenefDataReady() {
 // something we can rely on them doing.
 // Local pantry only — no Firebase read, same rule as the beneficiary path.
 function _coordEnsureAdvLoaded() {
-  if (RecordCache.adv.size > 0) return Promise.resolve(true);
+  if (RecordCache.adv.size > 0 && !(_v299Part() && !FB.advReplayComplete)) return Promise.resolve(true);
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   if (!u || u.role !== 'coordinator' || !u.userId) return Promise.resolve(false);
   if (_coordAdvLoadPromise) return _coordAdvLoadPromise;
@@ -52133,6 +52668,7 @@ function _coordEnsureAdvLoaded() {
     try {
       const cached = await _advPantryRead(u.userId);
       if (cached && cached.records && cached.records.length) {
+        const _v299O = _v299TakeA();   // V29.9
         _hydrateAdvCache(cached.records);
         // V8.6 [data loss]: _hydrateAdvCache CLEARS RecordCache.adv but does
         // not touch FB.lastAdv, and saveAdv() diffs the saved array against
@@ -52143,6 +52679,7 @@ function _coordEnsureAdvLoaded() {
         for (const r of RecordCache.adv.values()) {
           if (r && r.__fbk) FB.lastAdv[r.__fbk] = fbHash(r);
         }
+        _v299LayA(_v299O);
         console.log('[V8.2] advocacy hydrated from pantry:', RecordCache.adv.size, '(no Firebase read)');
         return true;
       }
@@ -52157,7 +52694,7 @@ function _coordEnsureAdvLoaded() {
 let _coordAdvLoadPromise = null;
 
 function _coordEnsureBenefLoaded() {
-  if (RecordCache.benef.size > 0) { _coordBenefLoadState = 'ready'; return Promise.resolve(true); }
+  if (RecordCache.benef.size > 0 && !_v299Part()) { _coordBenefLoadState = 'ready'; return Promise.resolve(true); }
   if (_coordBenefLoadPromise) return _coordBenefLoadPromise;
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   if (!u || u.role !== 'coordinator' || !u.userId) return Promise.resolve(false);
@@ -52173,6 +52710,7 @@ function _coordEnsureBenefLoaded() {
       // treats a 0-record pantry as meaningless.
       if (cached && cached.records && cached.records.length) {
         // Local only — mirrors _fcViewRecordsV341's pantry branch.
+        const _v299O = _v299Take();   // V29.9
         RecordCache.benef.clear();
         // V8.6 [data loss]: rebuild, never append — see _fcViewRecordsV341.
         // A leftover lastBenef key with no cache entry becomes a Firebase
@@ -52181,6 +52719,7 @@ function _coordEnsureBenefLoaded() {
         for (const r of cached.records) {
           if (r && r.id) { RecordCache.benef.set(r.id, r); FB.lastBenef[r.id] = fbHash(r); }
         }
+        _v299Lay(_v299O);
         RecordCache.primed = true;
         FB.benefReplayComplete = true;
         FB.benefCachePartial = false;   // V8.6: full scoped set is now loaded
@@ -52425,7 +52964,7 @@ function _renderCoordReports() {
   // quiet "…" rather than a hard ₹0. The load settles in well under a second,
   // but a flash of ZERO on the impact headline is alarming in a way that a
   // loading dash is not — and reads as "your work vanished" to an FC.
-  const loading = (RecordCache.benef.size === 0 && _coordBenefLoadState !== 'ready'
+  const loading = ((RecordCache.benef.size === 0 || _v299Part()) && _coordBenefLoadState !== 'ready'
                    && _coordBenefLoadState !== 'needs-load');
   const money = loading ? '…' : '₹' + Math.round(data.estimatedValue).toLocaleString('en-IN');
 
@@ -52688,6 +53227,7 @@ function _coordActiveDayCount(list, advAll) {
       if (e.editedBy === myId) add(e.editedAt);
     });
     if (b._lastEditedBy && b._lastEditedBy === myName) add(b._lastEditedAt);
+    if (b._v299Days && b._v299Days.u === myId) Object.values(b._v299Days.d || {}).forEach(function (d) { if (d > 0) days[new Date(d * 86400000).toISOString().slice(0, 10)] = 1; });   // V29.9
     if (b._v298Days && b.createdBy === myId) b._v298Days.forEach(function (d) { days[new Date(d * 86400000).toISOString().slice(0, 10)] = 1; });   // V29.8
   });
   (advAll || []).forEach(function(a) {
@@ -54515,7 +55055,7 @@ function _validateImportRows() {
   const schemes = getSchemes();
   const _v258Seen = new Map();   // V25.8: custom scheme names, first spelling in this file
   const allStates = (typeof ALL_STATE_NAMES !== 'undefined') ? ALL_STATE_NAMES : [];
-  const existingRecords = loadData();
+  const existingRecords = loadData().concat(_v299Names());   // V29.9: stored households too
   // Pre-build a lookup for duplicate detection: key = "name|village|ngo"
   const existingKeys = new Set(
     existingRecords
@@ -56619,6 +57159,8 @@ async function _v220Undo(batchId) {
       if (a && a.createdBy) owns.set(a.createdBy, (owns.get(a.createdBy) || 0) + 1);
     }
   } catch (_) {}
+  if (_v299Unread()) return;   // V29.9: stored households have an owner too
+  _v297LinesB().concat(_v297LinesA()).forEach(function (x) { if (x && x.createdBy) owns.set(x.createdBy, (owns.get(x.createdBy) || 0) + 1); });
   const keep = users.filter(u => owns.get(u.id));
   const go = users.filter(u => !owns.get(u.id));
   const msg = 'Remove ' + go.length + ' account' + (go.length === 1 ? '' : 's') + ' created by this import?'
@@ -58532,7 +59074,7 @@ function _validateEndlineRows() {
     // Lookup
     const b = byId[id];
     if (!b) {
-      return { rowNum: idx + 2, id, parsed: { newEndIncome: newEndRaw, entryDate, note }, status: 'unmatched', reason: 'No beneficiary with this id in the system', beforeIncome: null, afterIncome: null };
+      return { rowNum: idx + 2, id, parsed: { newEndIncome: newEndRaw, entryDate, note }, status: 'unmatched', reason: _v298Stored(id) ? 'In the store room \u2014 bring it back first (Admin, Archive)' : 'No beneficiary with this id in the system', beforeIncome: null, afterIncome: null };
     }
 
     // ⛔ V21.3: BOTH FILLED IS A REFUSAL, NEVER A GUESS. They mean different
@@ -59431,6 +59973,7 @@ function _getImportBatches() {
 // advocacy rows, and logs the action. Per spec: deletes edited records too.
 async function undoImportBatch(batchId) {
   if (!isAdmin()) return toast('Undo is admin-only.', 'error');
+  if (_v299Batch(batchId)) return;   // V29.9
   const all = loadData();
   const advAll = loadAdv();
   const matches = all.filter(b => b._batchId === batchId);
@@ -59951,7 +60494,7 @@ async function _dedupScan() {
     _dedupLog('Checking which IDs are already fixed…');
     const allLive = loadData();
     const alreadyFixedIds = new Set(
-      allLive.filter(b => b._recoveredFrom).map(b => b._recoveredFrom)
+      allLive.filter(b => b._recoveredFrom).map(b => b._recoveredFrom).concat(_v299Recov())
     );
 
     for (const dupId of duplicateIds) {
@@ -60816,6 +61359,7 @@ async function _schemeRenameRunBackfill() {
   const OLD = _schemeRename.OLD;
   const NEW = _schemeRename.NEW;
   if (_v235BarRefused(NEW)) return;   // V23.5
+  if (_v299Held('scheme', OLD)) return;   // V29.9
 
   const totalChanges = schemeIdxs.length + (hasMetaKey ? 1 : 0) + affected.length;
   if (totalChanges === 0) {
@@ -61129,6 +61673,7 @@ async function applyPartnerMove() {
   if (!u || u.role !== 'admin') return showErr('Only an administrator can move records between partners.');
   if (!_pmove.coordId || !_pmove.fromNgo || !_pmove.toNgo) return showErr('Choose the coordinator, the partner to move out of, and the partner to move into.');
   if (_pmove.fromNgo === _pmove.toNgo) return showErr('Those are the same partner.');
+  if (_v299Held('fc', _pmove.coordId, 'Moving these records')) return;   // V29.9
   // ⛔ NOT BEFORE THE SCHEME RECORDS HAVE ARRIVED. This re-tags only the
   // scheme records the session can see, and quietly does nothing when it can
   // see none - moving the households and leaving their scheme records behind,
