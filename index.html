@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V29.9-LIVE
+  KRSF Beneficiary Impact Tracker  -  V30.0-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,32 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V30.0-LIVE (2026-12-23 - photos only for livelihood activities, and the
+  Archive fix; owner 23 Dec 2026: "Yes, build V30.0 with these four changes",
+  "Yes, add the Archive fix to V30.0").
+
+    + RELEASE: upload index.html only. No rules change; sw.js and manifest
+      unchanged. Undo = re-upload index-V29.9-LIVE.html (never below V29.8
+      once anything is stored). Raise _minVersion to V30.0-LIVE to stop
+      advocacy photos from phones still on V29.9.
+    + PHOTOS: a household with advocacy only gets no photo option from
+      anybody (office, partner, coordinator, Field Audit). Livelihood, with
+      or without advocacy, as before. Photos already there stay.
+    + ENROLMENT FORM: the photo box shows only with Livelihood ticked; if it
+      is unticked the photo is not saved. No box in the edit form (a photo
+      picked there was never saved) - add it from the household's record.
+    + A line beside every photo button (en / hi / gu): no photo of Aadhaar,
+      ration card, passbook or any personal document.
+    + PHOTO FIXES: a slow upload can no longer land on the next household's
+      form; a photo picked with no signal, or still uploading at Save, now
+      follows the household instead of being lost without a word.
+    + ARCHIVE FIX: a household with no scheme record made the database
+      refuse its whole batch and Archive stopped (nothing lost). Fixed.
+    + FIREBASE: 0 extra on opening and daily use. A photo that follows late =
+      one more small save. Archive: one small read per household with no
+      scheme record.
+    + Tests: 117 files
+
   V29.9-LIVE (2026-12-23 - the office Archive button, History and Bring back;
   owner 22 Dec 2026: "Yes, start V29.9").
 
@@ -646,40 +672,6 @@
       byte. Kill switch localStorage _v2711Off='1' (V27.10's reads, and
       the hourly update off unless _v2710Hourly='1').
     + Tests: 117 files. The V27.11 checks are in _specs/v2711.
-
-  V27.10-LIVE (2026-11-27 - KRSF•MITRA; the office's saved copy can no longer
-  delete or roll back records; "as of" time; office figures never go back).
-
-    + App name KRSF•MITRA (header, coordinator header in en/hi/gu, installed
-      app via manifest.webmanifest?v=2710). Name only - nothing else renamed.
-      Upload manifest.webmanifest FIRST, then index.html. sw.js unchanged.
-    + Office only: a save made from a list taken BEFORE a background catch-up
-      could delete the records that catch-up brought, or write back older
-      versions of records it updated (proved on V27.9: 9 of 34 checks). Now
-      each record a catch-up changes is remembered; such a save keeps the new
-      record, puts back the newer version when the person did not touch it,
-      and refuses (V24.7's message) when the person changed an older copy.
-      Deletes the person asks for (Delete, Delete selected, Undo import) go
-      through as before. Kill switch localStorage _v2710GuardOff='1'.
-    + Office: an hourly fetch while the app is open is built in but OFF: the
-      real-day test (27 Nov) measured it at about +100 KB per fetch. It runs
-      only on a device switched on by hand (localStorage _v2710Hourly='1').
-      Office figures refresh at app-open and Refresh, as in V27.9.
-    + Office: "as of <time>" beside Refresh (a pill on small screens); amber
-      "not up to date · press Refresh" when a start-up catch-up stayed cut
-      short for 10 minutes; the "as of" time itself turns amber when it is more
-      than 2 hours old. Such a device publishes no figures until it is up
-      to date. One automatic retry, only when quiet, at most once a session.
-    + Office figures: _summary/global/meta/asOf; a device whose copy is older
-      than the figures already stored does not overwrite them.
-    + Donor Reports: a newly ticked partner is checked again (a few hundred
-      bytes, at most every 5 minutes, only while it says "not ready yet").
-    + Firebase: coordinators, partners, team leaders 0; donors as above; office
-      +21 B per 5-minute figures write (the "as of" stamp, written and read back):
-      real-day test 28 Nov +1.0 KB over a 3-hour day, ~5 KB/day for 2 office
-      laptops - owner accepted ("A", 28 Nov). Nothing else differs. Kill switch
-      for all of V27.10's office parts: localStorage _v2710Off='1'.
-    + Tests: 117 files. The V27.10 checks are in _specs/v2710.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -4295,10 +4287,11 @@ body.v290c[data-shell="coord"] .drawer.open{animation:v272Slide .24s cubic-bezie
          reference, and attaches to the new record's photos[] on submit so it
          appears in the unified gallery. Skippable — a blank photo enrolls
          normally with no error. -->
-    <div class="msec">
+    <div class="msec" id="v300-enroll-photo" style="display:none"><!-- V30.0: only with Livelihood ticked -->
       <div class="msec-title" data-en="📷 Beneficiary Photo" data-hi="📷 लाभार्थी की फ़ोटो" data-gu="📷 લાભાર્થીનો ફોટો">📷 Beneficiary Photo <span style="font-weight:400;color:var(--gray2);font-size:11px" data-en="(optional)" data-hi="(वैकल्पिक)" data-gu="(વૈકલ્પિક)">(optional)</span></div>
       <div style="padding:4px 12px 12px">
         <div style="color:var(--gray2);font-size:12px;margin-bottom:8px" data-en="Take a photo now or upload one from the gallery. You can also add or change photos later from the beneficiary's record." data-hi="अभी फ़ोटो लें या गैलरी से अपलोड करें। आप बाद में भी लाभार्थी के रिकॉर्ड से फ़ोटो जोड़ या बदल सकते हैं।" data-gu="અત્યારે ફોટો લો અથવા ગેલેરીમાંથી અપલોડ કરો. તમે પછીથી લાભાર્થીના રેકોર્ડમાંથી પણ ફોટા ઉમેરી કે બદલી શકો છો.">Take a photo now or upload one from the gallery. You can also add or change photos later from the beneficiary's record.</div>
+        <div class="v300-doc" style="background:#FEF3C7;color:#92400E;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;margin-bottom:8px" data-en="Photo of the livelihood activity only. Do not photograph Aadhaar, ration card, bank passbook or any personal document." data-hi="केवल आय बढ़ाने के काम की फ़ोटो लें। आधार, राशन कार्ड, बैंक पासबुक या किसी भी निजी दस्तावेज़ की फ़ोटो न लें।" data-gu="ફક્ત આવક વધારવાની કામગીરીનો ફોટો લો. આધાર, રેશન કાર્ડ, બેંક પાસબુક કે કોઈ પણ અંગત દસ્તાવેજનો ફોટો ન લો.">Photo of the livelihood activity only. Do not photograph Aadhaar, ration card, bank passbook or any personal document.</div>
         <div id="enroll-photo-tiles" style="display:flex;gap:10px">
           <label style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:80px;border:1px dashed var(--gray3);border-radius:8px;background:var(--gray4);cursor:pointer;color:var(--navy);font-size:12px;font-weight:600" data-en-title="Open camera" data-hi-title="कैमरा खोलें" data-gu-title="કૅમેરા ખોલો">
             <span style="font-size:22px">📷</span><span data-en="Camera" data-hi="कैमरा" data-gu="કૅમેરા">Camera</span>
@@ -4365,6 +4358,7 @@ body.v290c[data-shell="coord"] .drawer.open{animation:v272Slide .24s cubic-bezie
     </p>
     <div class="msec">
       <div class="msec-title" style="margin-bottom:8px">Endline Photo &amp; GPS</div>
+      <div class="v300-doc" style="background:#FEF3C7;color:#92400E;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;margin-bottom:12px" data-en="Photo of the livelihood activity only. Do not photograph Aadhaar, ration card, bank passbook or any personal document." data-hi="केवल आय बढ़ाने के काम की फ़ोटो लें। आधार, राशन कार्ड, बैंक पासबुक या किसी भी निजी दस्तावेज़ की फ़ोटो न लें।" data-gu="ફક્ત આવક વધારવાની કામગીરીનો ફોટો લો. આધાર, રેશન કાર્ડ, બેંક પાસબુક કે કોઈ પણ અંગત દસ્તાવેજનો ફોટો ન લો.">Photo of the livelihood activity only. Do not photograph Aadhaar, ration card, bank passbook or any personal document.</div>
       <div class="photo-section" id="elph-photo-section">
         <video id="elph-cam-preview" class="camera-preview" autoplay playsinline muted></video>
         <img id="elph-photo-thumb" class="photo-thumb" alt="Endline photo">
@@ -4992,7 +4986,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V29.9-LIVE';
+const APP_VERSION = 'V30.0-LIVE';
 // ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
 // The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
 // scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
@@ -5574,6 +5568,8 @@ async function _v299MoveAll(Y) {
       const me = currentUser(); if (!me || me.userId !== u.userId) throw new Error('signed out');
       const part = Y.go.slice(i, i + _V299_BATCH), before = await _v299Level(), k0 = kept;
       const got = await Promise.all(part.map(function (id) { return Promise.all([fbRef('beneficiaries/' + id).once('value'), fbRef('advocacy/' + id + '__unknown').once('value')]); }));
+      // V30.0: no scheme record = nothing to clear in the store room, unless an older stored copy is still there (the database refuses clearing one that never existed, and with it the whole batch)
+      const oldA = await Promise.all(part.map(function (id, j) { return got[j][1].val() ? null : fbRef('archive/a/' + id + '__unknown').once('value'); }));
       const up = {}, mine = [], dec = {}, whoM = new Map();
       part.forEach(function (id, j) {
         const b = got[j][0].val(), a = got[j][1].val(), k = id + '__unknown', st = Y.stamp.get(id), lb = RecordCache.benef.get(id), la = RecordCache.adv.get(k);
@@ -5584,7 +5580,7 @@ async function _v299MoveAll(Y) {
         const who = whoM.get(b.createdBy), n = _v299Note(b, recs, who), m = _v299Note(lb, la ? [[k, la]] : [], who);
         if (!n || !m || n.l !== m.l || n.s !== m.s) { kept++; return; }
         up[NS + 'beneficiaries/' + id] = null; if (a) up[NS + 'advocacy/' + k] = null;
-        up[NS + 'archive/s/' + id] = SV; up[NS + 'archive/b/' + id] = b; up[NS + 'archive/a/' + k] = a || null;
+        up[NS + 'archive/s/' + id] = SV; up[NS + 'archive/b/' + id] = b; if (a || (oldA[j] && oldA[j].exists())) up[NS + 'archive/a/' + k] = a || null;
         const note = { t: SV, n: b.ngo, l: n.l, s: n.s };
         up[NS + 'archive/p/' + _v363SafeKey(b.ngo) + '/' + id] = note; up[NS + 'archive/n/' + b.createdBy + '/' + id] = note;
         dec[b.createdBy] = (dec[b.createdBy] || 0) + 1; mine.push([id, n, b.ngo]);
@@ -18146,7 +18142,76 @@ function _v405ThumbUrl(publicId) {
 function _v405FullUrl(publicId) {
   return 'https://res.cloudinary.com/' + CLOUDINARY_CLOUD_NAME + '/image/upload/w_1400,q_auto,f_auto/' + publicId + '.jpg';
 }
-function _v405CanAddPhoto(b) {
+// ── V30.0: photos are for livelihood activities only. A household with no livelihood activity (advocacy only) gets no new
+// photo from anybody, office included. Photos already there stay and are shown. 0 Firebase.
+const _V300_TXT = {
+  doc: { en: 'Photo of the livelihood activity only. Do not photograph Aadhaar, ration card, bank passbook or any personal document.',
+    hi: 'केवल आय बढ़ाने के काम की फ़ोटो लें। आधार, राशन कार्ड, बैंक पासबुक या किसी भी निजी दस्तावेज़ की फ़ोटो न लें।',
+    gu: 'ફક્ત આવક વધારવાની કામગીરીનો ફોટો લો. આધાર, રેશન કાર્ડ, બેંક પાસબુક કે કોઈ પણ અંગત દસ્તાવેજનો ફોટો ન લો.' },
+  no: { en: 'Photos are only for livelihood activities. This household has advocacy only, so no photo is needed.',
+    hi: 'फ़ोटो केवल आय बढ़ाने के काम के लिए हैं। इस परिवार के लिए केवल सरकारी लाभ दिलाने का काम हो रहा है, इसलिए फ़ोटो की ज़रूरत नहीं है।',
+    gu: 'ફોટા ફક્ત આવક વધારવાની કામગીરી માટે છે. આ પરિવાર માટે ફક્ત સરકારી લાભ અપાવવાની કામગીરી છે, તેથી ફોટાની જરૂર નથી.' },
+  late: { en: 'The household is saved. Its photo is still being sent - keep the app open.',
+    hi: 'परिवार सेव हो गया है। फ़ोटो अभी भेजी जा रही है - ऐप खुला रखें।',
+    gu: 'પરિવાર સચવાઈ ગયો છે. ફોટો હજી મોકલાઈ રહ્યો છે - એપ ખુલ્લી રાખો.' },
+  slow: { en: 'The photo is taking long to send. Look at the household\'s record later, before adding it again.',
+    hi: 'फ़ोटो भेजने में समय लग रहा है। दोबारा जोड़ने से पहले बाद में परिवार का रिकॉर्ड देखें।',
+    gu: 'ફોટો મોકલવામાં સમય લાગી રહ્યો છે. ફરી ઉમેરતા પહેલાં પછીથી પરિવારનો રેકોર્ડ જુઓ.' },
+  lost: { en: 'The household is saved, but its photo is not. Add the photo from the household\'s record.',
+    hi: 'परिवार सेव हो गया है, लेकिन फ़ोटो सेव नहीं हुई। फ़ोटो परिवार के रिकॉर्ड से जोड़ें।',
+    gu: 'પરિવાર સચવાઈ ગયો છે, પણ ફોટો સચવાયો નથી. ફોટો પરિવારના રેકોર્ડમાંથી ઉમેરો.' }
+};
+function _v300T(k) { let l = 'en'; try { l = _effectiveLang(); } catch (_) {} return _V300_TXT[k][l] || _V300_TXT[k].en; }
+function _v300Doc(st) { return '<div class="v300-doc" style="background:#FEF3C7;color:#92400E;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;' + (st || '') + '">' + escHtml(_v300T('doc')) + '</div>'; }
+function _v300PhotoOk(b) { return _v19IsLivelihood(b); }
+function _v300EnrollLiv() { return !!document.querySelector('#prog-chips .ichip[data-prog="Livelihood"].on'); }
+function _v300SyncEnrollPhoto() { const e = document.getElementById('v300-enroll-photo'); if (e) e.style.display = (_v300EnrollLiv() && !editingId) ? '' : 'none'; }   // not in the edit form: a photo picked there was never saved; the record's own Photos part is the place
+let _v300BtnT = 0;
+function _v300CloseBtns(off) {   // 20 s at most: with the signal gone a save may never answer, and nobody is locked into the form
+  clearTimeout(_v300BtnT); if (off) _v300BtnT = setTimeout(function () { _v300CloseBtns(false); }, 20000);
+  document.querySelectorAll('#enroll-overlay [onclick^="closeEnroll"], #enroll-photo-tiles label').forEach(function (e) { e.disabled = !!off; e.style.opacity = off ? '.45' : ''; e.style.pointerEvents = off ? 'none' : ''; });
+}
+let _v300Pick = 0;   // which opening of the enrolment form a photo belongs to: a slow upload never lands on the next household's form
+// a photo that is not ready when the household is saved: the household is saved first, at once; the photo follows, by the
+// gallery's own way (a fresh list, one save). Never while an enrolment is being saved, so neither sends the other's old copy.
+const _v300Late = new Map();   // form token -> { bid, by }: the household saved while that form's photo was still uploading
+let _v300Att = null;   // while a photo is being added: a Save pressed meanwhile waits for it (a few seconds), it is not ignored
+async function _v300Attach(bid, entry, by) {
+  try {
+    const open = function () { return _enrollSubmitInFlight || _v247SaveOpen(); };   // never beside another save: the later one could undo the earlier
+    for (let i = 0; i < 240 && open(); i++) await new Promise(function (r) { setTimeout(r, 500); });
+    const u = currentUser(); if (!u || u.userId !== by) return;
+    if (open()) throw new Error('another save is still open');
+    let nm = '', done; _enrollSubmitInFlight = true; _v300Att = new Promise(function (r) { done = r; });
+    try {
+      const data = loadData(), b = data.find(function (x) { return x.id === bid; });
+      if (!b || !_v300PhotoOk(b)) throw new Error('household not found, or no livelihood activity');
+      if (!Array.isArray(b.photos)) b.photos = [];
+      if (b.photos.length >= V405_MAX_PHOTOS || b.photos.some(function (x) { return x && x.p === entry.p; })) return;
+      b.photos.push(entry); nm = b.name;
+      const g = await _v196Guard(saveData(data), _v196WaitMs()); 
+      if (g.timedOut) { window._v196StaleSaveArmed = true; toast(_v300T('slow'), 'info', 10000); return; }   // slow, not lost: it may still arrive
+    } finally { _enrollSubmitInFlight = false; _v300Att = null; done(); }
+    auditLog('update', 'beneficiary', bid, nm, 'Added a photo', null);
+    toast('✓ Photo added', 'success'); try { _v405RefreshGallery(bid); } catch (_) {}
+  } catch (e) { console.warn('[V30.0] enrolment photo not added:', e && e.message); toast(_v300T('lost'), 'error', 10000); }
+}
+async function _v300SendLate(bid, dataUrl, by) {
+  let id; try { id = await _v283Upload(dataUrl); } catch (e) { console.warn('[V30.0] enrolment photo not uploaded:', e && e.message); toast(_v300T('lost'), 'error', 10000); return; }
+  await _v300Attach(bid, { p: id, t: Date.now(), by: by }, by);
+}
+function _v300HasPhoto() { const z = document.getElementById('enroll-photo-busy'); return !!(_v410EnrollPhotoEntry || _v410PendingDataUrl || (z && z.style.display === 'block')); }
+function _v300AfterSave(b, offline, queued) {   // the household is saved (or in the waiting line): what about a photo that was not on it?
+  if (!_v300PhotoOk(b) || (b.photos && b.photos.length)) return;
+  const bz = document.getElementById('enroll-photo-busy'), up = !!bz && bz.style.display === 'block', by = (currentUser() || {}).userId;
+  const say = function (k, t) { setTimeout(function () { toast(_v300T(k), t, 10000); }, 300); };
+  if (offline) { if (!queued && (up || _v410LastCompressed || _v410PendingDataUrl)) say('lost', 'error'); return; }   // queued = it is in the waiting line
+  if (_v410EnrollPhotoEntry && _v410EnrollPhotoEntry.p) { _v300Attach(b.id, Object.assign({}, _v410EnrollPhotoEntry), by); return; }   // it arrived while the household was being saved
+  if (_v410PendingDataUrl) { say('late', 'info'); _v300SendLate(b.id, _v410PendingDataUrl, by); return; }   // picked with no signal
+  if (up) { say('late', 'info'); _v300Late.set(_v300Pick, { bid: b.id, by: by }); }   // its upload goes on
+}
+function _v300AuditOk(it) { return !!it && ((it.a && it.a.t !== 'A') || !!(it.h && Array.isArray(it.h.iv) && it.h.iv.length)); }   // an auditor's household: livelihood on the list, or in its own record
+function _v405MayAddHere(b) {   // may this login add photos to this household at all (the activity aside)
   const u = currentUser();
   if (!u || !b) return false;
   if (u.role === 'admin') return true;
@@ -18154,6 +18219,7 @@ function _v405CanAddPhoto(b) {
   if (u.role === 'coordinator') return b.createdBy === u.userId;
   return false;
 }
+function _v405CanAddPhoto(b) { return _v405MayAddHere(b) && _v300PhotoOk(b); }   // V30.0
 function _v405CanDeletePhoto() {
   const u = currentUser();
   return !!(u && u.role === 'admin');
@@ -18171,7 +18237,7 @@ function _v405CaptureGpsBestEffort() {
 // Outer wrapper (stable across refreshes) + inner grid (re-rendered in place
 // after add/delete, via _v405RefreshGallery, so the drawer doesn't jump/reset).
 function _v405GalleryHtml(b) {
-  return '<div class="ds"><div id="v405-gallery-inner">' + _v405GalleryInnerHtml(b) + '</div></div>';
+  return '<div class="ds"><div id="v405-gallery-inner" data-bid="' + escHtml(String(b.id)) + '">' + _v405GalleryInnerHtml(b) + '</div></div>';
 }
 function _v405GalleryInnerHtml(b) {
   const photos = Array.isArray(b.photos) ? b.photos : [];
@@ -18228,6 +18294,7 @@ function _v405GalleryInnerHtml(b) {
     + '<span>📷 Photos</span><span style="font-size:11px;color:var(--gray2);font-weight:500">' + photos.length + '/' + V405_MAX_PHOTOS + '</span>'
     + '</div>'
     + empty
+    + (addTile ? _v300Doc('margin:0 0 8px') : (!_v300PhotoOk(b) && _v405MayAddHere(b)) ? '<div class="v300-no" style="font-size:12px;color:var(--gray2);padding:0 0 6px">' + escHtml(_v300T('no')) + '</div>' : '')   // V30.0
     + (tiles || legacyTiles || addTile ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px">' + legacyTiles + tiles + addTile + '</div>' : '');
 }
 // V408: lightbox viewer for a legacy (pre-gallery) photo. Read-only.
@@ -18243,6 +18310,7 @@ function _v408ViewLegacy(bid, kind) {
 function _v405RefreshGallery(bid) {
   const b = getData().find(function(x) { return x.id === bid; });
   const wrap = document.getElementById('v405-gallery-inner');
+  if (wrap && wrap.dataset.bid !== String(bid)) return;   // V30.0: another household is open now
   if (!b || !wrap) return;
   wrap.innerHTML = _v405GalleryInnerHtml(b);
 }
@@ -18282,6 +18350,7 @@ async function _v405HandlePhotoFile(inputEl, bid) {
   if (!u) { inputEl.value = ''; return; }
   const preCheck = loadData().find(function(x) { return x.id === bid; });
   if (!preCheck) { toast('Beneficiary not found.', 'error'); inputEl.value = ''; return; }
+  if (_v405MayAddHere(preCheck) && !_v300PhotoOk(preCheck)) { toast(_v300T('no'), 'error', 7000); inputEl.value = ''; return; }   // V30.0
   if (!_v405CanAddPhoto(preCheck)) { toast('You do not have permission to add photos to this record.', 'error'); inputEl.value = ''; return; }
   if ((preCheck.photos || []).length >= V405_MAX_PHOTOS) { toast('Photo limit reached (' + V405_MAX_PHOTOS + ' photos).', 'error'); inputEl.value = ''; return; }
 
@@ -18313,6 +18382,7 @@ async function _v405HandlePhotoFile(inputEl, bid) {
     const data = loadData();
     const b = data.find(function(x) { return x.id === bid; });
     if (!b) throw new Error('Beneficiary record no longer exists.');
+    if (!_v300PhotoOk(b)) throw Object.assign(new Error(_v300T('no')), { v300: 1 });   // V30.0: the livelihood activity was taken off while the photo was uploading
     if (!Array.isArray(b.photos)) b.photos = [];
     if (b.photos.length >= V405_MAX_PHOTOS) throw new Error('Photo limit reached (' + V405_MAX_PHOTOS + ' photos) — someone else may have just added one.');
     const entry = { p: json.public_id, t: Date.now(), by: u.userId };
@@ -18324,7 +18394,7 @@ async function _v405HandlePhotoFile(inputEl, bid) {
     _v405RefreshGallery(bid);
   } catch (e) {
     console.warn('[V405] photo upload failed:', e);
-    toast('Photo upload failed: ' + (e && e.message || 'unknown error') + '. Check your connection and try again.', 'error');
+    toast((e && e.v300) ? e.message : 'Photo upload failed: ' + (e && e.message || 'unknown error') + '. Check your connection and try again.', 'error');
   } finally {
     inputEl.value = '';
   }
@@ -18352,6 +18422,7 @@ let _v410PendingDataUrl = null;
 let _v410LastCompressed = null;
 
 function _v410ResetEnrollPhoto() {
+  _v300Pick++;   // V30.0
   _v410EnrollPhotoEntry = null;
   _v410PendingDataUrl = null;
   _v410LastCompressed = null;
@@ -18377,9 +18448,11 @@ function _v410RemoveEnrollPhoto() {
 async function _v410EnrollPhotoPick(inputEl) {
   const file = inputEl.files && inputEl.files[0];
   if (!file) return;
+  if (!_v300EnrollLiv()) { inputEl.value = ''; toast(_v300T('no'), 'error', 7000); return; }   // V30.0
   const u = currentUser();
   if (!u) { inputEl.value = ''; return; }
 
+  const _mine = ++_v300Pick;   // V30.0
   const tiles = document.getElementById('enroll-photo-tiles');
   const preview = document.getElementById('enroll-photo-preview');
   const busy = document.getElementById('enroll-photo-busy');
@@ -18395,7 +18468,8 @@ async function _v410EnrollPhotoPick(inputEl) {
       reader.readAsDataURL(file);
     });
     const compressed = await _compressPhotoDataUrl(rawDataUrl);
-    _v410LastCompressed = compressed;   // kept in case the upload cannot happen
+    if (_mine !== _v300Pick && !_v300Late.has(_mine)) return;   // V30.0: that form was closed without saving
+    if (_mine === _v300Pick) _v410LastCompressed = compressed;   // kept in case the upload cannot happen
     // GPS and the network upload run in parallel — same as the gallery handler.
     // The enroll form already prompted for location on open, so this resolves
     // quickly (or null if denied/unavailable, which never blocks the photo).
@@ -18412,6 +18486,9 @@ async function _v410EnrollPhotoPick(inputEl) {
 
     const entry = { p: json.public_id, t: Date.now(), by: u.userId };
     if (gps) { entry.lat = gps.lat; entry.lng = gps.lng; entry.acc = gps.acc; }
+    if (_mine !== _v300Pick) {   // V30.0: that form is closed: its own household gets it, or nobody
+      const w = _v300Late.get(_mine); _v300Late.delete(_mine); if (w) await _v300Attach(w.bid, entry, w.by); return;
+    }
     _v410EnrollPhotoEntry = entry;
 
     // Show the preview thumbnail.
@@ -18422,6 +18499,7 @@ async function _v410EnrollPhotoPick(inputEl) {
     // Keep language correct on the just-revealed preview text.
     try { _applyLanguage(document.getElementById('enroll-overlay')); } catch(_) {}
   } catch (e) {
+    if (_mine !== _v300Pick) { if (_v300Late.delete(_mine)) toast(_v300T('lost'), 'error', 10000); return; }   // V30.0
     // ⛔ V19.8: THE PHOTO IS UPLOADED AT PICK TIME, so with no signal the
     // coordinator simply could not attach one - in a village, the one thing
     // they cannot capture. Keep the compressed image on the phone instead
@@ -22702,6 +22780,7 @@ function advSyncProgrammeVisibility() {
   // for edit, and the family-member flows all call this. Hooking the five call
   // sites individually would guarantee one gets missed later.
   try { _v17SyncRequiredMarks(); } catch (_) {}
+  _v300SyncEnrollPhoto();   // V30.0
   // If Livelihood was deselected, clear any picked livelihood sub-chips so we
   // don't save orphaned interventions from a previously-expanded state. Also
   // clear the "Other" text box.
@@ -23224,6 +23303,11 @@ async function submitEnroll() {
   // previous submitEnroll is still in-flight (e.g. double-tap, accidental
   // second press during the genId network round-trip). This is the primary
   // guard; the button disable below is belt-and-braces for the UI.
+  if (_v300Att) {   // V30.0: the last household's photo is being added: a few seconds
+    const ed = editingId, lb = (document.getElementById('enroll-submit-btn') || {}).textContent;
+    _v201SetEnrollBtn('saving', 'Saving…'); _v300CloseBtns(true); await _v300Att; _v300CloseBtns(false); _v201SetEnrollBtn('idle', lb);
+    const ov = document.getElementById('enroll-overlay'); if (editingId !== ed || !ov || !ov.classList.contains('open')) return;   // closed or another form meanwhile
+  }
   if (_enrollSubmitInFlight) {
     console.warn('[submitEnroll] Re-entrant call blocked (already in-flight).');
     return;
@@ -23241,6 +23325,7 @@ async function submitEnroll() {
   // Claimed synchronously, before any await, same as the guard above — this
   // is what _tests/v201enroll.js's mid-flight check depends on.
   _v201SetEnrollBtn('saving', 'Saving…');
+  if (!editingId) _v300CloseBtns(true);   // V30.0: a new enrolment; an edit can always be left, as before
 
   // Wrap everything in a try/finally so _enrollSubmitInFlight is ALWAYS
   // cleared and the button ALWAYS re-enabled, even if an exception escapes
@@ -23249,6 +23334,7 @@ async function submitEnroll() {
     return await _submitEnrollInner();
   } finally {
     _enrollSubmitInFlight = false;
+    _v300CloseBtns(false);   // V30.0
     // V20.1: idle here always wins on failure, and is a harmless no-op on
     // success — by the time this runs after a success, closeEnroll() has
     // already fired and the success tick has already had its moment. This
@@ -24257,6 +24343,7 @@ async function _submitEnrollInner() {
     // dropdown — matches how other validation failures are presented.
     let id;
     let _v196Offline = false;   // set when this enrolment goes to the waiting line
+    const _v300F = _v300Pick, _v300Had = _v300HasPhoto(); let _v300Q = false;   // V30.0: the form this save belongs to; its photo is in the waiting line
     let _v27Ref = false;        // V27: ... because the database refused it
     try {
       // V19.6: the online path is UNCHANGED - the counter still hands out
@@ -24318,7 +24405,7 @@ async function _submitEnrollInner() {
     // Same {p,t,by,lat?,lng?,acc?} shape as gallery photos so it shows in the
     // unified gallery. If no photo was picked, _v410EnrollPhotoEntry is null and
     // this is skipped entirely — enrollment proceeds photo-less, no error.
-    if (_v410EnrollPhotoEntry && _v410EnrollPhotoEntry.p) {
+    if (_v410EnrollPhotoEntry && _v410EnrollPhotoEntry.p && _v300PhotoOk(b)) {   // V30.0: a photo picked before Livelihood was unticked is not saved
       const _photoEntry = Object.assign({}, _v410EnrollPhotoEntry);
       // If the photo itself didn't capture GPS but the enrollment form did,
       // let the photo inherit the enrollment's coordinates.
@@ -24403,7 +24490,8 @@ async function _submitEnrollInner() {
       // V19.8: carry whichever photo we have - the one the form captured, or
       // the one kept back because there was no signal to upload it.
       const _photoForQueue = capturedPhotoData
-        || ((typeof _v410PendingDataUrl !== 'undefined') ? _v410PendingDataUrl : null);
+        || ((_v300F === _v300Pick && _v300PhotoOk(b) && !(b.photos && b.photos.length)) ? (_v410PendingDataUrl || _v410LastCompressed) : null);   // V30.0: livelihood only; also one still uploading
+      _v300Q = !!_photoForQueue;
       const _qok = await _v196Queue(b, null, _photoForQueue);
       if (!_qok) {
         // ⛔ TAKE IT BACK OUT OF THE LIST. Leaving it in the cache after
@@ -24588,6 +24676,7 @@ async function _submitEnrollInner() {
       _v201SetEnrollBtn('saved', 'Saved');
     }
     await new Promise(r => setTimeout(r, 450));
+    try { if (_v300F === _v300Pick) _v300AfterSave(b, _v196Offline, _v300Q); else if (_v300Had && !_v300Q && _v300PhotoOk(b) && !(b.photos && b.photos.length)) toast(_v300T('lost'), 'error', 10000); } catch (e) { console.warn('[V30.0]', e && e.message); }
     closeEnroll();
     if (isFamilyMemberCreate) {
       // Family member just saved. Show the success modal in family-member
@@ -25298,6 +25387,7 @@ function openEndlineFor(id) {
     <div class="msec">
       <div class="msec-title" style="margin-bottom:8px">${t('endline.photoSection')}</div>
       <p style="font-size:12px;color:var(--gray2);margin-bottom:12px">${t('endline.photoIntro')}</p>
+      ${_v300Doc('margin-bottom:12px')}
       <div class="photo-section" id="el-photo-section">
         <video id="el-cam-preview" class="camera-preview" autoplay playsinline muted></video>
         <img id="el-photo-thumb" class="photo-thumb" alt="Endline photo">
@@ -49744,7 +49834,7 @@ function _v283FormHtml() {
     h += C(_v284Q(16, 'Biggest change, in their words') + _v283Ta('change', f, 'What changed for the family')) + C(_v284Q(17, 'Biggest problem now') + _v283Ta('problem', f, 'What is holding them back'))
       + C(_v284Q(18, 'Visitor\'s remarks', true) + _v283Ta('remarks', f, 'What you saw on the ground'))
       + C(_v284Q(19, 'Photos (' + f.photos.length + ' of 3)') + (f.photos.length ? '<div style="display:flex;gap:8px;margin-bottom:10px">' + f.photos.map(function (p, i) { return '<div style="position:relative"><img src="' + _v283E(_v283Photo(p)) + '"' + _v283Lp(p) + ' data-ph="' + _v283E(p) + '" style="cursor:zoom-in;width:92px;height:70px;object-fit:cover;border-radius:10px"><a data-a="delph" data-v="' + i + '" style="position:absolute;top:-7px;right:-7px;background:#fff;border:1px solid #CBD0D8;border-radius:50%;width:24px;height:24px;line-height:22px;text-align:center;font-size:14px;cursor:pointer">×</a></div>'; }).join('') + '</div>' : '')
-      + (f.photos.length < 3 ? '<label class="v5b d" style="display:block;text-align:center;box-sizing:border-box;cursor:pointer">' + (_v283S.photoBusy ? 'Uploading…' : '+ Add photo') + '<input type="file" accept="image/*" capture="environment" data-a="photo" style="display:none"></label><div style="font-size:12px;color:#5B6470;margin-top:6px">With no signal the photo is kept on this phone and sent with the visit.</div>' : ''))
+      + (!_v300AuditOk(it) ? '<div class="v300-no" style="font-size:13px;color:#5B6470;line-height:1.5">' + _v300T('no') + '</div>' : f.photos.length < 3 ? _v300Doc('margin-bottom:10px') + '<label class="v5b d" style="display:block;text-align:center;box-sizing:border-box;cursor:pointer">' + (_v283S.photoBusy ? 'Uploading…' : '+ Add photo') + '<input type="file" accept="image/*" capture="environment" data-a="photo" style="display:none"></label><div style="font-size:12px;color:#5B6470;margin-top:6px">With no signal the photo is kept on this phone and sent with the visit.</div>' : ''))
       + C(_v284Q(20, 'Overall', true) + _v283Btn('rating', ['Green', 'Yellow', 'Red'], f)) + ((f.rating === 'Red' && !_v288Off()) ? C(_v284Q('20b', 'Why red?', true) + _v283Ta('why', f, 'What is wrong')) : '') + C(_v284Q(21, 'Follow-up needed?') + _v283Btn('follow', ['Yes', 'No'], f));
   }
   h += '</div>';
@@ -49846,6 +49936,7 @@ function _v283Change(e) {
 async function _v283AddPhoto(input) {
   const file = input.files && input.files[0]; if (!file || !_v283S || !_v283S.f) return;
   if (_v283S.f.photos.length >= 3) return;
+  if (_v283Cur() && !_v300AuditOk(_v283Cur())) { input.value = ''; toast(_v300T('no'), 'error', 7000); return; }   // V30.0
   // the form this photo belongs to, fixed now: the auditor may save or open another household while it is stored
   const f = _v283S.f, bid = _v283S.cur;
   _v283S.photoBusy = true; _v283Render();
