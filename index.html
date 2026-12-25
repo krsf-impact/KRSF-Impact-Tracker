@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V30.0-LIVE
+  KRSF Beneficiary Impact Tracker  -  V30.1-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,21 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V30.1-LIVE (2026-12-25 - Reports: benefits received also as a % of schemes
+  surveyed; owner 25 Dec 2026: "Yes, build the percentage as V30.1").
+
+    + RELEASE: upload index.html only. No rules change; sw.js and manifest
+      unchanged. Undo = re-upload index-V30.0-LIVE.html.
+    + REPORTS, Partners and FC Performance: the Benefits received column
+      reads "13,690 | 14%" - benefits received out of schemes surveyed, for
+      every login that sees the table. The lines stand under each other.
+    + ALL TIME ONLY: in a date window a benefit can belong to a scheme
+      surveyed long before it. Nothing surveyed = no %. Below 1% reads "<1%";
+      100% only when every one was received.
+    + Counting, sorting (by the number) and the CSV export are unchanged.
+    + FIREBASE: 0. Both numbers were already on the page.
+    + Tests: 117 files
+
   V30.0-LIVE (2026-12-23 - photos only for livelihood activities, and the
   Archive fix; owner 23 Dec 2026: "Yes, build V30.0 with these four changes",
   "Yes, add the Archive fix to V30.0").
@@ -3181,6 +3196,10 @@ body[data-shell="coord"] .coord-card {
 .rpt-pname{font-weight:600;font-size:13px}
 .rpt-psub{font-size:11px;color:var(--ink3);margin-top:1px;display:block}
 .rpt-strong{font-weight:700}
+/* V30.1: "13,690 | 14%" - one fixed-width slot in every row, so the lines and the numbers stand under each other */
+.v301-p{display:inline-block;box-sizing:border-box;width:46px;margin-left:7px;border-left:1px solid #C9D0DC;
+  text-align:right;font-size:12px;font-weight:500;line-height:16px;color:var(--ink2)}
+.v301-p.v301-no{border-left-color:transparent}
 /* The track and fill are <span>s. A percentage width does NOT apply to an
    inline element, so without display:block the fill renders at zero width and
    both progress bars silently disappear — the markup looks perfectly correct.
@@ -4986,7 +5005,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V30.0-LIVE';
+const APP_VERSION = 'V30.1-LIVE';
 // ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
 // The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
 // scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
@@ -35212,6 +35231,17 @@ function _rptSortRows(rows, keyFn, dir) {
 // the tap-for-explanation icon. Column names like "Livelihood" and "Data
 // quality" mean nothing on their own — the admin asked what they meant, which
 // is the clearest possible signal that a label alone is not enough.
+// V30.1: benefits received out of schemes surveyed, beside the count (Partners and FC Performance).
+// All time only: in a date window a benefit can belong to a scheme surveyed long before it.
+// Never "0%" for some, never "100%" for not all. Nothing surveyed: an empty slot, no line.
+// The space in front is real text: copied or read aloud it is "2 29%", never "229%".
+function _v301Pct(A, got, of) {
+  if (!A || !A.allTime) return '';
+  if (!(of > 0)) return ' <span class="v301-p v301-no"></span>';
+  const p = Math.round(got / of * 100);
+  return ' <span class="v301-p">' + (got > 0 && p < 1 ? '&lt;1' : (got < of && p > 99 ? 99 : p)) + '%</span>';
+}
+const _V301_TIP = ' The % beside it is benefits received out of schemes surveyed.';
 function _rptTh(cols, activeIdx, dir, handler, tips) {
   return cols.map((c, i) => {
     const on = i === activeIdx;
@@ -36096,7 +36126,7 @@ function _rptRenderFc(A, nowMs, rowScope) {
     (A.benefitsFellBack
       ? 'ALL-TIME, not the selected window. This app only began recording the DATE a benefit was received on 30 July 2026, and no benefit carries one yet — so a windowed figure would be nothing but zeros. Every benefit ever recorded is shown instead, and this column will start following the date filter on its own as soon as dated benefits exist.'
       : 'Benefits that arrived ' + scope + '.'
-        + (A.allTime ? '' : ' ⚠ This app only began recording the DATE a benefit was received on 30 July 2026, so benefits from before then cannot appear here — they still count in the all-time total of ' + sum('benefits').toLocaleString('en-IN') + '.')),
+        + (A.allTime ? '' : ' ⚠ This app only began recording the DATE a benefit was received on 30 July 2026, so benefits from before then cannot appear here — they still count in the all-time total of ' + sum('benefits').toLocaleString('en-IN') + '.') + (A.allTime ? _V301_TIP : '')),
     'Livelihood households enrolled ' + scope + ' — at least one REAL livelihood activity (goat rearing, tailoring, a shop). "Advocacy (Govt. Schemes)" is not a livelihood activity, which is why a coordinator doing only advocacy work shows 0. All-time total: ' + sum('livelihood').toLocaleString('en-IN') + '.',
     'Livelihood households marked "Intervention In Progress" ' + scope + ', dated by that step; households that have since completed still count. All-time total: ' + sum('intervention').toLocaleString('en-IN') + '.',
     'Livelihood households whose endline income was recorded ' + scope + ', dated by the day the endline income was entered (whatever date is typed on it). All-time total: ' + sum('endline').toLocaleString('en-IN') + '.',
@@ -36148,7 +36178,7 @@ function _rptRenderFc(A, nowMs, rowScope) {
       <td><div class="rpt-person"><span class="rpt-av" style="background:${_rptNgoColor(a.u.ngo)}">${esc(inits)}</span><span><span class="rpt-pname" style="${_off ? _V215_FADE : ''}">${esc(nm)}${_off ? _V215_CHIP : ''}</span><span class="rpt-psub">${esc(a.u.ngo || '\u2014')}</span></span></div></td>
       <td class="rpt-strong">${a.advWin.toLocaleString('en-IN')}</td>
       <td>${a.appliedWin.toLocaleString('en-IN')}</td>
-      <td>${a.benefitsWin.toLocaleString('en-IN')}</td>
+      <td>${a.benefitsWin.toLocaleString('en-IN')}${_v301Pct(A, a.benefitsWin, a.advWin)}</td>
       <td class="rpt-strong">${a.livelihoodWin.toLocaleString('en-IN')}</td>
       <td>${a.interventionWin.toLocaleString('en-IN')}</td>
       <td>${a.endlineWin.toLocaleString('en-IN')}</td>
@@ -36166,7 +36196,7 @@ function _rptRenderFc(A, nowMs, rowScope) {
       <td><div class="rpt-person"><span class="rpt-av" style="background:var(--gray2)">\u2699</span><span><span class="rpt-pname" style="font-style:italic">Recorded by office staff</span><span class="rpt-psub">${esc(a.u.ngo || '\u2014')}</span></span></div></td>
       <td class="rpt-strong">${a.advWin.toLocaleString('en-IN')}</td>
       <td>${a.appliedWin.toLocaleString('en-IN')}</td>
-      <td>${a.benefitsWin.toLocaleString('en-IN')}</td>
+      <td>${a.benefitsWin.toLocaleString('en-IN')}${_v301Pct(A, a.benefitsWin, a.advWin)}</td>
       <td>${a.livelihoodWin.toLocaleString('en-IN')}</td>
       <td>${a.interventionWin.toLocaleString('en-IN')}</td>
       <td>${a.endlineWin.toLocaleString('en-IN')}</td>
@@ -36793,7 +36823,7 @@ function _rptRenderNgo(A) {
     'Scheme applications filed ' + scope + ' — every entry past "Need to Apply". All-time total: ' + sum('applied').toLocaleString('en-IN') + '.',
     (A.benefitsFellBack
       ? 'ALL-TIME, not the selected window: no benefit carries a date yet, so a windowed figure would be nothing but zeros.'
-      : 'Benefits that arrived ' + scope + '.' + (A.allTime ? '' : ' Benefits from before 30 July 2026 carry no date and count only in the all-time total of ' + sum('benefits').toLocaleString('en-IN') + '.')),
+      : 'Benefits that arrived ' + scope + '.' + (A.allTime ? '' : ' Benefits from before 30 July 2026 carry no date and count only in the all-time total of ' + sum('benefits').toLocaleString('en-IN') + '.') + (A.allTime ? _V301_TIP : '')),
     'Households with at least one real livelihood activity, enrolled ' + scope + '. Every household of the partner counts, including those enrolled under an office login. All-time total: ' + sum('livelihood').toLocaleString('en-IN') + '.',
     'Livelihood households marked "Intervention In Progress" ' + scope + ', dated by that step; households that have since completed still count. All-time total: ' + sum('intervention').toLocaleString('en-IN') + '.',
     'Livelihood households whose endline income was recorded ' + scope + ', dated by the day the endline income was entered (whatever date is typed on it). All-time total: ' + sum('endline').toLocaleString('en-IN') + '.',
@@ -36808,7 +36838,7 @@ function _rptRenderNgo(A) {
       <td><div class="rpt-person"><span class="rpt-av" style="background:${_rptNgoColor(r.ngo)}">${esc(inits)}</span><span class="rpt-pname">${esc(r.ngo)}</span></div></td>
       <td class="rpt-strong">${r.advWin.toLocaleString('en-IN')}</td>
       <td>${r.appliedWin.toLocaleString('en-IN')}</td>
-      <td>${r.benefitsWin.toLocaleString('en-IN')}</td>
+      <td>${r.benefitsWin.toLocaleString('en-IN')}${_v301Pct(A, r.benefitsWin, r.advWin)}</td>
       <td class="rpt-strong">${r.livelihoodWin.toLocaleString('en-IN')}</td>
       <td>${r.interventionWin.toLocaleString('en-IN')}</td>
       <td>${r.endlineWin.toLocaleString('en-IN')}</td>
