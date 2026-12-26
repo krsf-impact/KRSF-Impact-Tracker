@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V30.2-LIVE
+  KRSF Beneficiary Impact Tracker  -  V30.3-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,20 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V30.3-LIVE (2026-12-26 - a big donor's old list heals itself; owner 26 Dec:
+  "Build and test V30.3"). Upload BEFORE the step C rules.
+    + Upload index.html only. Undo = index-V30.2-LIVE.html.
+    + REFRESH, only once the database refuses this login everyone's changes
+      (step C), and only a login holding over 30% of the records: when its
+      change notes cannot be used (its list is older than them, or too many
+      changes) it takes its own data again, instead of an error every time.
+      Once in 30 days per device; one that breaks, or cannot be saved there,
+      may be tried once more. One tab at a time; a tab left with the old
+      list opens again. Anything else: the error, as before.
+    + FIREBASE: 0 under today's rules. Under step C up to ~300 MB per device
+      of such a donor, once (twice if the first one breaks).
+    + Tests: 117 files
+
   V30.2-LIVE (2026-12-25; owner: "Need one faint line to demarcate between
   advocacy and livelihood. As V30.2").
     + Upload index.html only. Undo = index-V30.1-LIVE.html.
@@ -667,32 +681,6 @@
       donor no increase (office 4.09 MB = V27.11's own earlier run within
       0.5 KB); same records at the end. Recompute press: ~300 KB upload.
     + Tests: 117 files. The V28.0 checks are in _specs/v280.
-
-  V27.11-LIVE (2026-11-29 - the office's hourly update is ON; the office's
-  5-minute figures write reads far less. Contains V27.10, never uploaded
-  on its own).
-
-    + Contains everything in V27.10 below (KRSF•MITRA name, office save
-      guard, "as of" time). Upload manifest.webmanifest FIRST, then
-      index.html. sw.js unchanged. No rules change.
-    + Office: the hourly update while the app is open is now ON (owner,
-      28 Nov). An open office laptop fetches the records changed since its
-      last catch-up, once an hour, only when nobody is using it. Switch it
-      off on one device: localStorage _v2710Hourly='0'.
-    + Office: the 5-minute figures write used to read back all the stored
-      figures (0.7-1.2 MB an hour per open laptop) only to look at a few
-      numbers in them. Now it reads the overall "meta" only, and each
-      partner block's "meta"; the whole partner node once an hour and at
-      the session's first write. Same checks, same decisions, same stored
-      figures (tested write by write against V27.10). One difference: a
-      stored block for a partner nobody names any more is removed at the
-      next whole read (within the hour), not at once.
-    + Firebase (real-day test 29 Nov, 3-hour day, V27.9 against V27.11):
-      office 6.6 MB -> 3.9 MB (-41%), the next morning's opening included;
-      coordinators, partners, team leaders and donors identical to the
-      byte. Kill switch localStorage _v2711Off='1' (V27.10's reads, and
-      the hourly update off unless _v2710Hourly='1').
-    + Tests: 117 files. The V27.11 checks are in _specs/v2711.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -5013,7 +5001,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V30.2-LIVE';
+const APP_VERSION = 'V30.3-LIVE';
 // ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
 // The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
 // scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
@@ -9924,8 +9912,8 @@ async function _v266Refresh(u, own, est) {
 //  - Opening a partner's list from the saved copy catches up from the notes (it
 //    used to ask for everyone's changes) - never the own data again from there.
 //  - ⛔ The login holding a large share of the database (a donor with many
-//    partners) never takes its own data again automatically (about 180 MB): if
-//    the notes cannot be used, the Refresh fails and says so; nothing is read.
+//    partners) takes its own data again at most once in 30 days (V30.3), and
+//    only when the notes cannot be used; otherwise the Refresh says so.
 const _V27_F6_MS = 7 * 86400000;     // the mark lasts a week after the last refusal
 const _V27_PROBE_BYTES = 150;        // one "who enrolled you?" read, request + answer
 // the 6f Refresh's own give-ups (a list known too busy for the OWN-data budget), kept apart from V26.6's, which
@@ -10052,17 +10040,67 @@ async function _v27TlKeep(u, ent, left) {
   }
   return { asked: ask.length + askA.length, refund: refund };
 }
+// V30.3: the big login's own data again (see bigOnce): { at: first try, n: tries, ok: saved, t: when }, per login on this device
+let _v303Busy = false, _v303T = 0;
+function _v303Get(u) { try { return JSON.parse(localStorage.getItem('krsf_v303_big_' + u.userId) || '{}') || {}; } catch (_) { return {}; } }
+function _v303Put(u, v) { try { localStorage.setItem('krsf_v303_big_' + u.userId, JSON.stringify(v)); } catch (_) {} const g = _v303Get(u); return g.n === v.n && g.at === v.at; }
 // the Refresh under 6f: the notes, or the own data again when that is the smaller
 async function _v27DoRefresh6f(u, own, est) {
   const big = own > _V266_MAX_SHARE * _V266_FLEET_BYTES;
   // (review F3) a catch-up already reading the notes: wait for it, then read on from where it got to
   if (_v27CatchP) { try { await _v27CatchP; } catch (_) {} }
+  // V30.3: another tab took the whole list again after this one opened: this one holds the old list, but would read on
+  // from the new marks and save the old list over the new one - it opens again instead (a Refresh never runs with a save waiting)
+  const h3 = big ? Number(_v303Get(u).t) || 0 : 0; let h3s = 0;
+  try { h3s = Number(sessionStorage.getItem('krsf_v303_reopened')) || 0; } catch (_) {}   // (once per tab: a wrong clock must not repeat it)
+  if (h3 && h3 !== _v303T && h3 !== h3s && h3 > performance.timeOrigin) {
+    try { toast('Your list was updated in another tab. Opening it again here.', 'info', 4000); } catch (_) {}
+    setTimeout(function () {
+      if (document.querySelector('.overlay.open') || _v247SaveOpen()) return;   // a form was opened meanwhile: at the next Refresh
+      try { sessionStorage.setItem('krsf_v303_reopened', String(h3)); } catch (_) {}
+      location.reload();
+    }, 2500);
+    return { ok: false, reason: 'error', error: 'updated in another tab' };
+  }
   const r = await _v27Refresh6f(u, own, est, false);
-  const bigNo = function (why) {   // ⛔ never ~180 MB by itself: say so, read nothing more
+  const bigNo = function (why) {   // ⛔ not again (V30.3: see bigOnce): say so, read nothing more
     console.warn('[V27] Refresh not possible from the change notes (' + why + ') - the whole data is NOT downloaded for this login; please tell the office');
     return { ok: false, reason: 'error', error: 'the change notes could not be used (' + why + ')' };
   };
   const done = function (x) { if (x && x.ok) _v27F6Renew(u); return x; };
+  // V30.3: the big login's notes cannot be used, and that never goes away by itself: its own data again - once in 30
+  // days on this device, a broken (or unsaved) one once more. ⛔ Counted BEFORE it starts; where that cannot be kept, no download
+  const bigOnce = async function (why) {
+    const run = async function () {
+      const m = _v303Get(u), near = Number(m.at) > 0 && Math.abs(Date.now() - Number(m.at)) < _V266_HEAL_MS;
+      if (near && (m.ok || Number(m.n) >= 2)) return bigNo(why);
+      // nothing may be paid for that this device cannot keep: its store must answer, with room for the list
+      const pk = 'v303-try-' + u.userId, pv = String(Date.now()) + Math.random();
+      await _idbSet(pk, pv);
+      if ((await _idbGet(pk)) !== pv) return bigNo('this device cannot save the list');
+      try { const e = await navigator.storage.estimate(); if (e.quota - e.usage < own) return bigNo('no room on this device'); } catch (_) {}
+      const v = { at: near ? Number(m.at) : Date.now(), n: near ? Number(m.n) + 1 : 1 };
+      if (!_v303Put(u, v)) return bigNo(why);
+      try { toast('Getting your full list again. This is needed once and can take a few minutes \u2014 please keep this page open.', 'info', 15000); } catch (_) {}
+      _v303Busy = true;   // (a hidden page does not hang up meanwhile: every partner still on its way would start again)
+      try {
+        const t0 = _v247Now(), x = await _v266Full(u, why);
+        if (x && x.ok) {
+          try { await _idbSet('v27-bail-' + u.userId, {}); } catch (_) {}   // an old give-up must not stop the next Refresh
+          // done only when the new list is SAVED here (its marks moved); if not, the second try is still there
+          const at = t0 - _V184_CLOCK_MARGIN_MS - 60000;
+          if ((await _v266GetW(u.userId)).full >= at || (await _v184GetSeen('benef', u.userId) >= at && await _v184GetSeen('adv', u.userId) >= at)) {
+            _v303T = Date.now(); _v303Put(u, Object.assign(v, { ok: 1, t: _v303T }));
+            await _v27Refresh6f(u, own, Infinity, true);   // on the notes at once: a restart of them later is then no gap
+          }
+        }
+        return done(x);
+      } finally { _v303Busy = false; }
+    };
+    // one tab at a time (the browser frees the lock when a tab closes)
+    if (!(navigator.locks && navigator.locks.request)) return run();
+    return navigator.locks.request('krsf_v303_big_' + u.userId, { ifAvailable: true }, function (l) { return l ? run() : bigNo('another tab is downloading it'); });
+  };
   // (review round 4) the own data again because the notes cannot be used: at most once a day per login -
   // a cause that does not go away (a partner name with no notes code, ...) must not cost it on every Refresh
   const fullK = 'krsf_v27_full_' + u.userId;
@@ -10077,8 +10115,10 @@ async function _v27DoRefresh6f(u, own, est) {
     return done(x);
   };
   if (r && r.v266Full) return done(await _v266Full(u, 'the monthly check'));
-  if (r && r.v27Bail) return big ? bigNo('too many changes, or a gap in the notes') : fullOnce('the notes would cost more than the own data, or have a gap');
+  if (r && r.v27Bail) return big ? bigOnce('too many changes, or a gap in the notes') : fullOnce('the notes would cost more than the own data, or have a gap');
   if (r) return done(r);
+  // V30.3: no starting point on this device (never saved, or lost) does not heal by itself either
+  if (big && (!(await _v184GetSeen('benef', u.userId) > 0) || !(await _v184GetSeen('adv', u.userId) > 0))) return bigOnce('no starting point on this device');
   return big ? bigNo('no notes yet') : fullOnce('the notes cannot be used');
 }
 // a partner's list opened from the saved copy (and the two older sync buttons):
@@ -12359,6 +12399,7 @@ function fbInit() {
   let _v337IdleTimer = null;
   const V337_IDLE_MS = 5 * 60 * 1000;
   function _v337GoOfflineIfIdle() {
+    if (_v303Busy) { _v337IdleTimer = setTimeout(_v337GoOfflineIfIdle, 60000); return; }   // V30.3
     try {
       if (firebase && firebase.database) firebase.database().goOffline();
       FB.online = false;
