@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V30.3-LIVE
+  KRSF Beneficiary Impact Tracker  -  V30.4-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,38 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V30.4-LIVE (2026-12-26; two saves close together no
+  longer undo each other: photo, edit, income, stage, scheme, office screens).
+    + On top of V30.3 (below), which was put in place on 26 Dec.
+    + Upload index.html only. No rules change. Undo = index-V30.3-LIVE.html.
+    + THE FAULT, all versions: the phone's list is renewed only when a
+      save is CONFIRMED. A second save started before that sent the old copy of
+      what the first had changed and undid it.
+    + A save now waits for one that is still open and then takes a fresh list
+      (_v303Turn). Very slow line: after 8 s it goes on and carries the open
+      save's change along (_v303Carry). No signal: answers at once, as before.
+    + Edit form, and the scheme rows of both forms: what was changed elsewhere
+      after it was opened, and not touched in it, stays. Closed while saving:
+      its schemes go to its own household, a refusal is still said.
+    + An old single total stays when an entry follows at once. An income screen
+      is not painted over by a late answer. Remove photo: the one tapped.
+    + Stage put back, Restore endline, Delete, Undo bulk update: read after the
+      question. Bulk scheme status, its undo, Update Benefits: wait as well.
+    + A partner's list downloaded while the app starts: the next save sends its
+      own change only. Change history: also for a household without a GPS place.
+    + From the review: a NEW household takes its turn too, and its list is taken
+      after its number and photo. Signed out while a save is open: nothing of it
+      reaches the next person. Bulk endline update pressed twice adds once.
+      Reassign, Transfer, Bulk assign, Bulk scheme status: as confirmed. Log
+      Advocacy opened for another household meanwhile: each keeps its own.
+      A waiting scheme change does not undo a form. One refused save does not
+      refuse the next. "Please update" starts again after a new sign-in.
+    + NOT IN THIS: a bulk import holds its list.
+    + App closed while waiting work is sent: next daily check fetches the list.
+    + FIREBASE: that fetch and that history line; else 0.
+    + In the code these changes are marked V30.3 (_v303...), as is V30.3 itself.
+    + Tests: 118 files
+
   V30.3-LIVE (2026-12-26 - a big donor's old list heals itself; owner 26 Dec:
   "Build and test V30.3"). Upload BEFORE the step C rules.
     + Upload index.html only. Undo = index-V30.2-LIVE.html.
@@ -643,44 +675,6 @@
       on "Download full list" costs one whole download (only on a device
       whose saved list is short).
     + Tests: 117 files. The V28.1 checks are in _specs/v281.
-
-  V28.0-LIVE (2026-11-30 - coordinator phones stop re-downloading their lists
-  after their own work from Home; Recompute prepares donor Reports; no shared
-  figures from an old copy).
-
-    + Upload index.html ONLY. sw.js and manifest unchanged. No rules change.
-    + Coordinator phones: a household enrolled from Home (before "View my
-      records") used to make the phone download BOTH its whole lists the next
-      day - on 16-29 Nov 60% of coordinator phone-days did (~124 MB/day). Now
-      the phone counts its saved copy before and after and checks the same
-      ~50-byte marker a save with the list open checks; anything unclear =
-      the old way (download next day). A save closed within a second still
-      downloads next day (a "not yet counted" note is written first). Checks
-      for one coordinator run one at a time. Weekly safety net (owner, 29 Nov):
-      a phone whose last proven whole download is 6.5 days old (server
-      clock) downloads once, the first week spread over 7 days. Kill switch
-      _v280FcOff='1'.
-    + Office "Recompute summary now" now also prepares every donor partner's
-      Reports and says so ("Donor Reports prepared for N partners", names
-      with no households listed). Only when the figures were written in that
-      press. ~300 KB upload per press; donors download nothing more. Kill
-      switch _v280RptOff='1'.
-    + Office: a device more than 90 minutes behind does not overwrite stored
-      figures under 12 hours old that carry no "as of" time (written by an
-      office build older than V27.10); amber "press Refresh" label. Kill
-      switch _v280OffOff='1'.
-    + Partner login: does not send its partner's figures from a copy more
-      than 2 hours old while the figures stored for it are newer and under
-      1 hour old (as read at opening; later in the session as V27.11). Its
-      own screens unchanged. Kill switch _v280PtOff='1'.
-    + Firebase (measured): 8 real coordinators replaying their own 14 real
-      days (10 Nov data), V27.11 vs V28.0: whole-list downloads 17 -> 8 (all 8
-      = the weekly safety net), downloaded 10.18 -> 4.70 MB (-54%); two did
-      one download on both (later day = +2.0 KB / +0.7 KB). Real-day test
-      (3-hour day, 4,284 records changed): office, partner, team leader,
-      donor no increase (office 4.09 MB = V27.11's own earlier run within
-      0.5 KB); same records at the end. Recompute press: ~300 KB upload.
-    + Tests: 117 files. The V28.0 checks are in _specs/v280.
 
   ============================================================================
   Everything before this point lives in CHANGELOG.md, beside this file.
@@ -5001,7 +4995,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V30.3-LIVE';
+const APP_VERSION = 'V30.4-LIVE';
 // ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
 // The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
 // scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
@@ -6244,6 +6238,18 @@ async function _idbSet(key, value) {
     });
   } catch (e) { console.warn('[V347] idbSet failed:', e); return false; }
 }
+// V30.4: change an entry in one transaction; nothing else can write it between the read and the write. f gives undefined = leave it as it is.
+async function _idbChange(key, f) {
+  try {
+    const db = await _idbOpen();
+    return await new Promise(function (resolve, reject) {
+      const tx = db.transaction([_IDB_STORE], 'readwrite'), st = tx.objectStore(_IDB_STORE), rq = st.get(key);
+      tx.oncomplete = function () { resolve(true); };
+      tx.onabort = tx.onerror = function () { reject(tx.error || new Error('idb transaction failed')); };
+      rq.onsuccess = function () { const v = f(rq.result); if (v !== undefined) st.put(v, key); };
+    });
+  } catch (e) { console.warn('[V30.4] idbChange failed:', e); return false; }
+}
 async function _idbDelete(key) {
   try {
     const db = await _idbOpen();
@@ -7255,6 +7261,14 @@ let _v196PumpBusy = false;
 // device whose clock is wrong cannot hide a change either.
 // ═══════════════════════════════════════════════════════════════════════════
 let _v265PS = null;   // what the waiting line sent this pass: { benef: [ids], adv: [keys] }
+// V30.3: from the first piece sent until the saved copy has it (the end of the pass) the "fetch at the next check" flag stands.
+// An app closed or reloaded in between left that household out of this phone's own list, for up to a week.
+function _v303Arrived(k, id) {
+  if (!_v265PS) return;
+  const u = currentUser();
+  if (_v265PS.at == null) _v265PS.at = (u && u.role === 'coordinator' && !_v265IsDirty(u.userId)) ? (_v265SetDirty(u.userId), Date.now()) : 0;
+  _v265PS[k].push(id);
+}
 function _v265Key(k, uid) { return 'krsf_v265_' + k + '_' + uid; }
 function _v265Now() { try { return (typeof _v19ServerNow === 'function') ? _v19ServerNow() : Date.now(); } catch (_) { return Date.now(); } }
 // ⛔ MARKER TIMES ARE STAMPED BY THE SERVER, WHEN THE WRITE LANDS (review round 2).
@@ -7734,6 +7748,7 @@ async function _v265AfterOwnSends(u, ps) {
   // whose copy could not be updated still moves the marker (the count stays the
   // marker's own), so the coordinator's other devices hear of it.
   if (any || bad) _v265OwnMarker(uid, (any && !bad) ? count : null, (any && !bad) ? before : null, true).catch(function () {});
+  return bad;
 }
 
 async function _v196Pump() {
@@ -7791,6 +7806,7 @@ async function _v196Pump() {
           await _idbSet(_v196ItemKey(u.userId, iid), item);
           continue;
         }
+        if (_v303Open.size) continue;   // V30.4: a save is open: at the next pass (40 s), on what it leaves
         let res = 'retry';
         try { res = await _v197SendRows(item); }
         catch (e) {
@@ -7963,7 +7979,7 @@ async function _v196Pump() {
           try { if (typeof _v367InvalidateIndex === 'function') _v367InvalidateIndex(); } catch (_) {}
           try { if (typeof _v357InvalidateTabCache === 'function') _v357InvalidateTabCache(); } catch (_) {}
           item.benefSent = true;
-          if (_v265PS) _v265PS.benef.push(bid);   // V26.5: into the saved copy (it arrived)
+          _v303Arrived('benef', bid);   // V26.5: into the saved copy (it arrived)
           // on the phone's own store at once, so a reload or a records refresh
           // does not put the old copy back as "not yet sent"
           await _idbSet(_v196ItemKey(u.userId, iid), item);
@@ -7987,7 +8003,7 @@ async function _v196Pump() {
         const g = await _v196Guard(fbWriteChangedRecords('beneficiaries', [rec], 'id', 'lastBenef',
           function (r) { if (r && r.id) RecordCache.benef.set(r.id, r); }, { v265Pump: true }), _v196WaitMs());
         if (g.timedOut) break;
-        if (_v265PS) _v265PS.benef.push(rec.id);   // V26.5
+        _v303Arrived('benef', rec.id);   // V26.5
       } catch (e) {
         if (e && (e.reason === 'refused' || e.reason === 'in-store') && await _v298Suspect(bid)) continue;   // V29.8
         item.tries = (item.tries || 0) + 1;
@@ -8006,6 +8022,7 @@ async function _v196Pump() {
       // change; the enrolment's own plan has to go the same way.
       if (item.adv && item.adv.id) {
         try {
+          if (_v303Open.size) { item.benefSent = true; await _idbSet(_v196ItemKey(u.userId, iid), item); continue; }   // V30.4: a form is saving: next pass, not counted as a try
           const res = await _v197SendRows({
             bid: bid, bname: item.adv.bname || item.benef.name || bid,
             ngo: item.adv.ngo || item.benef.ngo || null,
@@ -8036,7 +8053,7 @@ async function _v196Pump() {
           const _pgw = await _v196Guard(fbRef('beneficiaries/' + bid + '/photoUrl').set(url), _v196WaitMs());
           if (!_pgw.timedOut) {
             item.photo = null;
-            if (_v265PS) _v265PS.benef.push(bid);   // V26.5: the copy gets the photo too
+            _v303Arrived('benef', bid);   // V26.5: the copy gets the photo too
             try {
               const rec2 = RecordCache.benef.get(bid);
               if (rec2) {
@@ -8083,7 +8100,7 @@ async function _v196Pump() {
   } finally {
     // V26.5: the saved copies follow what was just sent (see _v265AfterOwnSends;
     // it reads and writes this phone's storage only - never waits on the network)
-    if (_v265PS && (_v265PS.benef.length || _v265PS.adv.length)) { try { await _v265AfterOwnSends(u, _v265PS); } catch (_) {} }
+    if (_v265PS && (_v265PS.benef.length || _v265PS.adv.length)) { try { if (await _v265AfterOwnSends(u, _v265PS) === false && _v265PS.at) _v265ClearDirty(u.userId, _v265PS.at); } catch (_) {} }   // V30.3
     _v265PS = null;
     _v196PumpBusy = false;
     try { fbUpdatePill(); } catch (_) {}
@@ -8205,7 +8222,10 @@ async function _v196Boot() {
     if (_restored) { try { _v361InvalidateAggCache(); } catch (_) {} try { renderCurrentView(); } catch (_) {} }
     if (ids.length) console.log('[V19.6] ' + ids.length + ' enrolment(s) waiting to send, '
       + _restored + ' put back in the list');
+    // V30.3: the version before may have been cut off while sending and left no flag (see _v303Arrived): once, on a phone with waiting work
+    try { if (u.role === 'coordinator' && !localStorage.getItem('krsf_v303_first_' + u.userId)) { if (ids.length) _v265SetDirty(u.userId); localStorage.setItem('krsf_v303_first_' + u.userId, '1'); } } catch (_) {}
     try { fbUpdatePill(); } catch (_) {}
+    try { _v343VersionCheck(); } catch (_) {}   // V30.4
     _v196Pump();
     // ⛔ V21.4: AT SIGN-IN, NOT ON AN IDLE CALLBACK. The first attempt rode
     // requestIdleCallback with an 8-second timeout and then a 40-second timer.
@@ -8573,6 +8593,7 @@ const _V219_WAITING_PILL = '<span class="coord-card-pill v219-waiting" style="ba
 // Send one queued scheme change: read what the server holds NOW, merge in
 // only the rows this device changed, write the record back.
 async function _v197SendRows(item) {
+  const _v304N0 = _v304N, _v304Moved = function () { return _v303Open.size > 0 || _v304N !== _v304N0; };   // V30.4: a save from a form meanwhile
   const g = await _v196Guard(fbRef('advocacy').orderByChild('bid').equalTo(item.bid).once('value'),
     _v196WaitMs());
   if (g.timedOut) return 'retry';
@@ -8641,22 +8662,24 @@ async function _v197SendRows(item) {
       const ADV_TAG = 'Advocacy (Govt. Schemes)';
       const bg = await _v196Guard(fbRef('beneficiaries/' + item.bid).once('value'), _v196WaitMs());
       if (bg.timedOut) return 'retry';
+      if (_v304Moved()) return 'retry';   // V30.4
       const brec = bg.value && bg.value.val();
       if (brec && !((brec.interventions || []).includes(ADV_TAG))) {
         brec.interventions = (brec.interventions || []).concat([ADV_TAG]);
         const bw = await _v196Guard(fbWriteChangedRecords('beneficiaries', [brec], 'id', 'lastBenef',
           function (r) { if (r && r.id) RecordCache.benef.set(r.id, r); }, { v265Pump: true }), _v196WaitMs());
         if (bw.timedOut) return 'retry';
-        if (_v265PS) _v265PS.benef.push(item.bid);   // V26.5
+        _v303Arrived('benef', item.bid);   // V26.5
       }
     } catch (e) { console.warn('[V19.8] could not tag ' + item.bid + ':', e && e.message); }
   }
   if (fbk) rec.__fbk = fbk;
   const stamped = fbStampAdvKey(rec);
+  if (_v304Moved()) return 'retry';   // V30.4: written now, it would undo what the form just saved
   const w = await _v196Guard(fbWriteChangedRecords('advocacy', [stamped], '__fbk', 'lastAdv',
     function (r) { if (r && r.__fbk) RecordCache.adv.set(r.__fbk, r); }, { v265Pump: true }), _v196WaitMs());
   if (w.timedOut) return 'retry';
-  if (_v265PS && stamped && stamped.__fbk) _v265PS.adv.push(stamped.__fbk);   // V26.5
+  if (stamped && stamped.__fbk) _v303Arrived('adv', stamped.__fbk);   // V26.5
   return 'sent';
 }
 
@@ -11575,7 +11598,7 @@ function _v343VersionCheck() {
         _v396SafeReload(minVer);
       }
     } catch (e) { console.warn('[V347] version check error:', e); }
-  });
+  }, function () { _v347VersionListenerAttached = false; });   // V30.4: the database ends it when somebody signs out; the next sign-in starts it again (_v196Boot)
 }
 
 // ============================================================================
@@ -12396,12 +12419,12 @@ function fbInit() {
   // open in background, that idle traffic adds up. On visibility return
   // we goOnline() to reconnect. Writes made while offline are queued by
   // the Firebase SDK and flushed on reconnect.
-  let _v337IdleTimer = null;
+  let _v337IdleTimer = null, _v304Off = false;   // V30.4: closed by us; the phone's own 'online' event does not open it again
   const V337_IDLE_MS = 5 * 60 * 1000;
   function _v337GoOfflineIfIdle() {
     if (_v303Busy) { _v337IdleTimer = setTimeout(_v337GoOfflineIfIdle, 60000); return; }   // V30.3
     try {
-      if (firebase && firebase.database) firebase.database().goOffline();
+      if (firebase && firebase.database) { firebase.database().goOffline(); _v304Off = true; }
       FB.online = false;
       fbUpdatePill();
       console.log('[V337] tab idle 5 min — Firebase connection closed');
@@ -12410,7 +12433,7 @@ function fbInit() {
   function _v337GoOnlineNow() {
     try {
       if (firebase && firebase.database) firebase.database().goOnline();
-      FB.online = navigator.onLine !== false;
+      _v304Off = false; FB.online = navigator.onLine !== false;
       fbUpdatePill();
       console.log('[V337] tab visible — Firebase connection reopened');
     } catch(e) { console.warn('[V337] goOnline failed:', e); }
@@ -12421,7 +12444,7 @@ function fbInit() {
       _v337IdleTimer = setTimeout(_v337GoOfflineIfIdle, V337_IDLE_MS);
     } else {
       if (_v337IdleTimer) { clearTimeout(_v337IdleTimer); _v337IdleTimer = null; }
-      if (FB.online === false) _v337GoOnlineNow();
+      if (FB.online === false || _v304Off) _v337GoOnlineNow();
     }
   });
   // First load: fetch the entire tracker namespace once, hydrate localStorage,
@@ -12845,6 +12868,7 @@ function fbAttachListeners() {
 // listeners (audit, partners, config) stay attached — they aren't
 // role-scoped and carry no PII for the next user.
 function fbBenefDetachOnLogout() {
+  try { _v303Open.clear(); } catch (_) {}   // V30.4: the saves still open belong to who signed out
   try { _v298Reset(); } catch (_) {}   // V29.8
   try { _v281Sess++; _v281Dl.b = _v281Dl.a = false; _v281Bad.b = _v281Bad.a = false; _v281FromCopy.b = _v281FromCopy.a = false; _v281Hide = false;
     const _e = document.getElementById('v281-short'); if (_e) _e.remove(); } catch (_) {}   // V28.1
@@ -14048,6 +14072,7 @@ async function _v375ScopedBenefMultiFetch(ngos, opts) {
       FB.lastBenef = _v247L;
       FB.benefCachePartial = false;   // the whole scope, every query answered
     }
+    if (FB.lastBenef !== _v247L) for (const k in _v247L) if (!(k in FB.lastBenef) && RecordCache.benef.has(k)) FB.lastBenef[k] = _v247L[k];   // V30.3: the start-up step put an empty list in its place during this download - the next save then sent every household
     FB.benefReplayComplete = true;
     _v224BenefFetchOk = (_failed === 0);
     fbUpdatePill();
@@ -14633,6 +14658,7 @@ async function _v375ScopedAdvMultiFetch(ngos, opts) {
       FB.lastAdv = _v247L;
       FB.advCachePartial = false;
     }
+    if (FB.lastAdv !== _v247L) for (const k in _v247L) if (!(k in FB.lastAdv) && RecordCache.adv.has(k)) FB.lastAdv[k] = _v247L[k];   // V30.3: see the household download
     FB.advReplayComplete = true;
     fbUpdatePill();
     console.log('[V375 scoped] adv multi-fetch complete:', total, 'records across', ngos.length, 'NGOs');
@@ -15240,6 +15266,7 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
   if (FB.initFailed) throw new SaveError('init-failed');
   if (!FB.online) throw new SaveError('offline');
   if (!FB.db) throw new SaveError('no-db');
+  const _v304S = _v281Sess;   // V30.4: this sign-in
   const diff = fbDiff(newArr, FB[lastMapRef], idField);
   if (diff.writes.length === 0 && diff.deletes.length === 0) return;
   // V27.10: an office save never undoes what a catch-up has just brought (deletes / older versions) - see _v2710Guard
@@ -15377,10 +15404,15 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
     diff.deletes = [];
   }
   // V26.5: tell the caller exactly which records this save writes or deletes
-  if (_v265Out) { try { _v265Out.ok = true;
+  // V30.4: what this phone knew of these records at this moment. The check and the change notes below compare with this small copy: another
+  // save, or its refusal, may change the big map while they wait.
+  const _v304P = {}; for (const w of diff.writes) if (FB[lastMapRef] && w.id in FB[lastMapRef]) _v304P[w.id] = FB[lastMapRef][w.id];
+  for (const d of diff.deletes) if (FB[lastMapRef]) _v304P[d] = FB[lastMapRef][d];
+  if (_v265Out) { try { _v265Out.ok = true; _v265Out.prev = _v304P;
     _v265Out.ids = diff.writes.map(function (w) { return w.id; }).concat(diff.deletes);
     _v265Out.dels = diff.deletes.slice();
-    _v265Out.owners = diff.writes.map(function (w) { return w && w.value && w.value.createdBy; }); } catch (_) {} }
+    _v265Out.owners = diff.writes.map(function (w) { return w && w.value && w.value.createdBy; });
+    _v265Out.own = _v265OwnersOf(_v265Out, coll === 'advocacy' ? RecordCache.adv : RecordCache.benef); } catch (_) {} }   // V30.4: read now, the lists are emptied at a sign-out
   if (diff.writes.length === 0 && diff.deletes.length === 0) return;
   // ── V371 [Guard 1]: Pre-save tombstone cap ────────────────────────────────
   // Forensic finding: Bhavishaben's 386-record loss (Jun 5) and Anilbhai's
@@ -15415,7 +15447,7 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
   }
   // V24.7: stop here if somebody else saved one of these records after this
   // copy (partners and admin; nothing is written, the latest replaces the copy).
-  await _v247CheckBeforeSave(coll, diff.writes, FB[lastMapRef], false);
+  await _v247CheckBeforeSave(coll, diff.writes, _v304P, false);
   // Stamp metadata
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   const now = Date.now();
@@ -15443,7 +15475,7 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
   // Build multi-path update
   const updates = {};
   for (const w of diff.writes) updates[`${FB_NAMESPACE}/${coll}/${w.id}`] = _v242Payload(w.value);   // V24.2
-  const _v266N = _v266NotesFor(coll, diff.writes.map(function (w) { return { key: w.id, rec: w.value }; }), FB[lastMapRef]);   // V26.6
+  const _v266N = _v266NotesFor(coll, diff.writes.map(function (w) { return { key: w.id, rec: w.value }; }), _v304P);   // V26.6
   for (const d of diff.deletes) {
     updates[`${FB_NAMESPACE}/${coll}/${d}`] = null;
     // V347: tombstone the delete so incremental syncs propagate it.
@@ -15465,7 +15497,12 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
   // Without rollback, FB[lastMapRef] would advertise a write that didn't
   // actually happen, the listener echo would suppress incoming corrections,
   // and the cache would diverge from Firebase reality.
+  if (_v304S !== _v281Sess) throw new SaveError('write-failed', new Error('signed out meanwhile'));   // V30.4
   const oldLastMap = FB[lastMapRef];
+  // V30.4: with another save open, only this save's own records move: the rest of its map is from before the check
+  if (_v303Open.size > 1 && (coll === 'beneficiaries' || coll === 'advocacy')) { const now = Object.assign({}, oldLastMap); diff.writes.forEach(function (w) { now[w.id] = diff.newMap[w.id]; }); diff.deletes.forEach(function (d) { delete now[d]; }); diff.newMap = now; }
+  const _v304R = {}; diff.writes.map(function (w) { return w.id; }).concat(diff.deletes).forEach(function (id) { _v304R[id] = oldLastMap ? oldLastMap[id] : undefined; });   // V30.4: what a refusal puts back
+  if (_v265Out) _v265Out.roll = _v304R;
   FB[lastMapRef] = diff.newMap;
   try {
     FB.pendingWrites++;
@@ -15474,7 +15511,10 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
     await _v266Update(updates, _v266N);   // V26.6: the records, and their change notes
   } catch(e) {
     // Rollback FB[lastMapRef] so the next save sees the same diff and retries.
-    FB[lastMapRef] = oldLastMap;
+    // V30.4: only this save's own records: another save may have been answered since. After a sign-out: nothing.
+    if (_v304S === _v281Sess) {
+      Object.keys(_v304R).forEach(function (id) { if (_v304R[id] !== undefined) FB[lastMapRef][id] = _v304R[id]; else delete FB[lastMapRef][id]; });
+    }
     console.warn(`[V310-S2] Write failed for ${coll}:`, e);
     throw new SaveError(_v266Denied(e) ? 'refused' : 'write-failed', e);   // V27
   } finally {
@@ -15942,6 +15982,117 @@ function _v297AllA() {
 }
 function _v297Lists() { return { b: _v297AllB(), a: _v297AllA() }; }
 
+// V30.3: ONE SAVE AFTER ANOTHER. loadData() / loadAdv() hand out copies of the lists this phone holds, and those are renewed only when
+// a save is CONFIRMED. A second save that took its list before that sent the old copy of what the first had changed, and undid it, with
+// "saved" on screen both times. So a save calls `await _v303Turn()` right before it takes its list: it waits for the save that is still
+// open, 8 s at most. No answer by then, or no signal: it goes on, and what the open save changes is put into this phone's list first,
+// so it is carried along (and taken out again when that save ends). mine = called by the household form itself. 0 Firebase.
+const _v303Open = new Set();   // the saves without an answer: { m: this phone's list, k: its key, arr, out, was }
+async function _v303Turn(mine) {
+  const end = Date.now() + _v196WaitMs(), busy = function () { return (_enrollSubmitInFlight && !mine) || _v247SaveOpen(); };
+  while (busy() && _v196CanReachServer() && Date.now() < end) await new Promise(function (r) { setTimeout(r, 100); });
+  _v303Carry();
+}
+function _v303Carry() {
+  let moved = false;
+  _v303Open.forEach(function (s) {
+    const now = new Map(s.arr.map(function (r) { return [r && r[s.k], r]; }));
+    (s.out.ids || []).forEach(function (id) {
+      const r = now.get(id), old = s.m.get(id); if (r === old) return;
+      if (!s.was.has(id)) s.was.set(id, [r, old]);
+      if (r) s.m.set(id, r); else s.m.delete(id);   // no record = this save deletes it
+      moved = true;
+    });
+  });
+  if (moved) _v361InvalidateAggCache();   // V30.4: what is worked out from the lists (the latest scheme rows) is worked out again
+}
+async function _v303Send(m, coll, arr, k, last, out) {   // fbSyncCollection, known as open until it has its answer
+  const s = { m: m, k: k, arr: arr, out: out, was: new Map(), last: FB[last] || {} }, older = Array.from(_v303Open).filter(function (o) { return o.m === m; }), sess = _v281Sess, uid = (currentUser() || {}).userId;
+  const bare = function (x) { const c = Object.assign({}, x); delete c._lastEditedAt; delete c._lastEditedBy; return fbHash(c); };   // V30.4: without the stamp, which is put on a moment before sending: a copy may have been taken earlier
+  const same = function (x, y) { return x === y || (!x === !y && (!x || bare(x) === bare(y))); }, at = function (a) { return new Map(a.map(function (r, i) { return [r && r[k], i]; })); };
+  const put = function (a, i, r) { if (i !== undefined) a[i] = r || null; else if (r) a.push(r); };   // null = no record there
+  let ok = false, back = false, err = null, done; s.done = new Promise(function (f) { done = f; });
+  // V30.4: a change that only comes along from a save already on its way is not sent a second time (that save's refusal would refuse this one too)
+  if (older.length) { const mine = at(arr); older.forEach(function (o) { const ids = o.out.ids || []; if (!ids.length) return; const ix = at(o.arr);
+    if (!o.prev) o.prev = new Map(ids.map(function (id) { return [id, o.last[id]]; }));
+    ids.forEach(function (id) { const x = o.arr[ix.get(id)], y = arr[mine.get(id)]; if (!same(x, y)) return; if (y) FB[last][id] = fbHash(y); else delete FB[last][id]; }); }); }
+  _v303Open.add(s); _v304N++;
+  try {
+    const x = await fbSyncCollection(coll, arr, k, last, out);
+    // V30.4: nothing of its own to send, because the same change is still on its way: saved only when that one is
+    if (sess === _v281Sess && older.length && !(out.ids || []).length) { const mine = at(arr), wait = older.filter(function (o) { if (!_v303Open.has(o)) return false; const ix = at(o.arr); return (o.out.ids || []).some(function (id) { return same(o.arr[ix.get(id)], arr[mine.get(id)]); }); });
+      for (const o of wait) { const e = await o.done; if (e) throw e; } }
+    ok = true; return x;
+  } catch (e) { err = e || new Error('save failed'); throw e; }
+  finally {
+    _v303Open.delete(s);
+    if (sess !== _v281Sess && ok) _v304Late(m, coll, arr, k, last, out, uid);
+    if (sess === _v281Sess) {   // V30.4: signed out meanwhile: nothing of it goes into the next person's lists
+    if (!ok && s.prev) { const ix = at(arr); s.prev.forEach(function (h, id) { const x = arr[ix.get(id)], now = FB[last][id]; let o = null; try { o = typeof now === 'string' ? JSON.parse(now) : null; } catch (_) {} if (same(x, o)) { if (h === undefined) delete FB[last][id]; else FB[last][id] = h; } }); }
+    // answered before an older one: that one renews this phone's list last, so it must know this one's change
+    if (ok && older.length) { const mine = at(arr); older.forEach(function (o) { if (!_v303Open.has(o)) return; const ix = at(o.arr); (out.ids || []).forEach(function (id) { put(o.arr, ix.get(id), arr[mine.get(id)]); }); }); }
+    // ... and one sent after it, that only carries this change, keeps it as it was sent (with its stamp); one whose list was taken just before gets it
+    if (ok && (out.ids || []).length) { let mine = null; _v303Open.forEach(function (o) { if (o.m !== m || older.includes(o)) return; mine = mine || at(arr); const ix = at(o.arr); out.ids.forEach(function (id) { const i = ix.get(id), x = o.arr[i], y = arr[mine.get(id)]; if ((o.out.ids || []).includes(id) || (!x && id in o.last)) return; if ((y && same(x, y)) || same(x, _v247Prev(out.prev, id))) put(o.arr, i, y); }); }); }
+    if (ok) _v303Open.forEach(function (o) { if (o.m === m) o.kept = true; });   // V30.4: the phone's saved copy is written now, with what those carry
+    s.was.forEach(function (w, id) { if (same(m.get(id), w[0])) { if (s.kept || m.get(id) !== w[0]) back = true; if (w[1]) m.set(id, w[1]); else m.delete(id); } });
+    if (s.was.size) _v361InvalidateAggCache();   // V30.4
+    // not saved: nor may it stay in the list of a save that only carries it along, or in this phone's list and saved copy
+    if (!ok) _v303Open.forEach(function (o) { if (o.m !== m || !o.out.ids) return; const ix = at(o.arr); s.was.forEach(function (w, id) { if (!o.out.ids.includes(id) && same(o.arr[ix.get(id)], w[0])) put(o.arr, ix.get(id), w[1]); }); });
+    if (!ok) {   // V30.4: ... nor may a later save of the same household bring it back when that one is refused as well
+      _v303Open.forEach(function (o) { if (o.m === m) s.was.forEach(function (w, id) { const q = o.was.get(id); if (q && same(q[1], w[0])) q[1] = w[1]; }); });
+      const mineR = out.roll ? at(arr) : null; if (mineR) _v303Open.forEach(function (o) { const q = o.m === m && o.out.roll; if (q) Object.keys(out.roll).forEach(function (id) { if (id in q && q[id] !== undefined && q[id] === fbHash(arr[mineR.get(id)])) q[id] = out.roll[id]; }); });
+      // ... and what replaced it in this phone's list (the office's version) also replaces it where it is only carried along
+      const ids = (out.ids || []).filter(function (id) { return !s.was.has(id); }), mine = ids.length && _v303Open.size ? at(arr) : null;
+      if (mine) _v303Open.forEach(function (o) { if (o.m !== m || !o.out.ids) return; const ix = at(o.arr); ids.forEach(function (id) { const y = arr[mine.get(id)], n = m.get(id); if (!o.out.ids.includes(id) && !same(n, y) && same(o.arr[ix.get(id)], y)) put(o.arr, ix.get(id), n); }); });
+    }
+    if (!ok && back) { _v303Open.forEach(function (o) { if (o.m === m) o.kept = true; }); (coll === 'advocacy' ? _hydrateAdvCache : _hydrateBenefCache)(Array.from(m.values())); _v185ReseatLastMap(coll === 'advocacy' ? 'adv' : 'benef'); }
+    }
+    done(err);
+  }
+}
+// V30.4: a save that got through after the person had signed out. The owners' other devices are told, that person's saved copy gets the records
+// (their next sign-in starts from it), and the list too if the same person is back already. Nothing goes to anybody else.
+function _v304Late(m, coll, arr, k, last, out, uid) {
+  try {
+    const adv = coll === 'advocacy', ids = out.ids || []; if (!uid || !ids.length) return;
+    _v265SetDirty(uid); _v265TouchOthers(out.own, true);
+    const now = new Map(arr.map(function (r) { return [r && r[k], r]; }));
+    if ((currentUser() || {}).userId === uid && m.size) {
+      ids.forEach(function (id) { const r = now.get(id), have = m.get(id), was = _v247Prev(out.prev, id); if (have && (!was || have._lastEditedAt !== was._lastEditedAt)) return;   // a newer one is there
+        if (r) { m.set(id, r); FB[last][id] = fbHash(r); } else { m.delete(id); delete FB[last][id]; } });
+      _v361InvalidateAggCache(); try { _v357InvalidateTabCache(); } catch (_) {}
+      _v303Open.forEach(function (o) { if (o.m === m) o.kept = true; });   // a change still waiting for its answer goes into the saved copy too: taken out again if refused
+      (adv ? _hydrateAdvCache : _hydrateBenefCache)(Array.from(m.values()));   // and the saved copy
+      return;
+    }
+    // Straight to that person's entry: _pantryRead would load their store-room notes into the session of who is signed in now
+    const key = adv ? _advPantryKey(uid) : _pantryKey(uid);
+    if ((currentUser() || {}).userId === uid) { const w = adv ? _advPantryWrite : _pantryWrite; w._v265Gen = (w._v265Gen || 0) + 1; }   // before the change: a writer that has read the entry already steps aside
+    _idbChange(key, function (c) {   // read and written in one go: two late answers, or a download of the same person, cannot undo each other
+      if (!c || c.userId !== uid || !Array.isArray(c.records) || !c.records.length) return;
+      const ix = new Map(c.records.map(function (r, i) { return [r && r[k], i]; })), gone = new Set();
+      ids.forEach(function (id) { const r = now.get(id), i = ix.get(id), have = c.records[i]; if (have && (Number(have._lastEditedAt) || 0) > (Number(r && r._lastEditedAt) || Infinity)) return; if (!r) gone.add(id); else if (i === undefined) c.records.push(r); else c.records[i] = r; });
+      if (gone.size) c.records = c.records.filter(function (r) { return !(r && gone.has(r[k])); });
+      return c;
+    });
+  } catch (e) { console.warn('[V30.4] a save after the sign-out:', e && e.message); }
+}
+let _v304N = 0;   // V30.4: counts the whole-list saves: a waiting change that was read before one and would be written after it is read again
+const _v303Taps = new Set();   // a save that waits its turn is not started a second time by a second tap
+// the scheme rows of a form that stood open for a while: was = the rows it showed at first, now = the household's rows at this moment.
+// What another save changed, added or removed since then, and the person did not touch in the form, stays as it is now.
+function _v303Keep(rows, was, now) {
+  const k = function (r) { return r.scheme + '::' + (r.remarks || ''); }, v = function (r) { return _advNormStatus(r) + ' ' + (Number(r.benefitAmt) || 0); };
+  const at = function (a) { return new Map(a.map(function (r) { return [k(r), r]; })); }, W = at(was), N = at(now), mine = at(rows);
+  const plain = function (r) { return { scheme: r.scheme, status: r.status, benefitRecd: r.benefitRecd || 'No', benefitAmt: r.benefitAmt || 0, remarks: r.remarks || '' }; };
+  return rows.map(function (r) { const w = W.get(k(r)), n = N.get(k(r)); return !w || v(r) !== v(w) ? r : !n ? null : v(n) === v(r) ? r : plain(n); }).filter(Boolean)
+    .concat(now.filter(function (r) { return !W.has(k(r)) && !mine.has(k(r)); }).map(plain));
+}
+async function _v303Once(key, f, say) {
+  if (_v303Taps.has(key)) { if (say) toast('Still saving. Please wait until the first change is saved.', 'info', 4000); return; }   // V30.4: said on the office screens
+  _v303Taps.add(key); try { return await f(); } finally { _v303Taps.delete(key); }
+}
+
 async function saveData(arr) {
   // V375 [Fix #2 — audit critical]: hard role guard against scopedViewer.
   // CSS hides write buttons, nav() blocks admin_* routes, BUT mountManagerApp
@@ -16040,7 +16191,9 @@ async function saveData(arr) {
   // V24.7: open from here until the cache is rebuilt - see _v247SaveOpen
   FB._v247Saving = (FB._v247Saving || 0) + 1;
   try {
-    await fbSyncCollection('beneficiaries', arr || [], 'id', 'lastBenef', _v265Out);
+    const _v304S = _v281Sess;
+    await _v303Send(RecordCache.benef, 'beneficiaries', arr || [], 'id', 'lastBenef', _v265Out);   // V30.3
+    if (_v304S !== _v281Sess) return;   // V30.4: signed out meanwhile: it is saved, but this list is not the next person's
     _v265Own = _v265OwnersOf(_v265Out, RecordCache.benef);   // V26.5: before the copy is rebuilt
     _v265Before = _v265OwnCount();
     _hydrateBenefCache._v265P = null; _hydrateBenefCache._v280M = null;
@@ -18264,6 +18417,20 @@ async function _v300Attach(bid, entry, by) {
     toast('✓ Photo added', 'success'); try { _v405RefreshGallery(bid); } catch (_) {}
   } catch (e) { console.warn('[V30.0] enrolment photo not added:', e && e.message); toast(_v300T('lost'), 'error', 10000); }
 }
+// V30.3: adding a photo from the household's own Photos part, and removing one, take the same turn: never beside another save (nor an
+// import), on a fresh list; a save that starts meanwhile waits (_v303Turn). change(b) throws when it cannot be done. 0 Firebase.
+async function _v303PhotoTurn(bid, by, change) {
+  const open = function () { return _enrollSubmitInFlight || _bulkImportInProgress || _v247SaveOpen(); };
+  for (let i = 0; i < 240 && open(); i++) await new Promise(function (r) { setTimeout(r, 500); });
+  if (_enrollSubmitInFlight || _bulkImportInProgress) throw new Error('another save is still open');
+  _v303Carry();   // V30.4: after two minutes it goes along with what is still open; the picture is uploaded already
+  const u = currentUser(); if (!u || u.userId !== by) throw new Error('signed out meanwhile');
+  const data = loadData(), b = data.find(function (x) { return x.id === bid; });
+  if (!b) throw new Error('Beneficiary record no longer exists.');
+  change(b);
+  await saveData(data);
+  return b;
+}
 async function _v300SendLate(bid, dataUrl, by) {
   let id; try { id = await _v283Upload(dataUrl); } catch (e) { console.warn('[V30.0] enrolment photo not uploaded:', e && e.message); toast(_v300T('lost'), 'error', 10000); return; }
   await _v300Attach(bid, { p: id, t: Date.now(), by: by }, by);
@@ -18394,16 +18561,17 @@ function _v405ViewPhoto(bid, idx) {
 }
 async function _v405DeletePhoto(bid, idx) {
   if (!_v405CanDeletePhoto()) { toast('Only Admin can remove photos.', 'error'); return; }
+  const me = currentUser().userId, ph = ((RecordCache.benef.get(bid) || {}).photos || [])[idx]; if (!ph) return;
   const ok = await showConfirmModal(
     'Remove this photo from the record?\n\nThe photo file itself stays in cloud storage, but it will no longer show here — this cannot be undone from the app.',
     { danger: true, okLabel: 'Remove photo', title: 'Remove photo' });
   if (!ok) return;
-  const data = loadData();
-  const b = data.find(function(x) { return x.id === bid; });
-  if (!b || !Array.isArray(b.photos) || !b.photos[idx]) return;
-  b.photos.splice(idx, 1);
   try {
-    await saveData(data);
+    const b = await _v303PhotoTurn(bid, me, function (b) {   // V30.3: the photo that was tapped, wherever it stands now
+      const i = (b.photos || []).findIndex(function (x) { return x && x.p === ph.p; });
+      if (i < 0) throw new Error('it is no longer there');
+      b.photos.splice(i, 1);
+    });
     auditLog('update', 'beneficiary', b.id, b.name, 'Removed a photo', null);
     toast('Photo removed', 'success');
     _v405RefreshGallery(bid);
@@ -18447,16 +18615,14 @@ async function _v405HandlePhotoFile(inputEl, bid) {
     if (!json.public_id) throw new Error('Upload succeeded but no photo ID was returned.');
     const gps = await gpsPromise;
 
-    const data = loadData();
-    const b = data.find(function(x) { return x.id === bid; });
-    if (!b) throw new Error('Beneficiary record no longer exists.');
+    const b = await _v303PhotoTurn(bid, u.userId, function (b) {   // V30.3: never beside another save
     if (!_v300PhotoOk(b)) throw Object.assign(new Error(_v300T('no')), { v300: 1 });   // V30.0: the livelihood activity was taken off while the photo was uploading
     if (!Array.isArray(b.photos)) b.photos = [];
     if (b.photos.length >= V405_MAX_PHOTOS) throw new Error('Photo limit reached (' + V405_MAX_PHOTOS + ' photos) — someone else may have just added one.');
     const entry = { p: json.public_id, t: Date.now(), by: u.userId };
     if (gps) { entry.lat = gps.lat; entry.lng = gps.lng; entry.acc = gps.acc; }
     b.photos.push(entry);
-    await saveData(data);
+    });
     auditLog('update', 'beneficiary', b.id, b.name, 'Added a photo' + (gps ? ' (with GPS location)' : ''), null);
     toast('✓ Photo added' + (gps ? ' with location' : ''), 'success');
     _v405RefreshGallery(bid);
@@ -20670,8 +20836,7 @@ async function updateStatus(id, status, opts) {
   // IMPORTANT: Read the FULL dataset (loadData), not the role-scoped one (getData).
   // saveData writes the whole STORE_KEY — if we filtered here, records outside
   // the current user's scope would be destroyed.
-  const all = loadData();
-  const b = all.find(x => x.id === id);
+  let b = RecordCache.benef.get(id);   // V30.3: the list itself is copied after the question below, as in Delete entry (V24.8)
   if (!b) return;
   // V2 #5: The endline modal was the only valid path into 'Completed'.
   // #5 (income log): Now the Log Income modal owns the Completed transition —
@@ -20706,7 +20871,11 @@ async function updateStatus(id, status, opts) {
     }
     if (!await showConfirmModal(_revertMsg, { danger: true, okLabel: 'Revert', title: 'Revert stage' })) return;
   }
-  const prevStatus = b.status;
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
+  const all = loadData(), prevStatus = b.status;
+  b = all.find(x => x.id === id);
+  if (b && b.status === status && prevStatus !== status) return true;   // V30.3: tapped twice
+  if (!b || b.status !== prevStatus) { toast('This household was changed meanwhile. Nothing was saved.', 'error'); return; }
   const prevEndline = b.endlineDate;
   const prevEndIncome = b.endIncome;
   const prevInProgress = b.inProgressDate;
@@ -20769,12 +20938,16 @@ async function restoreRevertedEndline(id) {
     toast('Only NGO Partners and Admins can restore archived endline data.', 'error');
     return;
   }
-  const all = loadData();
-  const b = all.find(x => x.id === id);
+  let b = RecordCache.benef.get(id);   // V30.3: the list is copied after the question, as in Delete entry (V24.8)
   if (!b || !b._revertedEndline) return;
-  const arc = b._revertedEndline;
+  let arc = b._revertedEndline;
   const nEntries = Array.isArray(arc.incomeLog) ? arc.incomeLog.length : 0;
   if (!await showConfirmModal(`Restore the archived endline for "${b.name}"?\n\nThis re-applies ${nEntries} income-log entr${nEntries===1?'y':'ies'} and the endline date, and marks the record Completed again.`, { okLabel: 'Restore', title: 'Restore endline' })) return;
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
+  const all = loadData();
+  b = all.find(x => x.id === id);
+  if (!b || !b._revertedEndline) { toast('This household was changed meanwhile. Nothing was saved.', 'error'); return; }
+  arc = b._revertedEndline;
   b.incomeLog = Array.isArray(arc.incomeLog) ? arc.incomeLog.slice() : [];
   // V4.8: endIncome is baseline + sum(incomeLog) (see _incomeLogGrandTotal),
   // recomputed from the restored log; falls back to the archived total for
@@ -20892,6 +21065,7 @@ async function _advApplyStatus(bid, scheme, remarks, next) {
   }
   const pop = document.getElementById('_adv-status-pop');
   if (pop) pop.remove();
+  _v303Carry();   // V30.3: a scheme save that is still open is carried along - no waiting here, the pill changes at once
   const adv = loadAdv();
   // Sort ascending so the LAST match is the one _advLatestRowsAll uses
   const sorted = adv.filter(a => a.bid === bid)
@@ -21049,7 +21223,9 @@ async function deleteBeneficiary(id) {
   // (don't leave orphan adv records). On adv cascade failure, log but
   // continue — the benef is already gone, the user will see the deletion.
   if (typeof _v2710Intend === 'function') _v2710Intend([id]);   // V27.10: this household is meant to go
-  if (!await _trySave(() => saveData(all.filter(x => x.id !== id)), 'delete beneficiary')) return;
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
+  if (!await _trySave(() => saveData(loadData().filter(x => x.id !== id)), 'delete beneficiary')) return;
+  await _v303Turn();   // V30.4
   await _trySave(() => saveAdv(loadAdv().filter(a => a.bid !== id)), 'cascade-delete advocacy');
   // Audit: capture the orphan count so the trail records what other records
   // were affected even if no direct write happened to them.
@@ -21113,6 +21289,7 @@ let _v175UnenrolNote = '';
 // error). Any re-entrant call from a rapid second tap is silently dropped —
 // the button is also visually disabled as a belt-and-braces measure.
 let _enrollSubmitInFlight = false;
+let _v303Form = 0, _v303Sent = '', _v303From = null, _v303Plan = [];   // V30.3: which opening of the household form; the one being saved; the household and its scheme rows as an Edit form showed them
 
 // Tracks the id of the beneficiary just enrolled via the regular Enroll flow.
 // Set when submitEnroll's create branch shows the Enrollment Success modal,
@@ -21259,6 +21436,7 @@ function _cascadeFamilySync(data, recordId, before, after) {
 // for the records itself - a partner login's first act of the day should be a
 // form, not a message telling them to wait.
 function openEnroll() {
+  _v303Form++;
   try { if (typeof _v224EnsureRecords === 'function') _v224EnsureRecords(); } catch (_) {}
   editingId = null;
   // Always reset family-member mode at the start. openEnrollAsFamilyMember()
@@ -22125,7 +22303,7 @@ function _applyEnrollFieldLocks() {
 function openEdit(id) {
   const b = getData().find(x => x.id === id);
   if (!b) return;
-  editingId = id;
+  editingId = id; _v303Form++; _v303From = JSON.parse(JSON.stringify(b)); _v303Plan = JSON.parse(JSON.stringify(_advLatestRowsForBeneficiary(id)));   // V30.3
   // Reset transient family-member state — we set editingId, not
   // familyMemberHeadId. familyMemberHeadId is only used for NEW family-member
   // creates; edits preserve the existing record's headId via b.headId and
@@ -23371,16 +23549,18 @@ async function submitEnroll() {
   // previous submitEnroll is still in-flight (e.g. double-tap, accidental
   // second press during the genId network round-trip). This is the primary
   // guard; the button disable below is belt-and-braces for the UI.
-  if (_v300Att) {   // V30.0: the last household's photo is being added: a few seconds
+  const _v303F = (editingId || 'new') + ' ' + _v303Form;   // V30.3: this opening of the form
+  if ((_enrollSubmitInFlight && _v303Sent !== _v303F) || (editingId && _v247SaveOpen())) {   // V30.0: the last household's photo is being added: a few seconds (V30.3: or any other save is open)
     const ed = editingId, lb = (document.getElementById('enroll-submit-btn') || {}).textContent;
-    _v201SetEnrollBtn('saving', 'Saving…'); _v300CloseBtns(true); await _v300Att; _v300CloseBtns(false); _v201SetEnrollBtn('idle', lb);
+    _v201SetEnrollBtn('saving', 'Saving…'); _v300CloseBtns(true); await _v303Turn(); _v300CloseBtns(false); _v201SetEnrollBtn('idle', lb);
     const ov = document.getElementById('enroll-overlay'); if (editingId !== ed || !ov || !ov.classList.contains('open')) return;   // closed or another form meanwhile
+    if (_enrollSubmitInFlight) { toast('A save is still running - try again in a moment.', 'warn'); return; }   // V30.3
   }
   if (_enrollSubmitInFlight) {
     console.warn('[submitEnroll] Re-entrant call blocked (already in-flight).');
     return;
   }
-  _enrollSubmitInFlight = true;
+  _enrollSubmitInFlight = true; _v303Sent = _v303F;
   // V20.1: captured BEFORE the label is overwritten below — this button
   // shows one of three different idle labels ("Enroll & Generate ID",
   // "Add Family Member", "Save Changes") depending on which flow opened the
@@ -23401,7 +23581,7 @@ async function submitEnroll() {
   try {
     return await _submitEnrollInner();
   } finally {
-    _enrollSubmitInFlight = false;
+    _enrollSubmitInFlight = false; _v303Sent = '';
     _v300CloseBtns(false);   // V30.0
     // V20.1: idle here always wins on failure, and is a harmless no-op on
     // success — by the time this runs after a success, closeEnroll() has
@@ -23409,11 +23589,16 @@ async function submitEnroll() {
     // is also the ONLY place the shared EDIT path (a different code branch
     // inside _submitEnrollInner; since V20.2 it uses this same state machine)
     // gets its data-state cleared, since edits never set 'saved'/'phone'.
-    _v201SetEnrollBtn('idle', _v201OrigLabel);
+    _v201SetEnrollBtn('idle', _v303F.split(' ')[0] === (editingId || 'new') ? _v201OrigLabel : null);   // V30.3: not on a form opened since
   }
 }
 
-async function _submitEnrollInner() {
+function _v303Editing() { return editingId; }
+function _v303Here(id, f) { return editingId === id && _v303Form === f; }   // the form being saved is still the one on screen
+async function _submitEnrollInner(editingId = _v303Editing()) {   // V30.3: the household this save began with: the form may be closed meanwhile
+  const _v303F0 = _v303Form, _v304S = _v281Sess;
+  // V30.4: signed out while this was being saved: what is left of it is not done under the next person's name, and that is said
+  const _v304Gone = function (m) { if (_v304S === _v281Sess) return false; if (m) toast('Signed out before a household was saved completely: ' + m + ' Please check it after signing in again.', 'error', 12000); return true; };
   const err = document.getElementById('enroll-err');
 
   // Family-member mode flag. Two paths feed into it:
@@ -23457,6 +23642,7 @@ async function _submitEnrollInner() {
   // Section 3 never sees why the save failed (bug #12). Focus also helps
   // screen readers announce the error inline.
   const showError = (msg, fieldId) => {
+    if (_v303Editing() !== editingId) { toast(msg, 'error', 10000); return; }   // V30.3: closed while saving - said so all the same
     err.textContent = msg;
     err.classList.add('show');
     // Scroll the modal body to top so the red banner is visible
@@ -24029,7 +24215,7 @@ async function _submitEnrollInner() {
   // saveData writes the whole STORE_KEY — if we filtered here, saving would
   // destroy records outside the current user's scope. Both edit and create
   // branches below use this `data` array.
-  const data = loadData();
+  let data = null;   // V30.4: taken right before the save, below: after the questions, the number and the photo
 
   // V2 #17: Check for blank-named custom scheme rows BEFORE collection
   // (collection silently drops them). Surface this as an error so users know
@@ -24100,7 +24286,7 @@ async function _submitEnrollInner() {
     // this is an ordinary edit of it (via plain Edit Details), not a new
     // promotion, so it should save silently like everywhere else in the app.
     if (isAddingLivelihoodToFamily && !_editingExistingFamilyLivelihood) {
-      const headForConfirm = _editingFamilyHeadId ? data.find(x => x.id === _editingFamilyHeadId) : null;
+      const headForConfirm = _editingFamilyHeadId ? RecordCache.benef.get(_editingFamilyHeadId) : null;
       const livLabel = interventions.filter(i => i !== 'Advocacy (Govt. Schemes)').join(', ') || '(none selected)';
       const baseForConfirm = isNaN(total) ? 0 : total;
       const ok = await showConfirmModal(
@@ -24114,7 +24300,7 @@ async function _submitEnrollInner() {
     }
     // V17.5: removing the livelihood activity from a family member.
     if (isUnenrollingFamilyLivelihood) {
-      const _rec = data.find(x => x.id === editingId) || {};
+      const _rec = RecordCache.benef.get(editingId) || {};
       // ⛔ REFUSE if an endline income exists. That is a real, measured
       // before-and-after pair — the thing the whole programme is here to
       // record. Quietly stranding it while "fixing" a mis-tap would be a
@@ -24137,7 +24323,7 @@ async function _submitEnrollInner() {
       }
       const _had = (_rec.interventions || [])
         .filter(i => i && i !== 'Advocacy (Govt. Schemes)').join(', ') || 'the livelihood activity';
-      const _headRec = _editingFamilyHeadId ? data.find(x => x.id === _editingFamilyHeadId) : null;
+      const _headRec = _editingFamilyHeadId ? RecordCache.benef.get(_editingFamilyHeadId) : null;
       const _headNm  = _headRec ? (_headRec.name || _headRec.id) : 'the head of family';
       const ok2 = await showConfirmModal(
         `Remove "${_had}" from ${name}?\n\n` +
@@ -24155,6 +24341,28 @@ async function _submitEnrollInner() {
       _v175UnenrolNote = _had;
     }
     // EDIT mode — update existing record, preserve status/dates/endline
+    let _v304Url = null;
+    // V310-S3 Step 2: If the FC took a NEW photo this session
+    // (capturedPhotoData is a base64 data URL), upload it to Storage
+    // BEFORE writing the record. The upload path is keyed by editingId
+    // so it overwrites the existing photo for this beneficiary. If the
+    // upload fails, we abort the save and leave the record untouched.
+    // V20.2: the old disable/restore pair captured "Saving…" as the label
+    // to restore and re-ENABLED the button while data-state="saving" still
+    // spun on it - a clickable button with a spinner that did nothing when
+    // tapped. The outer submitEnroll() finally resets the button on every
+    // exit; this branch only changes the label while the photo goes up.
+    if (capturedPhotoData && typeof capturedPhotoData === 'string' && capturedPhotoData.startsWith('data:')) {
+      _v201SetEnrollBtn('saving', 'Uploading photo…');
+      try {
+        const url = await uploadPhotoForRecord(editingId, 'baseline', capturedPhotoData);
+        _v304Url = url;
+      } catch (e) {
+        return showError(e && e.message ? e.message : 'Photo upload failed. Please try again.', null);
+      }
+      _v201SetEnrollBtn('saving', 'Saving…');
+    }
+    await _v303Turn(true); if (_v304Gone('the changes were NOT saved.')) return; data = loadData();   // V30.4
     const idx = data.findIndex(b => b.id === editingId);
     if (idx >= 0) {
       const before = {...data[idx]};
@@ -24168,6 +24376,9 @@ async function _submitEnrollInner() {
       // fixed. Hence `!data[idx].status`, tested against the STORED record.
       if (livOn && !data[idx].status && !fields.status) fields.status = 'Enrolled';
       if ((currentUser() || {}).role === 'coordinator') { if (data[idx].ngo === undefined) delete fields.ngo; else fields.ngo = data[idx].ngo; }   // V27: a coordinator does not change a household's partner - kept EXACTLY (a missing one stays missing: no change for the family cascade)
+      // V30.3: what another save changed after this form was opened, and the person did not touch here, stays (first scheme tag, coordinator, partner)
+      if (_v303From && _v303From.id === editingId) { const eq = function (x, y) { return JSON.stringify(x == null ? null : x) === JSON.stringify(y == null ? null : y); };
+        Object.keys(fields).forEach(function (k) { if (!eq(data[idx][k], _v303From[k]) && eq(fields[k], _v303From[k])) delete fields[k]; }); }
       data[idx] = { ...data[idx], ...fields };
       // V24.5: ⛔ endIncome IS BASELINE + EVERY GAIN LOGGED (V4.8), so a
       // corrected baseline must carry it. Left alone, the household's income
@@ -24188,35 +24399,21 @@ async function _submitEnrollInner() {
       // family at all).
       const { touchedCount: _familyCascadeCount, blockedIds: _incomeBlockedIds } =
         _cascadeFamilySync(data, editingId, before, data[idx]);
-      // V310-S3 Step 2: If the FC took a NEW photo this session
-      // (capturedPhotoData is a base64 data URL), upload it to Storage
-      // BEFORE writing the record. The upload path is keyed by editingId
-      // so it overwrites the existing photo for this beneficiary. If the
-      // upload fails, we abort the save and leave the record untouched.
-      // V20.2: the old disable/restore pair captured "Saving…" as the label
-      // to restore and re-ENABLED the button while data-state="saving" still
-      // spun on it - a clickable button with a spinner that did nothing when
-      // tapped. The outer submitEnroll() finally resets the button on every
-      // exit; this branch only changes the label while the photo goes up.
-      if (capturedPhotoData && typeof capturedPhotoData === 'string' && capturedPhotoData.startsWith('data:')) {
-        _v201SetEnrollBtn('saving', 'Uploading photo…');
-        try {
-          const url = await uploadPhotoForRecord(editingId, 'baseline', capturedPhotoData);
-          data[idx].photoUrl = url;
-          // Clear legacy base64 if it was on the record (un-migrated edit).
-          // After this save, the record uses photoUrl exclusively.
-          delete data[idx].photo;
-        } catch (e) {
-          return showError(e && e.message ? e.message : 'Photo upload failed. Please try again.', null);
-        }
-        _v201SetEnrollBtn('saving', 'Saving…');
+      if (_v304Url) {
+        data[idx].photoUrl = _v304Url;
+        // Clear legacy base64 if it was on the record (un-migrated edit).
+        // After this save, the record uses photoUrl exclusively.
+        delete data[idx].photo;
       }
       // V310-S2: await Firebase. On failure, keep form open with error.
       try {
         await saveData(data);
       } catch (e) {
+        if (_v304Gone('the changes were NOT saved.')) return;
         return showError((e instanceof SaveError) ? e.message : 'Save failed. Please try again.', null);
       }
+      if (_v304Gone(advOn && enrollSchemeRows.length ? 'changes to its schemes may be missing.' : '')) return;
+      if (_v303From && _v303Here(editingId, _v303F0)) Object.keys(fields).forEach(function (k) { _v303From[k] = JSON.parse(JSON.stringify(data[idx][k] === undefined ? null : data[idx][k])); });   // V30.4: the form may stay open (scheme question declined): from now on this is what it showed
       // Audit: diff only meaningful fields (skip photo which is base64 noise
       // and timestamps that change on every save). V310-S3: also skip the
       // Storage-URL fields — they change once during migration and again if
@@ -24264,7 +24461,8 @@ async function _submitEnrollInner() {
       // accumulate 80+ rows for their 8 schemes. _advLatestRowsAll de-dupes
       // by latest-per-scheme for display, but storage grows unbounded.
       if (advOn && enrollSchemeRows.length > 0) {
-        const newRows = toStoredSchemeRows(enrollSchemeRows);
+        await _v303Turn(true);   // V30.3
+        if (_v304Gone('changes to its schemes may be missing.')) return;
         const latestCurrent = _advLatestRowsForBeneficiary(editingId);
         // Build a comparable signature: scheme::status::benefitRecd::amount::remarks.
         // Full shape compare ensures that preserved untouched rows (bug #7 fix)
@@ -24275,6 +24473,7 @@ async function _submitEnrollInner() {
           .map(r => `${r.scheme}::${r.status}::${r.benefitRecd||'No'}::${r.benefitAmt||0}::${r.remarks||''}`)
           .sort()
           .join('|');
+        const newRows = toStoredSchemeRows(_v303From && _v303From.id === editingId ? _v303Keep(enrollSchemeRows, _v303Plan, latestCurrent) : enrollSchemeRows);
         const newSig = sigOf(newRows);
         const curSig = sigOf(latestCurrent);
         // Detect deletions: keys present in latestCurrent but NOT in newRows
@@ -24347,7 +24546,7 @@ async function _submitEnrollInner() {
             // Append any incoming rows that weren't in the existing record
             const appended = Object.values(incomingByKey);
             rec.schemeRows = kept.concat(appended);
-            rec.bname = fields.name; // keep bname in sync if name changed
+            rec.bname = data[idx].name; // keep bname in sync if name changed
             rec.updatedAt = new Date().toISOString();
             rec.notes = removedRows.length > 0
               ? 'Updated during beneficiary edit (' + removedRows.length + ' entries removed)'
@@ -24367,7 +24566,7 @@ async function _submitEnrollInner() {
               // V389: crypto.randomUUID gives 4 billion unique 8-char prefixes — no ms-adjacent collision.
               id: 'ADV-' + _safeUUID().slice(0, 8),
               bid: editingId,
-              bname: fields.name,
+              bname: data[idx].name,   // V30.4: fields has no name when the person did not touch it
               schemeRows: newRows.concat(tombstones),
               notes: removedRows.length > 0
                 ? 'Updated during beneficiary edit (' + removedRows.length + ' entries removed)'
@@ -24388,9 +24587,9 @@ async function _submitEnrollInner() {
           }
         }
       }
-      closeEnroll();
+      if (_v304Gone()) return;
+      if (_v303Here(editingId, _v303F0)) closeEnroll();   // V30.3 (the drawer was asked for with no household after this, so it never opened)
       toast('Changes saved for ' + name, 'success');
-      openDrawer(editingId);
       renderCurrent();
       // Refresh state filter in case the edit moved the beneficiary between
       // states (e.g. Maharashtra → Gujarat).
@@ -24512,6 +24711,8 @@ async function _submitEnrollInner() {
       }
       }
     }
+    await _v303Turn(true); if (_v304Gone('the new household was NOT saved.')) { _releaseClaim(id, true); return; }
+    data = loadData();   // V30.4: a photo, an income or a scheme saved meanwhile is in this list
     data.push(b);
     // V310-S2: await Firebase. On failure, release the in-flight ID claim
     // and keep form open with error so user can retry without losing input.
@@ -24537,6 +24738,7 @@ async function _submitEnrollInner() {
           console.log('[V19.6] the save never answered - queueing this enrolment');
         }
       } catch (e) {
+        if (_v304Gone('the new household was NOT saved.')) { _releaseClaim(id, true); return; }
         if (_v196IsNetworkError(e)) {
           _v196Offline = true;
           _v27Ref = !!(e && e.reason === 'refused');   // V27
@@ -24549,6 +24751,7 @@ async function _submitEnrollInner() {
         }
       }
     }
+    if (_v304Gone(_v196Offline ? 'the new household may be missing.' : advOn && enrollSchemeRows.length ? 'the schemes of the new household were NOT saved.' : '')) { _releaseClaim(id); return; }
     if (_v196Offline) {
       // Show it in this coordinator's own list straight away so they do not
       // enrol the same person twice. ⛔ The record goes into the CACHE
@@ -24632,7 +24835,7 @@ async function _submitEnrollInner() {
     if (isFamilyMemberCreate) {
       // Look up head name (best-effort — may be null if just deleted in another
       // tab). Falls back to "(unknown head)" for resilience.
-      const headRec = data.find(x => x.id === b.headId);
+      const headRec = data.find(x => x && x.id === b.headId);
       const headLbl = headRec ? headRec.name : '(unknown head)';
       // V5.8: programme label now reflects what was actually picked — a
       // family member is no longer necessarily advocacy-only.
@@ -24649,6 +24852,8 @@ async function _submitEnrollInner() {
     // the scheme plan from the enrollment panel. (For family members this is
     // the WHOLE point of the flow — Advocacy is forced on.)
     if (advOn && enrollSchemeRows.length > 0) {
+      if (!_v196Offline) await _v303Turn(true);   // V30.4
+      if (_v304Gone('the schemes of the new household were NOT saved.')) return;
       const advArr = loadAdv();
       // V314 (2026-05-13): stamp createdBy and ngo so the listener can scope
       // by role. Without these, FCs would have to receive every advocacy
@@ -25731,8 +25936,10 @@ function openLogIncomeFor(id, opts) {
     // V24.7: checked first - from an old copy this tidy-up rewrote the whole
     // household and could erase income entries added since. If the database
     // is newer, its version is shown instead and nothing is written.
-    fbWriteChangedRecords('beneficiaries', [b], 'id', 'lastBenef', cacheSet, { v247Check: true, quiet: true })
-      .catch(e => {
+    _v303Turn().then(function () {   // V30.3: after an open save, on the household as it is then
+      const n = JSON.parse(JSON.stringify(RecordCache.benef.get(id) || null));
+      return _ensureIncomeLogMigrated(n) ? fbWriteChangedRecords('beneficiaries', [n], 'id', 'lastBenef', cacheSet, { v247Check: true, quiet: true }) : 0;
+    }).catch(e => {
         if (e && e.reason === 'stale-copy') {
           try { if (_currentLogIncomeBid === b.id && RecordCache.benef.get(b.id)) _renderLogIncomeBody(RecordCache.benef.get(b.id)); } catch (_) {}
           return;
@@ -25875,6 +26082,7 @@ async function _v245RestoreLogEntry(i) {
   const _k248 = _v248EntryKey(d) + '|' + (d.deletedAt || '');
   if (!await showConfirmModal(`Restore this income entry?\n\n${fmtD(d.date)} \u2014 \u20b9${(parseFloat(d.amount) || 0).toLocaleString('en-IN')}\n\nIt goes back into this household's total.`, { okLabel: 'Restore', title: 'Restore income entry' })) return;
   // V24.8: found again after the question - a sync while it was open may have moved it
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
   const data = loadData();
   const b = data.find(x => x.id === _currentLogIncomeBid);
   const del = (b && Array.isArray(b._v245DeletedIncome)) ? b._v245DeletedIncome : [];
@@ -25913,6 +26121,7 @@ async function _v245RestoreLogEntry(i) {
 //      household's own partner)
 //   2. Add/Edit form (date, amount, optional note)
 function _renderLogIncomeBody(b) {
+  if (b.id !== _currentLogIncomeBid) return;   // V30.3: answered after another household's screen was opened: that one stays
   const log = Array.isArray(b.incomeLog) ? b.incomeLog : [];
   // V4.8: each entry's amount is ADDITIONAL income on top of baseline —
   // additionalTotal is the sum of entries, grandTotal is what actually gets
@@ -26227,10 +26436,12 @@ async function _submitNewLogEntryInner() {
   if (amount > 1000000 && !confirm(`₹${amount.toLocaleString('en-IN')} is unusually high for a single income entry. Are you sure?`)) {
     return;
   }
+  const bid = _currentLogIncomeBid;
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
   const data = loadData();
-  const b = data.find(x => x.id === _currentLogIncomeBid);
+  const b = data.find(x => x.id === bid);
   if (!b) return;
-  if (!Array.isArray(b.incomeLog)) b.incomeLog = [];
+  _ensureIncomeLogMigrated(b);   // V30.3: an old single total not yet saved as an entry
   const me = currentUser() || {};
   const newEntry = {
     date: dateRaw,
@@ -26285,17 +26496,20 @@ async function _submitNewLogEntryInner() {
 // additional income. Skips the source-chip requirement (there's nothing to
 // attribute); still creates a real ₹0 entry so the endline is genuinely
 // marked Completed rather than left hanging.
-async function _submitZeroIncomeEntry() {
+function _submitZeroIncomeEntry() { return _v303Once('zero ' + _currentLogIncomeBid, _v303ZeroInner); }   // V30.3
+async function _v303ZeroInner() {
   const dateRaw = document.getElementById('li-date')?.value || _istDate();
   if (dateRaw > _istDate()) {
     const err = document.getElementById('li-err');
     if (err) { err.textContent = 'Date cannot be in the future.'; err.classList.add('show'); }
     return;
   }
+  const bid = _currentLogIncomeBid;
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
   const data = loadData();
-  const b = data.find(x => x.id === _currentLogIncomeBid);
+  const b = data.find(x => x.id === bid);
   if (!b) return;
-  if (!Array.isArray(b.incomeLog)) b.incomeLog = [];
+  _ensureIncomeLogMigrated(b);   // V30.3
   const me = currentUser() || {};
   const newEntry = {
     date: dateRaw,
@@ -26356,7 +26570,8 @@ function _cancelEditLogEntry() {
   if (b) _renderLogIncomeBody(b);
 }
 
-async function _submitEditLogEntry() {
+function _submitEditLogEntry() { return _v303Once('entry ' + _currentLogIncomeBid, _v303EditInner); }   // V30.3
+async function _v303EditInner() {
   {
     // V24.8: per entry - the one chosen at Edit, wherever a sync has since moved
     // it (when it is gone altogether, the look-up below says so)
@@ -26386,6 +26601,10 @@ async function _submitEditLogEntry() {
   if (amount > 0 && sources.length === 0) { showErr('Please tap at least one intervention this income came from.'); return; }
   // V24.5: a partner says why. The coordinator and the office see it under the entry.
   if (!reasonRaw && (currentUser() || {}).role !== 'admin') { showErr('Please write why this entry is being changed.'); return; }
+  {   // V30.3: as when adding an entry
+    const h = _currentLogIncomeBid, i = _editingLogIdx, k = _v248EditKey; await _v303Turn();
+    if (h !== _currentLogIncomeBid || i !== _editingLogIdx || k !== _v248EditKey) { toast('This screen was closed before the change was saved. Nothing was saved.', 'error'); return; }
+  }
   const data = loadData();
   const b = data.find(x => x.id === _currentLogIncomeBid);
   if (!b || !Array.isArray(b.incomeLog)) return;
@@ -26460,6 +26679,7 @@ async function _deleteLogEntry(idx) {
   if (!reason && !_isAdmin245) { toast('Please write why this entry is being deleted. Nothing was deleted.', 'error'); return; }
   // V24.8: found again after the question - a sync while it was open may have
   // moved it, and the wrong entry must never be the one removed
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
   const data = loadData();
   const b = data.find(x => x.id === _currentLogIncomeBid);
   idx = (b && Array.isArray(b.incomeLog))
@@ -26515,16 +26735,21 @@ async function _undoBulkEndlineForBeneficiary(id) {
     toast('Only admins can undo bulk updates.', 'error');
     return;
   }
-  const data = loadData();
-  const b = data.find(x => x.id === id);
+  let b = RecordCache.benef.get(id);   // V30.3: the list is taken after the question
   if (!b) return;
   if (!b._preBulkEndlineSnapshot) {
     toast('No bulk-update snapshot on this record.', 'error');
     return;
   }
-  const snap = b._preBulkEndlineSnapshot;
+  let snap = b._preBulkEndlineSnapshot;
   // V388: themed modal.
   if (!await showConfirmModal(`Restore this record to its pre-bulk state?\n\nBatch: ${snap.batchId}\nBy: ${snap.by}\nAt: ${fmtD((snap.at||'').split('T')[0])}\n\nThe current income log will be discarded and replaced with the ${(snap.incomeLog||[]).length} snapshot entr${(snap.incomeLog||[]).length===1?'y':'ies'}. This action itself cannot be undone.`, { danger: true, okLabel: 'Restore', title: 'Undo bulk endline' })) return;
+
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
+  const data = loadData();
+  b = data.find(x => x.id === id);
+  if (!b || !b._preBulkEndlineSnapshot) { toast('This household was changed meanwhile. Nothing was saved.', 'error'); return; }
+  snap = b._preBulkEndlineSnapshot;
 
   // Restore snapshot
   b.incomeLog   = Array.isArray(snap.incomeLog) ? snap.incomeLog.slice() : [];
@@ -28614,7 +28839,9 @@ async function saveAdv(arr) {
   let _v265AdvOwners = null, _v265ACopyP = null;
   try {
     const _v265AO = {};
-    await fbSyncCollection('advocacy', stamped, '__fbk', 'lastAdv', _v265AO);
+    const _v304S = _v281Sess;
+    await _v303Send(RecordCache.adv, 'advocacy', stamped, '__fbk', 'lastAdv', _v265AO);   // V30.3
+    if (_v304S !== _v281Sess) return;   // V30.4
     _v265AdvOwners = _v265OwnersOf(_v265AO, RecordCache.adv);   // V26.5: before the copy is rebuilt
     _hydrateAdvCache._v265P = null;
     _hydrateAdvCache(stamped);
@@ -29344,11 +29571,13 @@ function openAdvModal(bid, opts) {
 // Populate the scheme-rows container with one row per scheme already applied for
 // this beneficiary (latest status). Adds one blank row at the end for new entries.
 // If the beneficiary has no prior records, just adds one blank row.
+let _v303Was = null;
 function _advPrefillRows(bid) {
   const wrap = document.getElementById('adv-scheme-rows');
   if (!wrap) return;
   wrap.innerHTML = '';
   const existing = _advLatestRowsForBeneficiary(bid);
+  _v303Was = { bid: bid, rows: JSON.parse(JSON.stringify(existing)) };   // V30.3: see _v303Keep
   if (existing.length === 0) {
     advAddSchemeRow();
     return;
@@ -29436,12 +29665,12 @@ function selectAdvBenef(id) {
   _advPrefillRows(id);
 }
 
-let _advSaveInFlight = false;
+let _advSaveInFlight = false, _v304AdvW = null;   // V30.4: the opening of the form that is being saved
 async function saveAdvocacy() {
   // V391 [4.1]: double-submit guard. On 2G a double-tap on a NEW beneficiary
   // previously created two advocacy records (different UUIDs) = duplicates.
-  if (_advSaveInFlight) { console.warn('[saveAdvocacy] re-entrant call blocked (already in-flight).'); return; }
-  _advSaveInFlight = true;
+  if (_advSaveInFlight) { console.warn('[saveAdvocacy] re-entrant call blocked (already in-flight).'); if (_v304AdvW !== _v303Was) toast('A save is still running - try again in a moment.', 'warn'); return; }   // V30.4: said when it is another form
+  _advSaveInFlight = true; _v304AdvW = _v303Was;
   const _advBtnHandle = _disableSaveBtnForUpload('adv-save-btn', 'Saving…');
   try {
     return await _saveAdvocacyInner();
@@ -29454,6 +29683,7 @@ async function _saveAdvocacyInner() {
   const bid = document.getElementById('adv-bid').value;
   const err = document.getElementById('adv-err');
   if (!bid) { err.textContent='Please select a beneficiary first.'; err.classList.add('show'); return; }
+  const _v304W = _v303Was, _v304Here = function () { const o = document.getElementById('adv-overlay'); return !!o && o.classList.contains('open') && document.getElementById('adv-bid').value === bid && _v303Was === _v304W; };   // V30.4: is this opening of the form still the one on screen
   let rows = advGetRows();
   if (!rows.length) { err.textContent='Please add at least one scheme row.'; err.classList.add('show'); return; }
   // V27.7: a NEW i Khedut row needs its benefit in Remarks (rows loaded from the database are never checked)
@@ -29469,8 +29699,9 @@ async function _saveAdvocacyInner() {
   // loadData) so an out-of-scope / just-deleted record still gets the correct
   // bname + ngo attribution instead of the raw bid + the saver's NGO.
   const b = getData().find(x=>x.id===bid) || loadData().find(x=>x.id===bid);
+  const notes = document.getElementById('adv-notes').value.trim();   // V30.4: before the wait
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
   const arr = loadAdv();
-  const notes = document.getElementById('adv-notes').value.trim();
   const nowIso = new Date().toISOString();
 
   // Upsert semantics (v32.3 fix): if there's already an advocacy record for
@@ -29497,6 +29728,7 @@ async function _saveAdvocacyInner() {
   // rows actually changed, so a queued change carries only those.
   const _v197Before = (existingIdx >= 0)
     ? JSON.parse(JSON.stringify(arr[existingIdx].schemeRows || [])) : [];
+  if (_v304W && _v304W.bid === bid) rows = _v303Keep(rows, _v304W.rows, _advLatestRowsForBeneficiary(bid));   // V30.3
   rows = _rptStampRowDates(rows, existingIdx >= 0 ? (arr[existingIdx].schemeRows || []) : []);
   let rec, isUpdate, deletedCount = 0;
   if (existingIdx >= 0) {
@@ -29592,7 +29824,7 @@ async function _saveAdvocacyInner() {
       console.log('[V19.7] no connection - queueing the scheme change');
     } else {
       const msg = (e instanceof SaveError) ? e.message : 'Save failed. Please try again.';
-      if (err) { err.textContent = msg; err.classList.add('show'); }
+      if (err && _v304Here()) { err.textContent = msg; err.classList.add('show'); }
       else if (typeof toast === 'function') toast(msg, 'error', 8000);
       return;
     }
@@ -29609,7 +29841,7 @@ async function _saveAdvocacyInner() {
       if (typeof toast === 'function') toast('No scheme changes to send.', '', 4000);
     } else if (!_qok) {
       const msg = 'This phone could not store the change. Please try again.';
-      if (err) { err.textContent = msg; err.classList.add('show'); }
+      if (err && _v304Here()) { err.textContent = msg; err.classList.add('show'); }
       else if (typeof toast === 'function') toast(msg, 'error', 8000);
       return;
     }
@@ -29639,6 +29871,7 @@ async function _saveAdvocacyInner() {
   // Without this, a livelihood-only beneficiary whose FC logs a scheme here
   // stays tagged as livelihood-only — making them invisible to the "dual"
   // classifier and Alert Rule 8 never fires for them.
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
   const bdata = loadData();
   const bIdx = bdata.findIndex(x => x.id === bid);
   if (bIdx >= 0) {
@@ -29693,7 +29926,7 @@ async function _saveAdvocacyInner() {
   ).join('; ');
   auditLog(isUpdate ? 'update' : 'create', 'advocacy', rec.id, rec.bname,
     `${isUpdate?'Updated':'Logged'} ${rows.length} scheme row${rows.length===1?'':'s'}: ${schemeSummary}`, null);
-  closeAdvModal();
+  if (_v304Here()) closeAdvModal();   // V30.4: not a form opened for another household meanwhile
   toast((isUpdate?'Advocacy record updated for ':'Advocacy record saved for ')+rec.bname, 'success');
   // ── V18.1: REPAINT WHAT THE USER IS LOOKING AT ───────────────────────────
   // Reported from the field with a screen recording: an FC logs a scheme
@@ -30959,6 +31192,7 @@ async function _v279MoveScheme(oldName, newName) {
 
 // ── Update Benefits: one transaction per record, on the database's latest copy, ONLY benefitAmt changes ──
 async function _v279Write(keys, want) {
+  await _v303Turn();   // V30.3: another save is still open: after it, or it would put the old amounts back into this device's list
   const res = { records: 0, rows: 0, failed: 0, gone: 0, changes: [] };
   const u = (typeof currentUser === 'function') ? currentUser() : null;
   const who = u ? (u.username || u.userId || 'admin') : 'admin';
@@ -35001,6 +35235,7 @@ async function deleteSelectedBeneficiaries(){
   // IMPORTANT: Read the FULL data set (loadData), not the scoped one (getData).
   // saveData writes the whole STORE_KEY — using a scoped read here would
   // destroy every record outside the current user's NGO scope.
+  await _v303Turn();   // V30.3
   const all = loadData();
   const deletedRecs = all.filter(b => ids.has(b.id));
   // V371 [Guard 1 bypass]: this is an intentional, user-confirmed bulk delete.
@@ -35014,6 +35249,7 @@ async function deleteSelectedBeneficiaries(){
   // the 5-sec window of the original stamp would have expired by now. Without
   // this re-stamp, the advocacy cascade would fail Guard 1 and leave orphan
   // advocacy rows pointing at now-deleted beneficiary IDs.
+  await _v303Turn();   // V30.4
   try { window._v371BulkDeleteOk = Date.now(); } catch(_) {}
   await _trySave(() => saveAdv(loadAdv().filter(a => !ids.has(a.bid))), 'bulk cascade-delete advocacy');
   // Audit: one log entry per deleted record — easier to search later
@@ -39051,6 +39287,7 @@ async function adminSavePartner() {
       // records with the NEW name while their beneficiaries are still on
       // the OLD one, a fresh mismatch this whole release exists to prevent.
       let benefCascadeOk = true;
+      await _v303Turn();   // V30.3
       const data = loadData();
       data.forEach(b => { if (b.ngo === oldName) b.ngo = name; });
       try { await saveData(data); } catch (e) {
@@ -39063,6 +39300,7 @@ async function adminSavePartner() {
       // seeing the beneficiaries (renamed above) but none of their scheme
       // records, because advocacy rows are still tagged with oldName.
       if (benefCascadeOk) {
+        await _v303Turn();   // V30.4
         const advForRename = loadAdv();
         const advAffected = advForRename.filter(a => a.ngo === oldName);
         advAffected.forEach(a => { a.ngo = name; });
@@ -39214,6 +39452,7 @@ async function _adminMergePartnerConfirm(sourceId) {
   // V310-S2: await each step. If any step fails, the merge is partially
   // complete — surface the failure clearly so admin knows to retry.
   // 1. Reassign beneficiaries.
+  await _v303Turn();   // V30.3
   const data = loadData();
   let benefCount = 0;
   data.forEach(b => { if (b.ngo === source.name) { b.ngo = target.name; benefCount++; } });
@@ -39223,6 +39462,7 @@ async function _adminMergePartnerConfirm(sourceId) {
   // (orderByChild('ngo').equalTo(u.ngo)) hides advocacy records still
   // tagged with the source partner — the target NGO user sees the
   // beneficiaries but not their schemes. Admin/FC views are unaffected.
+  await _v303Turn();   // V30.4
   const advForMerge = loadAdv();
   let advNgoCount = 0;
   advForMerge.forEach(a => { if (a.ngo === source.name) { a.ngo = target.name; advNgoCount++; } });
@@ -39926,6 +40166,7 @@ async function adminDeleteUser(id) {
   if (!await showConfirmModal(msg, { danger: true, okLabel: 'Delete user', title: 'Delete user' })) return;
   // V310-S2: Reassign owned records to admin before deleting. Bail on failure.
   if (owned > 0) {
+    await _v303Turn();   // V30.3
     const data = loadData();
     const _v240Ids = data.filter(b => b && b.createdBy === id).map(b => b.id);   // V24.0
     // V21.5: deleting somebody reassigns their records to the admin account,
@@ -40684,12 +40925,18 @@ function _bulkStatusUpdatePreviewCount() {
 // Apply the bulk update. Wraps the same _trySave pattern as the rest of
 // the app so a Firebase failure surfaces a toast and bails before any
 // audit-log spam. One audit entry per beneficiary + one summary entry.
-async function applyBulkStatusUpdate() {
+async function applyBulkStatusUpdate(go) {
+  if (go !== true) return _v303Once('bulk-status', function () { return applyBulkStatusUpdate(true); }, true);   // V30.4: one at a time; a second press while it runs is told to wait
   if (!_canBulkStatusUpdate()) { toast('Permission denied.', 'error'); return; }
   const target = document.getElementById('bulkstatus-to').value;
   const sourceStatus = document.getElementById('bulkstatus-from').value;
   const sch = document.getElementById('bulkstatus-scheme').value;
   const { bids, rowCount } = _bulkStatusComputeAffected();
+  // V30.4: the choice as it was confirmed; the window may be used again while this waits for another save
+  const ngoFilter = document.getElementById('bulkstatus-ngo').value;
+  const coordFilter = document.getElementById('bulkstatus-coord').value;
+  const villageQ = document.getElementById('bulkstatus-village').value.trim().toLowerCase();
+  const confirmed = new Set(bids);
   if (!sch || rowCount === 0) {
     toast('Nothing to update.', 'error');
     return;
@@ -40714,6 +40961,7 @@ async function applyBulkStatusUpdate() {
     `Each change is individually undoable from the beneficiary drawer.\n` +
     `This cannot be undone in bulk.`;
   if (!confirm(confirmMsg)) return;
+  await _v303Turn();   // V30.3: another save is still open: after it, or this one would undo it
 
   const me = currentUser() || {};
   const nowIso = new Date().toISOString();
@@ -40730,12 +40978,9 @@ async function applyBulkStatusUpdate() {
   visible.forEach(b => { if (b && b.id && !_v241ById.has(b.id)) _v241ById.set(b.id, b); });
   // Re-apply the exact same scope filter so user-edits between preview and
   // apply don't slip records out of scope. (Belt and braces.)
-  const ngoFilter = document.getElementById('bulkstatus-ngo').value;
-  const coordFilter = document.getElementById('bulkstatus-coord').value;
-  const villageQ = document.getElementById('bulkstatus-village').value.trim().toLowerCase();
   const inScopeBid = bid => {
     const b = _v241ById.get(bid);
-    if (!b) return false;
+    if (!b || !confirmed.has(bid)) return false;
     if (ngoFilter && b.ngo !== ngoFilter) return false;
     if (coordFilter && (b.createdByName || b.coord || '') !== coordFilter) return false;
     if (villageQ && !(b.village || '').toLowerCase().includes(villageQ)) return false;
@@ -40884,6 +41129,7 @@ async function _undoBulkStatusForBeneficiary(bid) {
   const snap = targets[0]._preBulkStatusSnapshot; // banner only shows one batch at a time per drawer
   // V388: themed modal.
   if (!await showConfirmModal(`Undo the last bulk status update on this record?\n\nBatch: ${snap.batchId}\nBy: ${snap.by}\nAt: ${(snap.at||'').split('T')[0]}\nScheme: ${snap.scheme}\n${snap.fromStatus} → ${snap.toStatus}\n\nThe affected scheme rows will revert to their pre-batch state.`, { danger: true, okLabel: 'Undo', title: 'Undo bulk status update' })) return;
+  await _v303Turn(); targets.splice(0, targets.length, ..._v241AdvCopies(r => r.bid === bid && r._preBulkStatusSnapshot));   // V30.3: after an open save, on the rows as they are then
 
   let restored = 0;
   targets.forEach(rec => {
@@ -42144,6 +42390,9 @@ const _V253_U = {
   "current": ["अभी यही", "હાલની"],
   "No scheme changes to send.": ["भेजने के लिए कोई बदलाव नहीं।", "મોકલવા માટે કોઈ ફેરફાર નથી."],
   "This phone could not store the change. Please try again.": ["यह फ़ोन बदलाव सेव नहीं कर पाया। फिर कोशिश करें।", "આ ફોન ફેરફાર સેવ કરી શક્યો નહીં. ફરી પ્રયાસ કરો."],
+  "This household was changed meanwhile. Nothing was saved.": ["इस बीच इस परिवार की जानकारी बदल गई। कुछ सेव नहीं हुआ।", "આ દરમિયાન આ પરિવારની વિગત બદલાઈ. કંઈ સેવ થયું નથી."],
+  "This screen was closed before the change was saved. Nothing was saved.": ["बदलाव सेव होने से पहले यह स्क्रीन बंद हो गई। कुछ सेव नहीं हुआ।", "ફેરફાર સેવ થાય તે પહેલાં આ સ્ક્રીન બંધ થઈ. કંઈ સેવ થયું નથી."],
+  "A save is still running - try again in a moment.": ["सेव अभी चल रहा है। थोड़ी देर में फिर कोशिश करें।", "સેવ હજી ચાલુ છે. થોડી વારમાં ફરી પ્રયાસ કરો."],
   "Save failed. Please try again.": ["सेव नहीं हुआ। फिर कोशिश करें।", "સેવ ન થયું. ફરી પ્રયાસ કરો."],
   "Record not found — reload the page.": ["रिकॉर्ड नहीं मिला — पेज दोबारा खोलें।", "રેકોર્ડ મળ્યો નહીં — પેજ ફરી ખોલો."],
   "Row not found — reload the page.": ["पंक्ति नहीं मिली — पेज दोबारा खोलें।", "હરોળ મળી નહીં — પેજ ફરી ખોલો."],
@@ -42863,7 +43112,7 @@ function _fbPushAudit(entry) {
   // user's primary action. Matches the original pre-V336 contract.
   try {
     if (!FB || !FB.db || !entry || !entry.id) return;
-    fbRef('audit/' + entry.id).set(entry).catch(function(e) {
+    fbRef('audit/' + entry.id).set(JSON.parse(JSON.stringify(entry))).catch(function(e) {   // V30.3: the database refuses an "undefined" (a value that was not there before), and the whole line was lost
       console.warn('[V358 audit] write failed for', entry.id, e && e.message);
     });
   } catch (e) {
@@ -42949,7 +43198,7 @@ function _auditDiff(before, after, ignoreKeys) {
     // Compare via JSON for arrays/objects; direct for scalars
     const aStr = (typeof a === 'object') ? JSON.stringify(a) : a;
     const bStr = (typeof b === 'object') ? JSON.stringify(b) : b;
-    if (aStr !== bStr) diff[k] = [a, b];
+    if (aStr !== bStr && !(a == null && b == null)) diff[k] = [a, b];   // V30.3: absent and empty are the same
   });
   return Object.keys(diff).length > 0 ? diff : null;
 }
@@ -43445,15 +43694,17 @@ async function applyTransfer() {
     'Ownership moves to ' + dstName + ' — they will see these records on their next sync; ' + srcName + ' will no longer see them. Every record gets an audit entry. This does not delete anything.',
     { danger: true, okLabel: 'Transfer ' + _transferSel.size, title: 'Confirm transfer' });
   if (!ok) return;
+  const picked = new Set(_transferSel);   // V30.4: the ticks as confirmed
   _transferInFlight = true;
   const btn = document.getElementById('transfer-apply-btn');
   const oldLabel = btn.textContent; btn.disabled = true; btn.textContent = 'Transferring…';
   try {
     // Same pattern as saveReassign: mutate the loaded array, one guarded save.
+    await _v303Turn();   // V30.3
     const data = loadData();
     const moved = [];
     for (const b of data) {
-      if (!b || !_transferSel.has(b.id) || b.createdBy !== srcId) continue;
+      if (!b || !picked.has(b.id) || b.createdBy !== srcId) continue;
       // ⛔ V21.5: REMEMBER WHO ENROLLED THEM, ONCE. The three writes below
       // erase every trace of the original coordinator from the record - until
       // now it survived only in the audit log. Written only if absent, so a
@@ -43634,16 +43885,18 @@ async function applyBulkAssign() {
     dstName + ' will see these records on their next sync. Every record gets an audit entry. This does not delete anything.',
     { danger: true, okLabel: 'Assign ' + _bulkAssignSel.size, title: 'Confirm bulk assign' });
   if (!ok) return;
+  const picked = new Set(_bulkAssignSel);   // V30.4: the ticks as confirmed
   _bulkAssignInFlight = true;
   const btn = document.getElementById('bulkassign-apply-btn');
   const oldLabel = btn.textContent; btn.disabled = true; btn.textContent = 'Assigning…';
   try {
     // Same pattern as saveReassign/applyTransfer: mutate the loaded array, one guarded save.
+    await _v303Turn();   // V30.3
     const data = loadData();
     const oldOwnerById = new Map();   // per-record prior owner, for the family-cascade guard below
     const moved = [];
     for (const b of data) {
-      if (!b || !_bulkAssignSel.has(b.id)) continue;
+      if (!b || !picked.has(b.id)) continue;
       oldOwnerById.set(b.id, b.createdBy);
       _v215StampEnroller(b, b.createdByName, b.createdBy);   // V21.5
       b.createdBy = dst.id;
@@ -43806,10 +44059,10 @@ async function applyMoveFc() {
     showErr('The records changed while that dialog was open \u2014 try again.');
     return;
   }
+  await _v303Turn();   // V30.3
   const data = loadData();
   const movedBenef = data.filter(b => b && b.createdBy === srcId);
   const benefIds = new Set(movedBenef.map(b => b.id));
-  const advAll = loadAdv();
 
   _moveFcInFlight = true;
   const btn = document.getElementById('movefc-apply-btn');
@@ -43823,6 +44076,7 @@ async function applyMoveFc() {
     }
 
     // 2. Advocacy — same targeted re-tag as the rename/merge fix above.
+    await _v303Turn(); const advAll = loadAdv();   // V30.4: read here, not before the households were saved
     const movedAdv = advAll.filter(a => a && benefIds.has(a.bid));
     movedAdv.forEach(a => { a.ngo = dstName; });
     if (movedAdv.length > 0) {
@@ -43909,7 +44163,9 @@ function openReassign(bid) {
   document.getElementById('reassign-modal').style.display = 'flex';
 }
 
-async function saveReassign() {
+async function saveReassign(go) {
+  if (go !== true) return _v303Once('reassign', function () { return saveReassign(true); }, true);   // V30.4: one at a time; a second press while it runs is told to wait
+  const bid = _reassignBid, here = function () { const m = document.getElementById('reassign-modal'); return _reassignBid === bid && m && m.style.display !== 'none'; };
   const newOwnerId = document.getElementById('reassign-select').value;
   const err = document.getElementById('reassign-err');
   if (!newOwnerId) { err.textContent = 'Pick a coordinator.'; err.style.display = 'block'; return; }
@@ -43925,8 +44181,10 @@ async function saveReassign() {
     err.style.display = 'block'; return;
   }
 
+  await _v303Turn();   // V30.3
+  if (!here()) { toast('Reassign was closed. Nothing was changed.', 'warn'); return; }   // V30.4: closed, or opened for another household, while it waited
   const data = loadData();
-  const idx = data.findIndex(x => x.id === _reassignBid);
+  const idx = data.findIndex(x => x.id === bid);
   if (idx < 0) return;
   const b = data[idx];
   const oldOwnerName = b.createdByName || 'previous owner';
@@ -43975,14 +44233,14 @@ async function saveReassign() {
     auditLog('reassign', 'beneficiary', b.id, b.name,
       `Reassign cascaded to ${linkedFamily.length} linked family member${linkedFamily.length===1?'':'s'}`, null);
   }
-  document.getElementById('reassign-modal').style.display = 'none';
+  const same = here(); if (same) document.getElementById('reassign-modal').style.display = 'none';
   toast(`Reassigned from ${oldOwnerName} to ${b.createdByName}` + (linkedFamily.length ? ` (+ ${linkedFamily.length} family member${linkedFamily.length===1?'':'s'})` : ''), 'success');
   // Refresh current view + drawer if open
   if (typeof renderCurrent === 'function') renderCurrent();
   if (document.getElementById('drawer').classList.contains('open')) {
-    openDrawer(_reassignBid);
+    openDrawer(bid);
   }
-  _reassignBid = null;
+  if (same) _reassignBid = null;
 }
 
 // ── Login / Session Management ─────────────────────────────────────────────
@@ -46264,7 +46522,7 @@ async function doLogout() {
   // V331 FIX (S1.7): themed modal instead of native confirm() — works in webview/iframe.
   // V397: if writes are still uploading, warn first — logging out clears the
   // session and detaches listeners, so a pending write would be lost.
-  const _pend = (typeof FB !== 'undefined' && FB && FB.pendingWrites > 0);
+  const _pend = (typeof FB !== 'undefined' && FB && _v247SaveOpen());   // V30.4: also a save that is still being prepared
   // ⛔ V21.5: A FORCED SIGN-OUT ASKS NOTHING. This modal and the one above
   // both offer Cancel, and both listen for Escape on the document with
   // capture - so ONE Escape resolved both to false, and the natural gesture of
@@ -46546,7 +46804,7 @@ async function _v359SmartCheckAndRefreshBenef(u, reason) {
   const _v265FleetOk = (_v265FS > 0) ? (fleetTs <= _v265FS) : fleetOk;
   // and a save on this phone that could not show nobody else had changed anything
   // since then leaves a flag: fetch
-  const _v265Must = _v265Co && (_v265IsDirty(u.userId) || _v280IsPend(u.userId));   // V28.0: or a Home save not yet counted
+  const _v265Must = _v265Co && ((_v265IsDirty(u.userId) && !(_v265PS && _v265PS.at)) || _v280IsPend(u.userId));   // V28.0: or a Home save not yet counted
   const _v280Wk = _v265Co && _v280WeeklyDue(u.userId);   // V28.0: last proven whole download 6.5 days ago
   if (_v280Wk) console.log('[V359 smart-check] V28.0 weekly safety net: last whole download 6.5 days ago');
   if (_v265MetaOk && _v265FleetOk && !_v265Must && !_v280Wk) {
@@ -55961,6 +56219,7 @@ async function confirmBulkImport() {
   let _v257Row = 0;
   _v257Busy.begin(importable.length);
 
+  await _v303Turn();   // V30.3
   const data = loadData();
   const advData = loadAdv();
   const me = currentUser() || {};
@@ -56609,6 +56868,7 @@ async function migratePhotosToStorage() {
     // cache may have been updated by another save in the meantime.
     let saveErrMsg = '';
     try {
+      await _v303Turn();   // V30.3
       const fresh = loadData();
       const idx = fresh.findIndex(b => b.id === item.bid);
       if (idx === -1) {
@@ -56854,6 +57114,7 @@ async function cleanupLegacyBase64Photos() {
     const item = work[i];
     let saveErrMsg = '';
     try {
+      await _v303Turn();   // V30.3
       const fresh = loadData();
       const idx = fresh.findIndex(b => b.id === item.bid);
       if (idx === -1) {
@@ -58185,6 +58446,7 @@ function _v241ScanDates() {
 async function _v241WriteDates(rows, want) {
   const byId = new Map();
   rows.forEach(function (r) { if (!byId.has(r[0])) byId.set(r[0], []); byId.get(r[0]).push(r); });
+  await _v303Turn();   // V30.3
   const data = loadData();
   const done = [];
   data.forEach(function (b) {
@@ -59414,7 +59676,8 @@ function _validateEndlineRows() {
 }
 
 // ── Confirm and apply ─────────────────────────────────────────────────────
-async function confirmEndlineBulkUpdate() {
+async function confirmEndlineBulkUpdate(go) {
+  if (go !== true) return _v303Once('endline-bulk', function () { return confirmEndlineBulkUpdate(true); }, true);   // V30.4: one at a time; a second press while it runs is told to wait
   if (!isAdmin()) { toast('Endline bulk update is admin-only.', 'error'); return; }
   if (!_endlineImportState.validated) return;
 
@@ -59445,6 +59708,7 @@ async function confirmEndlineBulkUpdate() {
     return parts.join('; ') + '.';
   })()} A per-record snapshot is saved so you can undo this batch later from the beneficiary detail (admin only).\n\nContinue?`)) return;
 
+  await _v303Turn();   // V30.3
   const data = loadData();
   const me = currentUser() || {};
   const today = _istDate();
@@ -59713,13 +59977,16 @@ function _toggleEndlineUndoExclusion(bid) {
 // Actually perform the undo. Called from the confirm step. For every
 // beneficiary in the batch (minus exclusions), restore the pre-state
 // snapshot, clear the snapshot marker (so it won't reappear), and audit-log.
-async function _executeEndlineUndo() {
+async function _executeEndlineUndo(go) {
+  if (go !== true) return _v303Once('endline-bulk', function () { return _executeEndlineUndo(true); }, true);   // V30.4: one at a time; a second press while it runs is told to wait
   if (!isAdmin()) { toast('Endline undo is admin-only.', 'error'); return; }
   const batchId = _endlineUndoState.batchId;
   if (!batchId) return;
+  const excluded = new Set(_endlineUndoState.excluded);   // V30.4: as they stand when pressed
+  await _v303Turn();   // V30.3
+  if (_endlineUndoState.batchId !== batchId) { toast('Undo was cancelled. Nothing was changed.', 'warn'); return; }   // V30.4
   const data = loadData();
   const me = currentUser() || {};
-  const excluded = _endlineUndoState.excluded;
 
   let restoredCount = 0;
   let excludedCount = 0;
@@ -60144,6 +60411,7 @@ function _getImportBatches() {
 async function undoImportBatch(batchId) {
   if (!isAdmin()) return toast('Undo is admin-only.', 'error');
   if (_v299Batch(batchId)) return;   // V29.9
+  await _v303Turn();   // V30.3
   const all = loadData();
   const advAll = loadAdv();
   const matches = all.filter(b => b._batchId === batchId);
@@ -61889,6 +62157,7 @@ async function applyPartnerMove() {
     const ids = new Set(scan.set.map(b => b.id));
 
     // ── 1. the beneficiaries ────────────────────────────────────────────────
+    await _v303Turn();   // V30.3
     const data = loadData();
     const moved = [];
     for (const b of data) {
@@ -61906,6 +62175,7 @@ async function applyPartnerMove() {
     // same shape the V5.2 partner-rename cascade uses.
     let advMoved = 0, advWarn = '';
     try {
+      await _v303Turn();   // V30.4
       const adv = loadAdv();
       let touched = 0;
       for (const a of adv) {
