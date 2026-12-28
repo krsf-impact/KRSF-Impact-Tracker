@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 
-  KRSF Beneficiary Impact Tracker  -  V30.4-LIVE
+  KRSF Beneficiary Impact Tracker  -  V30.5-LIVE
   ============================================================================
 
   FULL HISTORY: see CHANGELOG.md next to this file. It used to live here and
@@ -9,6 +9,15 @@
   browser reads. The releases since V19.5 are kept below; V20.2 moved
   V17.8-V19.4 out again after the header had grown back to 104 KB.
   ============================================================================
+  V30.5-LIVE (2026-12-28 - people's names taken out of the programmer notes;
+  owner 28 Dec: "Build and test V30.5").
+    + Upload index.html only. No rules change. Undo = index-V30.4-LIVE.html.
+    + This file is public. Notes that named coordinators, logins or households
+      now say "one coordinator", "one household". Only notes: no code, screen,
+      figure or saved record changes.
+    + FIREBASE: 0.
+    + Tests: 118 files
+
   V30.4-LIVE (2026-12-26; two saves close together no
   longer undo each other: photo, edit, income, stage, scheme, office screens).
     + On top of V30.3 (below), which was put in place on 26 Dec.
@@ -4995,7 +5004,7 @@ const APPCHECK_RECAPTCHA_SITE_KEY = '6Lfxl1UtAAAAAJ07Y5keUqqE0OcWs58PaQ-Ypla1';
 
 // V318: single source of truth for the app version, rendered in sidebar footer
 // and exposed on window for DevTools introspection. Bump on every release.
-const APP_VERSION = 'V30.4-LIVE';
+const APP_VERSION = 'V30.5-LIVE';
 // ── V29.7: ONE DOOR for counting ──────────────────────────────────────────────────────────────────────────────
 // The store room holds frozen, read-only COUNTING LINES: households that left the working list (b, by id) and their
 // scheme records (a, by record key). Every place that counts reads "working + lines" through the functions below;
@@ -6091,8 +6100,8 @@ function _ensureCachePrimed() {
   // same NGO, stamping them with the saving user's _lastEditedBy.
   //
   // This corrupted ~3,500 records per save and inflated bandwidth by
-  // ~1000×. Found 2026-05-13 after Induben's saves were observed touching
-  // 3,483 records belonging to other users in her NGO.
+  // ~1000×. Found 2026-05-13 after a coordinator's saves were observed touching
+  // 3,483 records belonging to other users in the same NGO.
   //
   // Fix: skip the localStorage prime for benef and adv. Listeners are the
   // sole source of truth. Cache starts empty; listener delivery populates it.
@@ -15415,7 +15424,7 @@ async function fbSyncCollection(coll, newArr, idField, lastMapRef, _v265Out) {
     _v265Out.own = _v265OwnersOf(_v265Out, coll === 'advocacy' ? RecordCache.adv : RecordCache.benef); } catch (_) {} }   // V30.4: read now, the lists are emptied at a sign-out
   if (diff.writes.length === 0 && diff.deletes.length === 0) return;
   // ── V371 [Guard 1]: Pre-save tombstone cap ────────────────────────────────
-  // Forensic finding: Bhavishaben's 386-record loss (Jun 5) and Anilbhai's
+  // Forensic finding: one coordinator's 386-record loss (Jun 5) and another's
   // 209-record loss (May) were both caused by fbSyncCollection silently
   // tombstoning records when an FC saved from a device with a stale cache.
   // The diff treated absence-from-array as a delete signal, and the sync
@@ -16701,8 +16710,8 @@ async function saveUsers(arr) {
 // FB.lastUsers. If the local cache is stale (missing records that exist in
 // Firebase), the diff identifies those as deletes and issues remove() calls.
 // Result: records created by another session vanish. This caused tonight's
-// Sanjay Bhanat + tl1bhiloda loss, and the same pattern caused the
-// Bhavishaben 386-record loss earlier.
+// loss of two accounts, and the same pattern caused the
+// 386-record loss earlier.
 //
 // Fix: two single-record helpers that touch ONLY /users/<id>. Zero diff,
 // zero clobber. Use these for all single-record user operations (create,
@@ -23994,7 +24003,7 @@ async function _submitEnrollInner(editingId = _v303Editing()) {   // V30.3: the 
   // V326: Soft name + village + NGO duplicate check for single-enroll flow.
   // The bulk-import path already does this check; the single-enroll form was
   // missing it, which allowed the same person to be enrolled multiple times
-  // (e.g. Pargi Savjibha Bachubhai enrolled 20+ times in one session).
+  // (e.g. one person enrolled 20+ times in one session).
   // Skipped for: family-member creates (headId set — intentionally a new
   // record under the same household), editing an existing record.
   if (!editingId && !isFamilyMemberCreate && name && village) {
@@ -24790,7 +24799,7 @@ async function _submitEnrollInner(editingId = _v303Editing()) {   // V30.3: the 
     // missing from the codebase entirely — _bwEnrollment was defined in
     // _bwInit at line ~16511 but never invoked, so every "enrollments: 0"
     // on the Bandwidth Usage dashboard was wrong whenever the true number
-    // wasn't zero. Field reports confirmed (e.g. Payalben Mori: dashboard
+    // wasn't zero. Field reports confirmed (e.g. one coordinator: dashboard
     // showed 0, actual count 113). Counts both regular enrollments AND
     // family-member adds (both flow through this branch). Bulk import path
     // at line ~19623 remains uninstrumented for V355 — admin-only path,
@@ -33785,7 +33794,7 @@ function _renderDashboardRecentUpdates(list) {
   } catch(e) {}
 
   // User fullName lookup by userId — so the "By" column shows a human name
-  // ("Ramesh Pandya") instead of the login username ("fc_sesta"). Falls back
+  // instead of the login username. Falls back
   // to the event's stored username if the user was later deleted. Built once
   // per render rather than per-row to avoid re-reading localStorage 15 times.
   const fullNameById = {};
@@ -35226,7 +35235,7 @@ async function deleteSelectedBeneficiaries(){
   if (!_blockCoordinatorDelete()) return;
   if (allBSelected.size === 0) return;
   // V388: typed-confirmation guard. Bulk delete is the gateway to V371-class
-  // mass-tombstone bugs (Bhavishaben lost 386 records). Require the admin to
+  // mass-tombstone bugs (one coordinator lost 386 records). Require the admin to
   // type DELETE so a stray click cannot wipe the selection.
   const _count = allBSelected.size;
   const _msg = `You are about to permanently delete ${_count} beneficiar${_count===1?'y':'ies'} and all their advocacy records.\n\nThis cannot be undone.`;
@@ -36032,8 +36041,8 @@ function _rptAggregate(allB, advParents, users, nowMs, winMs, ceilMs) {
     //
     // ⛔ THIS DOES NOT MAKE THE TABLE ADD UP, and an earlier version of this
     // comment claimed it did. `fcByName` is an exact-string Map, so it misses on
-    // free-text drift in b.coord — "SANJAYABHAI VALVI" against "SANJAYBHAI
-    // VALVI", "Shailendra Vasava" against "Shailendra vasava". Review measured
+    // free-text drift in b.coord — one letter more or less,
+    // or a small letter for a capital. Review measured
     // 99 rows still falling to no coordinator. The leaderboard is a list of
     // COORDINATORS; a benefit saved under an NGO login for somebody whose
     // coordinator name matches nobody has no row to sit in. That is a property
@@ -40050,7 +40059,7 @@ async function _adminSaveUserInner() {
     users.push(newUser);
     // V381: single-record write — only adds newUser's path, leaves all
     // other users in Firebase untouched. Eliminates the stale-cache
-    // clobber that wiped Sanjay Bhanat + tl1bhiloda on 9 June 2026.
+    // clobber that wiped two accounts on 9 June 2026.
     try { await saveOneUser(newUser, { pinHash: _newPinHash }); } catch (e) {
       return showErr((e instanceof SaveError) ? e.message : 'Could not create user.');
     }
@@ -55604,7 +55613,7 @@ function _validateImportRows() {
     // state and the partner ignoring capitals, but the save made the ID from
     // the state with exact capitals (genId) and stored the partner as typed.
     // So "maharashtra" showed Ready and was then dropped at import with only a
-    // console line, and "navchetana ..." was stored under a spelling no
+    // console line, and a partner name in small letters was stored under a spelling no
     // partner query finds. Take the official spelling here, once, and every
     // later step uses it.
     const _v252State = get('state*') || get('state');
@@ -59584,7 +59593,7 @@ function _validateEndlineRows() {
     const willAppend = modeRaw === 'add' && Array.isArray(b.incomeLog) && b.incomeLog.length > 0;
     // ⛔ V23.7: A BLANK CELL MUST NOT ERASE MONEY. Blank used to mean REPLACE
     // (kept in V21.3 so old sheets behaved as before), and a blank cell reads
-    // as "nothing special". Practice site, 26 Sep: Biraja Konwar had Rs 5,000
+    // as "nothing special". Practice site, 26 Sep: one household had Rs 5,000
     // logged, the sheet said Rs 15,000 with mode blank, and the Rs 5,000 was
     // gone. Where income is already recorded the sheet must now say which.
     // Recorded = entries in the log, or an old-style endline total with none.
@@ -60517,7 +60526,7 @@ function _fmtBatchDate(iso) {
   // user out. V397 tried to fix the "log in -> refresh -> logged out" report by
   // requiring a non-empty list, but that is not enough: at bootGate time the
   // cache has been primed from localStorage with the ~29 BUILT-IN SEED accounts
-  // (u-admin, u-demo-fc, u-ngo-sesta, ...), while the real 571 arrive
+  // (u-admin, u-demo-fc, a partner login, ...), while the real 571 arrive
   // asynchronously moments later. So the list is non-empty but contains only
   // seeds — and every genuine user who is not a seed account gets logged out.
   // It never reproduced in testing because `admin` and `demo_fc` ARE seeds.
@@ -61419,7 +61428,7 @@ Advocacy relink done. ${relinked} relinked, ${alreadyOk} untouched (live records
 // Finds beneficiaries with the same name + NGO combination, groups them,
 // lets admin review and delete the extras (keeping the oldest by createdAt).
 // Specifically handles the case where the recovery tool ran twice and created
-// duplicate restored records (e.g. two Nilamben Kamleshbhai Damor entries).
+// duplicate restored records (e.g. two entries of one person).
 // ═════════════════════════════════════════════════════════════════════════════
 
 const _delDupState = {
@@ -61517,7 +61526,7 @@ async function _delDupDelete() {
   // The Delete-Duplicate-Records tool grouped beneficiaries by (name + NGO),
   // a key that is NOT unique in this domain (real beneficiaries routinely
   // share names within the same NGO). Running this against the production
-  // tree on 2026-05-28 deleted 209 of Anilbhai Bhagora's legitimate records.
+  // tree on 2026-05-28 deleted 209 of one coordinator's legitimate records.
   // The tool is structurally unsafe; refuse to run regardless of caller.
   try {
     alert('Delete-Duplicate-Records tool is DISABLED (V358).\n\n' +
@@ -61917,7 +61926,7 @@ async function _schemeRenameRunBackfill() {
 // ═══════════════════════════════════════════════════════════════════════════
 // V18.9 — MOVE A COORDINATOR'S RECORDS TO ANOTHER PARTNER
 //
-// WHY THIS EXISTS. Hiteshkumar Maganbhai Solanki was a KRSF.Vijaynagar
+// WHY THIS EXISTS. One coordinator was a KRSF.Vijaynagar
 // coordinator until the end of July and is now with KRSF.Bhiloda. His account
 // was moved, but the 132 people he enrolled between 3 June and 1 July keep the
 // partner they were created under - correctly, because a record's partner is
